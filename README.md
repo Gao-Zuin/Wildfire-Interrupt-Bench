@@ -2,7 +2,7 @@
 
 **Embodied Multi-Agent Coordination under Runtime Interrupts, Partial Observability, and Scarce Resource Contention.**
 
-[中文说明 (README.zh-CN.md)](./README.zh-CN.md) | [10 分钟全仓摸透指南 (docs/CODEBASE_MASTERY_ZH.md)](./docs/CODEBASE_MASTERY_ZH.md) | [Contributing (CONTRIBUTING.md)](./CONTRIBUTING.md)
+[中文说明 (README.zh-CN.md)](./README.zh-CN.md) | [10 分钟全仓摸透指南 (docs/CODEBASE_MASTERY_ZH.md)](./docs/CODEBASE_MASTERY_ZH.md) | [基线与超图分析报告 (docs/BASELINE_AND_HYPERGRAPH_REPORT_ZH.md)](./docs/BASELINE_AND_HYPERGRAPH_REPORT_ZH.md) | [Contributing (CONTRIBUTING.md)](./CONTRIBUTING.md)
 
 ---
 
@@ -41,17 +41,28 @@ python3 -m wildfire_bench.replay_summary runs/my_run/
 
 ---
 
-## Baseline Results (`Qwen4-35B-A3B`, seed=42, 7 Scenarios × 3 Static Topologies)
+## Baseline Results (`Qwen4-35B-A3B`, 11 Scenarios × 4 Methods, Zero Engine Memos)
 
-Evaluated with zero engine memo crutches (pure live local vision + verbatim `message_history`, `--workers 4`, `temperature=0.0`):
+Evaluated with pure live local vision + verbatim `message_history` (`--workers 4`, `temperature=0.0`):
 
-| Topology | Strict Success | Mean Progress | Mean Calls / Ep | Interrupt Compression |
-| :--- | :---: | :---: | :---: | :---: |
-| `Siloed_3Hop` (Static Lower Bound) | **0 / 7 (0.0%)** | `0.816` | `87.4` | `3.17x` |
-| `Flat_Broadcast` (All-to-All Broadcast) | **2 / 7 (28.6%)** | `0.817` | `72.0` | `3.52x` |
-| `Prewired_Bridge_1Hop` (Oracle Static Bridge) | **5 / 7 (71.4%)** | `0.986` | `65.7` | `3.50x` |
+### Full Suite (`seed=42`, 11 Scenarios = 7 Core + 4 Coordination-Pathology, 44 Episodes)
 
-> **Key Takeaway**: Removing engine-side memos produces a sharp **Inverted-U topology separation** (`Bridge 71.4% >> Broadcast 28.6% >> Siloed 0.0%`), leaving a clean `0% -> 71.4%` headroom for runtime dynamic organization methods (e.g., Dynamic Hypergraphs).
+| Topology / Method | Strict Success | Mean Progress | Mean Calls / Ep | Interrupt Compression | Mean Deliveries | Temp Groups (`+/-`) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| `Siloed_3Hop` (Static Lower Bound) | **0 / 11 (0.0%)** | `0.752` | `82.8` | `3.27x` | `105.9` | — |
+| `Flat_Broadcast` (All-to-All Broadcast) | **3 / 11 (27.3%)** | `0.818` | `72.2` | `3.41x` | `147.2` | — |
+| `Dynamic_Hypergraph` (Zero-Prewire Dynamic) | **3 / 11 (27.3%)** | **`0.870`** | `86.0` | `3.11x` | `150.1` | `+4 / -0` |
+| `Prewired_Bridge_1Hop` (Oracle Static Bridge) | **6 / 11 (54.5%)** | **`0.962`** | `66.4` | `3.51x` | `99.7` | — |
+
+### Multi-Seed Verification (`seed=137`, 7 Representative Scenarios × 3 Core Methods, 21 Episodes)
+
+| Topology / Method | Strict Success | Mean Progress | Mean Calls / Ep | Interrupt Compression | Temp Groups (`+/-`) |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| `Siloed_3Hop` | **0 / 7 (0.0%)** | `0.815` | `84.9` | `3.22x` | — |
+| `Dynamic_Hypergraph` | **1 / 7 (14.3%)** | `0.856` | `71.9` | `3.33x` | `+2 / -0` |
+| `Prewired_Bridge_1Hop` | **4 / 7 (57.1%)** | `0.897` | `61.1` | `3.56x` | — |
+
+> **Key Findings**: (1) Sharp Inverted-U topology separation (`Bridge 54.5%–57.1% >> Broadcast 27.3% >> Siloed 0.0%`); (2) Pathology scenarios `SunkCostTriage` and `InterruptStorm` remain **0%** across all methods and seeds; (3) Zero-shot `Dynamic_Hypergraph` rescues siloed failures (`0% -> 27.3%`, `+0.118` progress) but suffers from **Organizational Inertia** (`FORM_GROUP` rarely triggered, `DISSOLVE_GROUP = 0`). See [docs/BASELINE_AND_HYPERGRAPH_REPORT_ZH.md](./docs/BASELINE_AND_HYPERGRAPH_REPORT_ZH.md) for full details.
 
 ---
 

@@ -85,15 +85,47 @@ def summarize_directory(dir_path: Path) -> str:
 
     out = [f"=== Run Summary: {dir_path} ({len(rows)} episodes) ==="]
     out.extend(rows)
-    out.append("\n--- Aggregated by Topology ---")
+    out.append("\n--- Aggregated by Topology / Method ---")
     for topo, items in sorted(by_topo.items()):
         ok = sum(1 for x in items if x["evaluation"]["strict_success"])
         prog = sum(x["evaluation"]["progress"] for x in items) / len(items)
         calls = sum(x["llm_usage"]["calls"] for x in items) / len(items)
         comp = sum(x["evaluation"]["interrupt_compression_x"] for x in items) / len(items)
+        deliv = sum(x.get("comm_summary", {}).get("deliveries", 0) for x in items) / len(items)
+        tg_c = sum(x.get("comm_summary", {}).get("temp_groups_created", 0) for x in items)
+        tg_d = sum(x.get("comm_summary", {}).get("temp_groups_dissolved", 0) for x in items)
+        extra = f" | temp_groups=+{tg_c}/-{tg_d}" if topo == "Dynamic_Hypergraph" else ""
         out.append(
             f"  {topo:22s}: strict={ok}/{len(items)} ({100.0 * ok / len(items):5.1f}%) "
-            f"| mean_prog={prog:.3f} | mean_calls={calls:.1f} ({comp:.2f}x)"
+            f"| mean_prog={prog:.3f} | mean_calls={calls:.1f} ({comp:.2f}x) | mean_deliv={deliv:.1f}{extra}"
+        )
+
+    # Automated Failure Taxonomy across failed episodes
+    failed = [x for items in by_topo.values() for x in items if not x["evaluation"]["strict_success"]]
+    if failed:
+        tax = {"deadline_only": 0, "unresolved_fire": 0, "civ_lost": 0, "missing_coords": 0, "parse_fails_total": 0}
+        for x in failed:
+            ev = x["evaluation"]
+            ch = ev["checks"]
+            tax["parse_fails_total"] += x["llm_usage"].get("parse_fails", 0)
+            if ch.get("all_fires_extinguished") and ch.get("all_civilians_rescued", True) and not ch.get("zero_fire_breaches"):
+                tax["deadline_only"] += 1
+            if not ch.get("all_fires_extinguished"):
+                tax["unresolved_fire"] += 1
+            if ev.get("civ_lost", 0) > 0:
+                tax["civ_lost"] += 1
+            if any(
+                "MISSING_COORDS" in r
+                for st in x.get("step_trace", [])
+                for dec in st.get("decisions", {}).values()
+                for r in dec.get("reasons", [])
+            ):
+                tax["missing_coords"] += 1
+        out.append("\n--- Failure Taxonomy (across failed episodes) ---")
+        out.append(
+            f"  Failed={len(failed)} | deadline_breach_only={tax['deadline_only']} "
+            f"| unresolved_fire={tax['unresolved_fire']} | civ_lost={tax['civ_lost']} "
+            f"| had_missing_coords={tax['missing_coords']} | total_parse_fails={tax['parse_fails_total']}"
         )
     return "\n".join(out)
 

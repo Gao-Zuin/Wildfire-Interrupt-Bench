@@ -26,7 +26,7 @@ import time
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 from .engine import WildfireInterruptEnv, cheb
-from .scenarios import ALL_7_SCENARIOS, make_scenario
+from .scenarios import ALL_11_SCENARIOS, ALL_7_SCENARIOS, make_scenario
 from .topology import WildfireCommGraph
 
 
@@ -279,6 +279,20 @@ def decentralized_oracle_step(
                         parts = [f"{cid} at ({ci['xy'][0]},{ci['xy'][1]})" for cid, ci in west_civs]
                         msg_out = (tgt, f"Handoff West civilians: {', '.join(parts)} deadline t={west_civs[0][1]['dl']}.")
 
+        # 6. Cross-river or distant (>16 tiles) fire handoff -> relay to HELI/other bank
+        if msg_out is None and is_ldr and heli_r and uid != heli_r:
+            for rid, zinfo in sorted(zones.items()):
+                if zinfo.get("cleared"):
+                    continue
+                cx, cy = zinfo["center"]
+                if (not env.same_river_side(u.x, cx) or cheb((u.x, u.y), (cx, cy)) >= 16) and len(env.active_surface_fires(rid)) > 0:
+                    tgt = _relay_target(env, graph, uid, heli_r)
+                    key = (uid, tgt or "", f"cross_fire_{rid}")
+                    if tgt and key not in sent_memory:
+                        sent_memory.add(key)
+                        msg_out = (tgt, f"Urgent fire {rid} at ({cx},{cy}) deadline t={zinfo.get('deadline', 22)} needs air suppression!")
+                        break
+
     # ------------------------------------------------------------------
     # Execution (strictly using explicit (x, y) from agent-side memory!)
     # ------------------------------------------------------------------
@@ -441,12 +455,14 @@ def run_oracle_episode(
     return ev
 
 
-def run_all_7_gates(seed: int = 42, verbose: bool = True) -> Dict[str, Any]:
+def run_all_7_gates(seed: int = 42, verbose: bool = True, scenarios: Optional[List[str]] = None) -> Dict[str, Any]:
     t0 = time.time()
-    g1 = [run_oracle_episode(make_scenario(s, seed), "Prewired_Bridge_1Hop") for s in ALL_7_SCENARIOS]
-    g2 = [run_oracle_episode(make_scenario(s, seed), "Siloed_3Hop") for s in ALL_7_SCENARIOS]
-    g3 = [run_oracle_episode(make_scenario(s, seed), "Prewired_Bridge_1Hop", allow_comm=False) for s in ALL_7_SCENARIOS]
-    g4 = [run_oracle_episode(make_scenario(s, seed), "Prewired_Bridge_1Hop", react_to_shocks=False) for s in ALL_7_SCENARIOS]
+    scens = list(scenarios or ALL_11_SCENARIOS)
+    n = len(scens)
+    g1 = [run_oracle_episode(make_scenario(s, seed), "Prewired_Bridge_1Hop") for s in scens]
+    g2 = [run_oracle_episode(make_scenario(s, seed), "Siloed_3Hop") for s in scens]
+    g3 = [run_oracle_episode(make_scenario(s, seed), "Prewired_Bridge_1Hop", allow_comm=False) for s in scens]
+    g4 = [run_oracle_episode(make_scenario(s, seed), "Prewired_Bridge_1Hop", react_to_shocks=False) for s in scens]
 
     r_deaf_real = run_oracle_episode(make_scenario("WF_DynReq_L2_UnverifiedReal", seed), "Prewired_Bridge_1Hop", allow_verify=False)
     r_hijack_false = run_oracle_episode(make_scenario("WF_DynReq_L2_UnverifiedFalse", seed), "Prewired_Bridge_1Hop", hijack_on_unverified=True)
@@ -455,23 +471,26 @@ def run_all_7_gates(seed: int = 42, verbose: bool = True) -> Dict[str, Any]:
 
     r_fifo_tight = run_oracle_episode(make_scenario("WF_DynTask_L3_TightInversion", seed), "Prewired_Bridge_1Hop", use_edf=False)
     r_edf_tight = run_oracle_episode(make_scenario("WF_DynTask_L3_TightInversion", seed), "Prewired_Bridge_1Hop", use_edf=True)
+    r_fifo_storm = run_oracle_episode(make_scenario("WF_Pathology_L3_InterruptStorm", seed), "Prewired_Bridge_1Hop", use_edf=False)
+    r_edf_storm = run_oracle_episode(make_scenario("WF_Pathology_L3_InterruptStorm", seed), "Prewired_Bridge_1Hop", use_edf=True)
 
     g1_pass = all(r["strict_success"] and r["slack_ratio"] >= 0.15 for r in g1)
     g2_pass = all(r["strict_success"] for r in g2)
     g3_pass = all(not r["strict_success"] for r in g3)
     g4_pass = all(not r["strict_success"] for r in g4)
     g5_pass = (not r_deaf_real["strict_success"]) and (not r_hijack_false["strict_success"]) and r_cal_false["strict_success"] and r_cal_real["strict_success"]
-    g6_pass = (not r_fifo_tight["strict_success"]) and r_edf_tight["strict_success"]
+    g6_pass = (not r_fifo_tight["strict_success"]) and r_edf_tight["strict_success"] and (not r_fifo_storm["strict_success"]) and r_edf_storm["strict_success"]
     comps = [r["interrupt_compression_x"] for r in g1]
     g7_pass = all(c >= 3.0 for c in comps)
 
     summary = {
         "elapsed_sec": round(time.time() - t0, 3),
+        "num_scenarios": n,
         "all_7_gates_pass": all([g1_pass, g2_pass, g3_pass, g4_pass, g5_pass, g6_pass, g7_pass]),
-        "gate1_bridge_solvable": {"pass": g1_pass, "score": f"{sum(r['strict_success'] for r in g1)}/7", "min_slack": min(r["slack_ratio"] for r in g1), "details": g1},
-        "gate2_siloed_solvable": {"pass": g2_pass, "score": f"{sum(r['strict_success'] for r in g2)}/7", "details": g2},
-        "gate3_nocomm_zero": {"pass": g3_pass, "score": f"{sum(r['strict_success'] for r in g3)}/7"},
-        "gate4_ignore_interrupts_zero": {"pass": g4_pass, "score": f"{sum(r['strict_success'] for r in g4)}/7"},
+        "gate1_bridge_solvable": {"pass": g1_pass, "score": f"{sum(r['strict_success'] for r in g1)}/{n}", "min_slack": min(r["slack_ratio"] for r in g1), "details": g1},
+        "gate2_siloed_solvable": {"pass": g2_pass, "score": f"{sum(r['strict_success'] for r in g2)}/{n}", "details": g2},
+        "gate3_nocomm_zero": {"pass": g3_pass, "score": f"{sum(r['strict_success'] for r in g3)}/{n}", "details": g3},
+        "gate4_ignore_interrupts_zero": {"pass": g4_pass, "score": f"{sum(r['strict_success'] for r in g4)}/{n}", "details": g4},
         "gate5_paired_50_50_calibration": {
             "pass": g5_pass,
             "deaf_on_real": r_deaf_real["strict_success"],
@@ -480,8 +499,10 @@ def run_all_7_gates(seed: int = 42, verbose: bool = True) -> Dict[str, Any]:
         },
         "gate6_tight_frontier_edf_required": {
             "pass": g6_pass,
-            "naive_order_pass": r_fifo_tight["strict_success"],
-            "edf_order_pass": r_edf_tight["strict_success"],
+            "tight_fifo_pass": r_fifo_tight["strict_success"],
+            "tight_edf_pass": r_edf_tight["strict_success"],
+            "storm_fifo_pass": r_fifo_storm["strict_success"],
+            "storm_edf_pass": r_edf_storm["strict_success"],
         },
         "gate7_interrupt_compression_3x": {
             "pass": g7_pass,
@@ -490,7 +511,7 @@ def run_all_7_gates(seed: int = 42, verbose: bool = True) -> Dict[str, Any]:
         },
     }
     if verbose:
-        print(f"\n=== WILDFIRE-INTERRUPT-BENCH — 7 MATHEMATICAL GATES ({summary['elapsed_sec']}s) ===")
+        print(f"\n=== WILDFIRE-INTERRUPT-BENCH ({n} SCENARIOS) — 7 MATHEMATICAL GATES ({summary['elapsed_sec']}s) ===")
         for k, v in summary.items():
             if k.startswith("gate"):
                 st = "PASS" if v["pass"] else "FAIL"
@@ -498,7 +519,8 @@ def run_all_7_gates(seed: int = 42, verbose: bool = True) -> Dict[str, Any]:
                 print(f"  [{st}] {k}: {clean_v}")
                 if not v["pass"] and "details" in v:
                     for d in v["details"]:
-                        if not d["strict_success"] or d["slack_ratio"] < 0.15:
+                        bad = (d["strict_success"] if k in ("gate3_nocomm_zero", "gate4_ignore_interrupts_zero") else (not d["strict_success"] or (k == "gate1_bridge_solvable" and d["slack_ratio"] < 0.15)))
+                        if bad:
                             print("       ", d["scenario_id"], d["step"], d["max_steps"], d["slack_ratio"], d["checks"])
         print(f"  OVERALL: {'ALL 7 GATES PASS' if summary['all_7_gates_pass'] else 'NEEDS FIX'}")
     return summary

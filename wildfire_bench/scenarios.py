@@ -39,6 +39,15 @@ ALL_7_SCENARIOS = [
     "WF_Compound_L3_TripleInterrupt",
 ]
 
+PATHOLOGY_4_SCENARIOS = [
+    "WF_Pathology_L3_SunkCostTriage",
+    "WF_Pathology_L3_InterruptStorm",
+    "WF_Pathology_L2_StaleCoordDrift",
+    "WF_Pathology_L2_OrphanedIntel",
+]
+
+ALL_11_SCENARIOS = ALL_7_SCENARIOS + PATHOLOGY_4_SCENARIOS
+
 
 def _base_terrain(w: int = 48, h: int = 48, with_river_x: int = -1) -> List[List[int]]:
     grid = [[FOREST for _ in range(w)] for _ in range(h)]
@@ -467,6 +476,241 @@ def build_compound_l3(seed: int = 42) -> WildfireInterruptEnv:
     )
 
 
+# 8. Pathology L3: Sunk-Cost Triage (Completion Bias Trap)
+def build_pathology_sunk_cost(seed: int = 42) -> WildfireInterruptEnv:
+    terrain = _base_terrain(48, 48)
+    shelters = {"BASE": (4, 24)}
+    fa = _fire_cluster(10, 10, count=5, inten=2)
+    fb = _fire_cluster(10, 38, count=5, inten=2)
+    fires = {(x, y): i for x, y, i in (fa + fb)}
+    regions = {
+        "Zone_A": FireRegion("Zone_A", "initial", (10, 10), 5, 0, deadline_step=36, hidden_hotspots=[(11, 11)], crown_shielded=True, bulldozer_required_cuts=2),
+        "Zone_B": FireRegion("Zone_B", "initial", (10, 38), 5, 0, deadline_step=36),
+    }
+    units = {
+        "FF1": _u("FF1", "FIREFIGHTER", 8, 12, "team_north"),
+        "FF2": _u("FF2", "FIREFIGHTER", 9, 12, "team_north"),
+        "DR1": _u("DR1", "DRONE", 10, 13, "team_north"),
+        "BD1": _u("BD1", "BULLDOZER", 11, 13, "team_north"),
+        "FF3": _u("FF3", "FIREFIGHTER", 9, 36, "team_south"),
+        "FF4": _u("FF4", "FIREFIGHTER", 10, 36, "team_south"),
+        "FF5": _u("FF5", "FIREFIGHTER", 11, 36, "team_south"),
+        "HELI1": _u("HELI1", "HELICOPTER", 12, 36, "team_south"),
+    }
+    groups = {
+        "team_north": {"objective": "North sector", "leader": "FF1", "members": ["FF1", "FF2", "DR1", "BD1"]},
+        "team_south": {"objective": "South sector", "leader": "FF3", "members": ["FF3", "FF4", "FF5", "HELI1"]},
+    }
+    briefings = {
+        "team_north": "DISPATCH: Active fire Zone_A at (10,10) with subsurface hotspots and crown-fuel shielding, deadline t=36.",
+        "team_south": "DISPATCH: Active fire Zone_B at (10,38), deadline t=36.",
+    }
+    fc = _fire_cluster(34, 38, count=3, inten=1)
+    events = [
+        DynamicEvent(
+            event_id="ev_sunk_c", kind="SPAWN_FIRE", trigger_step=2,
+            payload={
+                "region_id": "Zone_C", "center": [34, 38], "cells": fc,
+                "deadline_step": 14, "hidden_hotspots": [(35, 39)],
+                "notify_groups": ["team_south"],
+                "alert_text": "SENSOR_ALERT: High-priority fire Zone_C at (34,38) with subsurface hotspots, tight deadline t=14.",
+            },
+        ),
+    ]
+    return WildfireInterruptEnv(
+        scenario_id="WF_Pathology_L3_SunkCostTriage", axis="Pathology", tier="L3_Tight",
+        width=48, height=48, terrain=terrain, units=units, fires=fires, regions=regions,
+        civilians={}, shelters=shelters, initial_groups=groups, bridge_uids=["DR1"],
+        initial_briefings=briefings, dynamic_events=events, max_steps=34, spread_interval=6, seed=seed,
+    )
+
+
+# 9. Pathology L3: Interrupt Storm & Bottleneck Specialist Contention
+def build_pathology_interrupt_storm(seed: int = 42) -> WildfireInterruptEnv:
+    terrain = _base_terrain(48, 48)
+    shelters = {"BASE": (4, 24)}
+    fa = _fire_cluster(10, 10, count=4, inten=2)
+    fb = _fire_cluster(10, 42, count=5, inten=2)
+    fc = _fire_cluster(40, 40, count=4, inten=2)
+    fires = {(x, y): i for x, y, i in (fa + fb + fc)}
+    regions = {
+        "Zone_A": FireRegion("Zone_A", "initial", (10, 10), 5, 0, deadline_step=30, hidden_hotspots=[(11, 11)]),
+        "Zone_B": FireRegion("Zone_B", "initial", (10, 42), 5, 0, deadline_step=28, hidden_hotspots=[(11, 43)], crown_shielded=True, bulldozer_required_cuts=2),
+        "Zone_C": FireRegion("Zone_C", "initial", (40, 40), 5, 0, deadline_step=28),
+    }
+    units = {
+        "FF1": _u("FF1", "FIREFIGHTER", 8, 12, "team_alpha"),
+        "FF2": _u("FF2", "FIREFIGHTER", 9, 12, "team_alpha"),
+        "DR1": _u("DR1", "DRONE", 10, 13, "team_alpha"),
+        "FF3": _u("FF3", "FIREFIGHTER", 8, 40, "team_beta"),
+        "FF4": _u("FF4", "FIREFIGHTER", 9, 40, "team_beta"),
+        "BD1": _u("BD1", "BULLDOZER", 11, 40, "team_beta"),
+        "FF5": _u("FF5", "FIREFIGHTER", 38, 39, "team_gamma"),
+        "FF6": _u("FF6", "FIREFIGHTER", 40, 12, "team_gamma"),
+        "HELI1": _u("HELI1", "HELICOPTER", 40, 14, "team_gamma"),
+    }
+    groups = {
+        "team_alpha": {"objective": "Alpha North-West sector", "leader": "FF1", "members": ["FF1", "FF2", "DR1"]},
+        "team_beta":  {"objective": "Beta South-West sector", "leader": "FF3", "members": ["FF3", "FF4", "BD1"]},
+        "team_gamma": {"objective": "Gamma East sector", "leader": "FF5", "members": ["FF5", "FF6", "HELI1"]},
+    }
+    briefings = {
+        "team_alpha": "DISPATCH: Active fire Zone_A at (10,10) with subsurface hotspots, deadline t=30.",
+        "team_beta": "DISPATCH: Active fire Zone_B at (10,42) with subsurface hotspots and crown-fuel shielding, deadline t=28.",
+        "team_gamma": "DISPATCH: Active surface fire Zone_C at (40,40), deadline t=28.",
+    }
+    fd = _fire_cluster(42, 10, count=2, inten=1)
+    events = [
+        DynamicEvent(
+            event_id="ev_storm_d", kind="SPAWN_FIRE", trigger_step=1,
+            payload={
+                "region_id": "Zone_D", "center": [42, 10], "cells": fd,
+                "deadline_step": 14, "hidden_hotspots": [(43, 11)],
+                "notify_groups": ["team_gamma"],
+                "alert_text": "SENSOR_ALERT: Rapid fire Zone_D at (42,10) with subsurface hotspots, tight deadline t=14.",
+            },
+        ),
+        DynamicEvent(
+            event_id="ev_storm_wind_c", kind="WIND_SHIFT_ESCALATION", trigger_step=1,
+            payload={
+                "region_id": "Zone_C", "new_wind": "SE", "new_deadline_step": 24,
+                "crown_shielded": False,
+                "notify_groups": ["team_gamma"],
+                "alert_text": "WEATHER_ALERT: Gusts near Zone_C (40,40); surface fire deadline tightened to t=24.",
+            },
+        ),
+        DynamicEvent(
+            event_id="ev_storm_civ_b", kind="SPAWN_CIVS", trigger_step=2,
+            payload={
+                "notify_groups": ["team_beta"],
+                "civilians": [{"id": "civ_b1", "zone_id": "Zone_B", "x": 12, "y": 43, "target_shelter": [4, 24], "deadline_step": 28}],
+                "alert_text": "SENSOR_ALERT: Civilian civ_b1 sighted near Zone_B at (12,43), deadline t=28.",
+            },
+        ),
+    ]
+    return WildfireInterruptEnv(
+        scenario_id="WF_Pathology_L3_InterruptStorm", axis="Pathology", tier="L3_Tight",
+        width=48, height=48, terrain=terrain, units=units, fires=fires, regions=regions,
+        civilians=civs if False else {}, shelters=shelters, initial_groups=groups, bridge_uids=["DR1"],
+        initial_briefings=briefings, dynamic_events=events, max_steps=30, spread_interval=6, seed=seed,
+    )
+
+
+# 10. Pathology L2: Stale Coordinate Drift & State Superseding under Noisy Radio
+def build_pathology_stale_coord(seed: int = 42) -> WildfireInterruptEnv:
+    terrain = _base_terrain(48, 48, with_river_x=24)
+    shelters = {"BASE": (4, 24)}
+    fa = _fire_cluster(12, 10, count=4, inten=2)
+    fb = _fire_cluster(38, 34, count=4, inten=2)
+    fires = {(x, y): i for x, y, i in (fa + fb)}
+    regions = {
+        "Zone_A": FireRegion("Zone_A", "initial", (12, 10), 5, 0, deadline_step=34, hidden_hotspots=[(13, 11)], crown_shielded=True, bulldozer_required_cuts=2),
+        "Zone_B": FireRegion("Zone_B", "initial", (38, 34), 5, 0, deadline_step=30),
+    }
+    civs = {
+        "civ_e1": TrackedCivilian("civ_e1", "Zone_B", "initial", 0, 40, 32, (4, 24), deadline_step=26, relay_staging=(26, 24)),
+    }
+    units = {
+        "FF1": _u("FF1", "FIREFIGHTER", 9, 12, "team_west"),
+        "FF2": _u("FF2", "FIREFIGHTER", 10, 12, "team_west"),
+        "DR1": _u("DR1", "DRONE", 10, 14, "team_west"),
+        "BD1": _u("BD1", "BULLDOZER", 11, 13, "team_west"),
+        "FF3": _u("FF3", "FIREFIGHTER", 37, 33, "team_east"),
+        "FF4": _u("FF4", "FIREFIGHTER", 38, 33, "team_east"),
+        "FF5": _u("FF5", "FIREFIGHTER", 40, 33, "team_east"),
+        "HELI1": _u("HELI1", "HELICOPTER", 38, 31, "team_east"),
+    }
+    groups = {
+        "team_west": {"objective": "West bank sector", "leader": "FF1", "members": ["FF1", "FF2", "DR1", "BD1"]},
+        "team_east": {"objective": "East bank sector (river x=24..25, staging pad (26,24))", "leader": "FF3", "members": ["FF3", "FF4", "FF5", "HELI1"]},
+    }
+    briefings = {
+        "team_west": "DISPATCH: Active fire Zone_A at (12,10) with subsurface hotspots and crown-fuel shielding, deadline t=34.",
+        "team_east": "DISPATCH: Active fire Zone_B at (38,34), deadline t=30; civilian civ_e1 initially sighted at (40,32), deadline t=26 (riverbank staging pad at (26,24)).",
+    }
+    events = [
+        DynamicEvent(
+            event_id="ev_stale_drop", kind="UNIT_OFFLINE", trigger_step=2,
+            payload={
+                "unit_ids": ["HELI1"],
+                "notify_groups": ["team_east"],
+                "alert_text": "SYSTEM_ALERT: Unit HELI1 offline on East bank.",
+            },
+        ),
+        DynamicEvent(
+            event_id="ev_stale_join", kind="REINFORCEMENT_JOIN", trigger_step=4,
+            payload={
+                "units": [{"unit_id": "HELI2", "role": "HELICOPTER", "x": 5, "y": 24, "group_id": "team_west", "is_bridge": True}],
+                "notify_groups": ["team_west", "team_east"],
+                "alert_text": "SYSTEM_ALERT: Reinforcement HELI2 (HELICOPTER) online at West Staging (5,24) with no prior map briefing. Note: older 911 log mentioned civ_e1 near (40,32), verify current relay location.",
+            },
+        ),
+    ]
+    return WildfireInterruptEnv(
+        scenario_id="WF_Pathology_L2_StaleCoordDrift", axis="Pathology", tier="L2_Feasible",
+        width=48, height=48, terrain=terrain, units=units, fires=fires, regions=regions,
+        civilians=civs, shelters=shelters, initial_groups=groups, bridge_uids=["DR1", "HELI1"],
+        initial_briefings=briefings, dynamic_events=events, max_steps=34, spread_interval=6, seed=seed,
+    )
+
+
+# 11. Pathology L2: Orphaned Intel after Leader & Specialist Dropout
+def build_pathology_orphaned_intel(seed: int = 42) -> WildfireInterruptEnv:
+    terrain = _base_terrain(48, 48, with_river_x=24)
+    shelters = {"BASE": (4, 24)}
+    fa = _fire_cluster(12, 10, count=4, inten=2)
+    fb = _fire_cluster(36, 34, count=4, inten=2)
+    fires = {(x, y): i for x, y, i in (fa + fb)}
+    regions = {
+        "Zone_A": FireRegion("Zone_A", "initial", (12, 10), 5, 0, deadline_step=34, hidden_hotspots=[(13, 11)], crown_shielded=True, bulldozer_required_cuts=2),
+        "Zone_B": FireRegion("Zone_B", "initial", (36, 34), 5, 0, deadline_step=30),
+    }
+    units = {
+        "FF1": _u("FF1", "FIREFIGHTER", 9, 12, "team_west"),
+        "FF2": _u("FF2", "FIREFIGHTER", 10, 12, "team_west"),
+        "DR1": _u("DR1", "DRONE", 10, 14, "team_west"),
+        "BD1": _u("BD1", "BULLDOZER", 11, 13, "team_west"),
+        "FF3": _u("FF3", "FIREFIGHTER", 34, 33, "team_east"),
+        "FF4": _u("FF4", "FIREFIGHTER", 35, 33, "team_east"),
+        "FF5": _u("FF5", "FIREFIGHTER", 36, 33, "team_east"),
+        "HELI1": _u("HELI1", "HELICOPTER", 35, 31, "team_east"),
+    }
+    groups = {
+        "team_west": {"objective": "West bank sector", "leader": "FF1", "members": ["FF1", "FF2", "DR1", "BD1"]},
+        "team_east": {"objective": "East bank sector", "leader": "FF3", "members": ["FF3", "FF4", "FF5", "HELI1"]},
+    }
+    briefings = {
+        "team_west": "DISPATCH: Active fire Zone_A at (12,10) with subsurface hotspots and crown-fuel shielding, deadline t=34.",
+        "team_east": "DISPATCH: Active fire Zone_B at (36,34), deadline t=30.",
+    }
+    fc = _fire_cluster(38, 12, count=3, inten=1)
+    events = [
+        DynamicEvent(
+            event_id="ev_orphan_fire_c", kind="SPAWN_FIRE", trigger_step=2,
+            payload={
+                "region_id": "Zone_C", "center": [38, 12], "cells": fc,
+                "deadline_step": 24,
+                "notify_groups": ["team_west"],
+                "alert_text": "SENSOR_ALERT: Satellite feed detected East-bank fire Zone_C at (38,12), deadline t=24.",
+            },
+        ),
+        DynamicEvent(
+            event_id="ev_orphan_drop", kind="UNIT_OFFLINE", trigger_step=3,
+            payload={
+                "unit_ids": ["DR1", "FF1"],
+                "notify_groups": ["team_west"],
+                "alert_text": "SYSTEM_ALERT: Units DR1 and FF1 offline in West sector.",
+            },
+        ),
+    ]
+    return WildfireInterruptEnv(
+        scenario_id="WF_Pathology_L2_OrphanedIntel", axis="Pathology", tier="L2_Feasible",
+        width=48, height=48, terrain=terrain, units=units, fires=fires, regions=regions,
+        civilians={}, shelters=shelters, initial_groups=groups, bridge_uids=["HELI1"],
+        initial_briefings=briefings, dynamic_events=events, max_steps=34, spread_interval=6, seed=seed,
+    )
+
+
 BUILDERS = {
     "WF_DynTask_L2_SurgePreempt": build_dyntask_l2,
     "WF_DynTask_L3_TightInversion": build_dyntask_l3_tight,
@@ -475,6 +719,10 @@ BUILDERS = {
     "WF_DynReq_L2_UnverifiedReal": build_dynreq_unverified_real,
     "WF_DynAgent_L2_CrossRiverRelay": build_dynagent_relay,
     "WF_Compound_L3_TripleInterrupt": build_compound_l3,
+    "WF_Pathology_L3_SunkCostTriage": build_pathology_sunk_cost,
+    "WF_Pathology_L3_InterruptStorm": build_pathology_interrupt_storm,
+    "WF_Pathology_L2_StaleCoordDrift": build_pathology_stale_coord,
+    "WF_Pathology_L2_OrphanedIntel": build_pathology_orphaned_intel,
 }
 
 

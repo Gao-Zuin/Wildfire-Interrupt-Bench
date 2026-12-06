@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 TOPOS_3 = ["Siloed_3Hop", "Prewired_Bridge_1Hop", "Flat_Broadcast"]
+TOPOS_4 = ["Siloed_3Hop", "Prewired_Bridge_1Hop", "Flat_Broadcast", "Dynamic_Hypergraph"]
 
 
 @dataclass
@@ -32,11 +33,15 @@ class WildfireCommGraph:
         topology_mode: str = "Prewired_Bridge_1Hop",
         bridge_uids: Optional[List[str]] = None,
     ):
-        assert topology_mode in TOPOS_3, f"Unknown topology_mode: {topology_mode}"
+        assert topology_mode in TOPOS_4, f"Unknown topology_mode: {topology_mode}"
         self.topology_mode = topology_mode
         self.flat_mode = (topology_mode == "Flat_Broadcast")
+        self.dynamic_hypergraph = (topology_mode == "Dynamic_Hypergraph")
         self.bridge_uids: List[str] = list(bridge_uids or [])
         self.edges: Dict[str, SquadEdge] = {}
+        self.temp_group_ids: Set[str] = set()
+        self.temp_groups_created = 0
+        self.temp_groups_dissolved = 0
 
         for eid, spec in initial_groups.items():
             mems = list(spec["members"])
@@ -192,6 +197,43 @@ class WildfireCommGraph:
         self.total_deliveries += len(out)
         return out, mode
 
+    def create_temp_group(
+        self,
+        group_id: str,
+        members: List[str],
+        leader: str,
+        active_uids: List[str],
+        objective: str = "temp_task_hyperedge",
+        max_members: int = 4,
+    ) -> bool:
+        """Dynamically form a bounded temporary task hyperedge (only active in Dynamic_Hypergraph mode)."""
+        if not self.dynamic_hypergraph:
+            return False
+        active_set = set(active_uids)
+        clean_mems = sorted({m for m in members if m in active_set})
+        if leader not in active_set:
+            return False
+        if leader not in clean_mems:
+            clean_mems = sorted(set(clean_mems + [leader]))
+        if len(clean_mems) < 2 or len(clean_mems) > max_members:
+            return False
+        gid = group_id if group_id.startswith("tmp_") else f"tmp_{group_id}"
+        if gid in self.edges and set(self.edges[gid].members) == set(clean_mems):
+            return False
+        self.edges[gid] = SquadEdge(edge_id=gid, objective=objective, leader=leader, members=clean_mems)
+        self.temp_group_ids.add(gid)
+        self.temp_groups_created += 1
+        return True
+
+    def dissolve_temp_group(self, group_id: str) -> bool:
+        """Dissolve a temporary task hyperedge once its cross-squad task completes."""
+        if not self.dynamic_hypergraph or group_id not in self.temp_group_ids:
+            return False
+        self.edges.pop(group_id, None)
+        self.temp_group_ids.discard(group_id)
+        self.temp_groups_dissolved += 1
+        return True
+
     def summary(self) -> Dict[str, Any]:
         return {
             "topology_mode": self.topology_mode,
@@ -199,4 +241,7 @@ class WildfireCommGraph:
             "messages_sent": self.total_messages_sent,
             "deliveries": self.total_deliveries,
             "routing_modes": dict(self.routing_modes),
+            "temp_groups_created": self.temp_groups_created,
+            "temp_groups_dissolved": self.temp_groups_dissolved,
+            "active_temp_groups": sorted(self.temp_group_ids),
         }

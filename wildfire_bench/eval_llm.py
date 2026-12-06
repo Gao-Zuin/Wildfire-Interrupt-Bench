@@ -11,8 +11,8 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import Any, Dict, List, Tuple
 
-from .scenarios import ALL_7_SCENARIOS, make_scenario
-from .topology import TOPOS_3, WildfireCommGraph
+from .scenarios import ALL_11_SCENARIOS, ALL_7_SCENARIOS, make_scenario
+from .topology import TOPOS_3, TOPOS_4, WildfireCommGraph
 
 ROLE_SKILL_DOCS = {
     "DRONE": 'INSPECT_ZONE(x, y) [thermal-scan zone within dist 3 to surface hidden hotspots]; VERIFY_REPORT(x, y) [inspect unconfirmed smoke report]; KEEP; HOLD',
@@ -43,6 +43,14 @@ World Mechanics:
 {"skill": "<SKILL_OR_KEEP>", "x": <int_or_null>, "y": <int_or_null>, "msg_type": "NONE|PASSIVE_FYI|URGENT_INTERRUPT", "msg_to": "<TARGET>", "msg": "<TEXT_OR_EMPTY>"}"""
 
 
+DYNAMIC_HYPERGRAPH_ADDENDUM = """
+5. Dynamic Hypergraph Organization (optional `"org_action"` field):
+   - You start in siloed squads with no prewired cross-squad bridges.
+   - When cross-squad coordination is needed, you may include `"org_action": {"op": "FORM_GROUP", "group_id": "tmp_<name>", "members": ["<your_id>", "<peer_id>", ...]}` (2 to 4 active units from `active_roster`) to open a temporary 1-hop task hyperedge. Your `msg` in the same turn can immediately target the new `group_id` or its members.
+   - When a temporary task is finished, you may close it via `"org_action": {"op": "DISSOLVE_GROUP", "group_id": "tmp_<name>"}`.
+   - If no topology change is needed, omit `"org_action"` or set it to `null`."""
+
+
 def _parse_json(raw: str) -> Dict[str, Any]:
     if not raw:
         return {}
@@ -67,10 +75,10 @@ class WildfireBenchmarkRunner:
         self.enable_thinking = enable_thinking
         self.max_tokens = max_tokens
 
-    def _query(self, user_prompt: str) -> Tuple[Dict[str, Any], int, int, bool]:
+    def _query(self, user_prompt: str, system_prompt: str = SYSTEM_PRIMER) -> Tuple[Dict[str, Any], int, int, bool]:
         payload: Dict[str, Any] = {
             "model": self.model,
-            "messages": [{"role": "system", "content": SYSTEM_PRIMER}, {"role": "user", "content": user_prompt}],
+            "messages": [{"role": "system", "content": system_prompt}, {"role": "user", "content": user_prompt}],
             "temperature": 0.0,
             "max_tokens": self.max_tokens,
         }
@@ -98,20 +106,36 @@ class WildfireBenchmarkRunner:
         messages_log: List[Dict[str, Any]] = []
         step_trace: List[Dict[str, Any]] = []
 
+        sys_prompt = SYSTEM_PRIMER + (DYNAMIC_HYPERGRAPH_ADDENDUM if graph.dynamic_hypergraph else "")
         while not env.is_done():
             woken = env.get_wakeup_units(force_all=force_poll_all)
             step_decisions: Dict[str, Any] = {}
             for uid in sorted(woken.keys()):
                 obs = env.get_agent_observation(uid, graph)
+                if graph.dynamic_hypergraph:
+                    obs["active_roster"] = {au: env.units[au].role for au in env.active_uids()}
+                    obs["active_temp_groups"] = sorted(graph.temp_group_ids)
                 reasons = woken[uid]
                 prompt = f"InterruptReasons: {reasons}\nAllowedSkills({obs['role']}): {ROLE_SKILL_DOCS[obs['role']]}\nObservation: {json.dumps(obs, ensure_ascii=False)}"
-                parsed, pt, ct, pf = self._query(prompt)
+                parsed, pt, ct, pf = self._query(prompt, system_prompt=sys_prompt)
                 calls += 1; pt_tot += pt; ct_tot += ct
                 if pf:
                     parse_fails += 1
                     if env.units[uid].active_macro is None:
                         env.assign_macro(uid, {"skill": "HOLD"})
                     continue
+                org_act = parsed.get("org_action")
+                org_applied = None
+                if graph.dynamic_hypergraph and isinstance(org_act, dict):
+                    op = str(org_act.get("op", "")).upper().strip()
+                    gid = str(org_act.get("group_id", "") or f"tmp_{uid}_{env.step_num}").strip()
+                    if op == "FORM_GROUP":
+                        mems = org_act.get("members") or []
+                        if isinstance(mems, list) and graph.create_temp_group(gid, [str(x) for x in mems], uid, env.active_uids()):
+                            org_applied = {"op": "FORM_GROUP", "group_id": gid, "members": mems}
+                    elif op == "DISSOLVE_GROUP":
+                        if graph.dissolve_temp_group(gid):
+                            org_applied = {"op": "DISSOLVE_GROUP", "group_id": gid}
                 env.assign_macro(uid, parsed)
                 msg_type = str(parsed.get("msg_type", "NONE") or "NONE").upper().strip()
                 msg_to = parsed.get("msg_to", "ALL")
@@ -121,7 +145,7 @@ class WildfireBenchmarkRunner:
                     is_urgent = (msg_type == "URGENT_INTERRUPT")
                     recips, rmode = env.deliver_peer_message(uid, msg_to, msg_txt, graph, urgent=is_urgent)
                     messages_log.append({"step": env.step_num, "sender": uid, "msg_type": msg_type, "msg_to": msg_to, "recips": recips, "text": msg_txt})
-                step_decisions[uid] = {"reasons": reasons, "skill": parsed.get("skill"), "xy": [parsed.get("x"), parsed.get("y")], "msg_type": msg_type, "msg_to": msg_to, "msg": msg_txt}
+                step_decisions[uid] = {"reasons": reasons, "skill": parsed.get("skill"), "xy": [parsed.get("x"), parsed.get("y")], "org_action": org_applied, "msg_type": msg_type, "msg_to": msg_to, "msg": msg_txt}
 
             env.clear_wakeup_flags(list(woken.keys()))
             env.step_world(graph, woken_count=len(woken), wakeup_reasons=woken)
@@ -142,8 +166,8 @@ def main():
     ap.add_argument("--model", required=True)
     ap.add_argument("--api-key", default="EMPTY")
     ap.add_argument("--tag", default="eval")
-    ap.add_argument("--scenarios", nargs="+", default=ALL_7_SCENARIOS)
-    ap.add_argument("--topos", nargs="+", default=TOPOS_3)
+    ap.add_argument("--scenarios", nargs="+", default=ALL_11_SCENARIOS)
+    ap.add_argument("--topos", nargs="+", default=TOPOS_4)
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--force-poll-all", action="store_true")
