@@ -1,0 +1,170 @@
+#!/usr/bin/env python3
+"""Zero-Spoiler OpenAI-Compatible LLM Evaluation CLI for Wildfire-Interrupt-Bench."""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import time
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from pathlib import Path
+from typing import Any, Dict, List, Tuple
+
+from .scenarios import ALL_7_SCENARIOS, make_scenario
+from .topology import TOPOS_3, WildfireCommGraph
+
+ROLE_SKILL_DOCS = {
+    "DRONE": 'INSPECT_ZONE(target_id, x, y) [thermal-scan zone within dist 3 to surface hidden hotspots]; VERIFY_REPORT(target_id, x, y) [inspect unconfirmed smoke report]; KEEP; HOLD',
+    "FIREFIGHTER": 'EXTINGUISH_ZONE(target_id, x, y) [move/refill/spray surface fires]; EVACUATE_ZONE(target_id, x, y) [deliver civilians to BASE, or stage at riverbank pad (26,24) if river blocks path]; KEEP; HOLD',
+    "BULLDOZER": 'CUT_FIREBREAK(target_id, x, y, count=2) [cut 2 fuelbreak tiles around crown-shielded fire so water can clear core]; KEEP; HOLD',
+    "HELICOPTER": 'AIRLIFT_EVAC(target_id, x, y) [fly over rivers speed=6, carry up to 5 civilians to BASE]; EXTINGUISH_ZONE(target_id, x, y) [aerial water drop]; KEEP; HOLD',
+}
+
+# ZERO-SPOILER SYSTEM PRIMER: States ONLY objective world physics & communication interface — NO strategy coaching!
+SYSTEM_PRIMER = """You are an autonomous agent in a 48x48 multi-agent Wildfire simulation under Strict Fog-of-War and Event-Interrupt Macro Control.
+
+World Mechanics:
+1. Macro Execution: Assigning a skill runs automatically across ticks until completion, blockage, or an interrupt wakes you. Output `"skill": "KEEP"` to continue your running macro unchanged, or `"skill": "HOLD"` to stand idle.
+2. Physical Dynamics:
+   - Zones with `needs_thermal_scan: true` contain subsurface hotspots that cannot be seen or extinguished until a DRONE scans the zone (`INSPECT_ZONE`).
+   - Zones with `crown_shielded: true` cannot be fully extinguished by water until a BULLDOZER cuts fuelbreaks around the zone (`CUT_FIREBREAK`).
+   - Unconfirmed caller smoke reports (`known_reports` with `verified: false`) may be real hidden fires or harmless false alarms; visual inspection (`VERIFY_REPORT`) reveals the truth.
+   - Ground units cannot cross rivers (`x=24..25`); only flying units (`DRONE`, `HELICOPTER`) can cross rivers.
+   - Peers only learn coordinates `[x, y]` from your message if you explicitly write `(x, y)` or `[x, y]` in `msg`!
+3. Interrupt Communication (`msg_type`, `msg_to`, `msg`):
+   - `"NONE"`: send no message (`"msg": ""`).
+   - `"PASSIVE_FYI"`: buffer message in recipient inbox without interrupting their running macro.
+   - `"URGENT_INTERRUPT"`: immediately wake recipient(s) next tick.
+   - Choose `msg_to` from `valid_msg_to`.
+4. Output compact JSON ONLY:
+{"skill": "<SKILL_OR_KEEP>", "target_id": "<ID_OR_EMPTY>", "x": <int_or_null>, "y": <int_or_null>, "msg_type": "NONE|PASSIVE_FYI|URGENT_INTERRUPT", "msg_to": "<TARGET>", "msg": "<TEXT_WITH_COORDS_OR_EMPTY>"}"""
+
+
+def _parse_json(raw: str) -> Dict[str, Any]:
+    if not raw:
+        return {}
+    cleaned = re.sub(r"<think>.*?</think>", "", raw, flags=re.S).strip()
+    m = re.search(r"\{.*\}", cleaned, flags=re.S)
+    if not m:
+        return {}
+    try:
+        return json.loads(m.group(0))
+    except Exception:
+        try:
+            return json.loads(re.sub(r",\s*([}\]])", r"\1", m.group(0)))
+        except Exception:
+            return {}
+
+
+class WildfireBenchmarkRunner:
+    def __init__(self, base_url: str, model: str, api_key: str = "EMPTY", enable_thinking: bool = False, max_tokens: int = 240):
+        self.base_url = base_url.rstrip("/")
+        self.model = model
+        self.api_key = api_key
+        self.enable_thinking = enable_thinking
+        self.max_tokens = max_tokens
+
+    def _query(self, user_prompt: str) -> Tuple[Dict[str, Any], int, int, bool]:
+        payload: Dict[str, Any] = {
+            "model": self.model,
+            "messages": [{"role": "system", "content": SYSTEM_PRIMER}, {"role": "user", "content": user_prompt}],
+            "temperature": 0.0,
+            "max_tokens": self.max_tokens,
+        }
+        if "qwen" in self.model.lower():
+            payload["chat_template_kwargs"] = {"enable_thinking": self.enable_thinking}
+        req = urllib.request.Request(
+            f"{self.base_url}/chat/completions",
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json", "Authorization": f"Bearer {self.api_key}"},
+            method="POST",
+        )
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({})) if ("127.0.0.1" in self.base_url or "localhost" in self.base_url) else urllib.request.build_opener()
+        with opener.open(req, timeout=120) as resp:
+            body = json.loads(resp.read().decode("utf-8"))
+        raw = body["choices"][0]["message"].get("content") or ""
+        parsed = _parse_json(raw)
+        usage = body.get("usage") or {}
+        return parsed, int(usage.get("prompt_tokens", 0)), int(usage.get("completion_tokens", 0)), (not bool(parsed))
+
+    def run_episode(self, scenario_id: str, topology_mode: str, seed: int = 42, force_poll_all: bool = False, tag: str = "llm") -> Dict[str, Any]:
+        t0 = time.time()
+        env = make_scenario(scenario_id, seed=seed)
+        graph = WildfireCommGraph(env.initial_groups, topology_mode=topology_mode, bridge_uids=env.bridge_uids)
+        calls = parse_fails = pt_tot = ct_tot = 0
+        messages_log: List[Dict[str, Any]] = []
+        step_trace: List[Dict[str, Any]] = []
+
+        while not env.is_done():
+            woken = env.get_wakeup_units(force_all=force_poll_all)
+            step_decisions: Dict[str, Any] = {}
+            for uid in sorted(woken.keys()):
+                obs = env.get_agent_observation(uid, graph)
+                reasons = woken[uid]
+                prompt = f"InterruptReasons: {reasons}\nAllowedSkills({obs['role']}): {ROLE_SKILL_DOCS[obs['role']]}\nObservation: {json.dumps(obs, ensure_ascii=False)}"
+                parsed, pt, ct, pf = self._query(prompt)
+                calls += 1; pt_tot += pt; ct_tot += ct
+                if pf:
+                    parse_fails += 1
+                    if env.units[uid].active_macro is None:
+                        env.assign_macro(uid, {"skill": "HOLD"})
+                    continue
+                env.assign_macro(uid, parsed)
+                msg_type = str(parsed.get("msg_type", "NONE") or "NONE").upper().strip()
+                msg_to = parsed.get("msg_to", "ALL")
+                msg_txt = str(parsed.get("msg", "") or "").strip()
+                recips = []
+                if msg_txt and msg_type != "NONE":
+                    is_urgent = (msg_type == "URGENT_INTERRUPT")
+                    recips, rmode = env.deliver_peer_message(uid, msg_to, msg_txt, graph, urgent=is_urgent)
+                    messages_log.append({"step": env.step_num, "sender": uid, "msg_type": msg_type, "msg_to": msg_to, "recips": recips, "text": msg_txt})
+                step_decisions[uid] = {"reasons": reasons, "skill": parsed.get("skill"), "target_id": parsed.get("target_id"), "xy": [parsed.get("x"), parsed.get("y")], "msg_type": msg_type, "msg_to": msg_to, "msg": msg_txt}
+
+            env.clear_wakeup_flags(list(woken.keys()))
+            env.step_world(graph, woken_count=len(woken), wakeup_reasons=woken)
+            step_trace.append({"step": env.step_num, "woken_count": len(woken), "decisions": step_decisions})
+
+        ev = env.evaluate_contract()
+        return {
+            "tag": tag, "scenario_id": scenario_id, "tier": env.tier, "topology": topology_mode, "seed": seed,
+            "elapsed_sec": round(time.time() - t0, 2), "evaluation": ev, "comm_summary": graph.summary(),
+            "llm_usage": {"calls": calls, "parse_fails": parse_fails, "prompt_tokens": pt_tot, "completion_tokens": ct_tot, "total_tokens": pt_tot + ct_tot},
+            "messages": messages_log, "step_trace": step_trace,
+        }
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Evaluate an OpenAI-compatible LLM on Wildfire-Interrupt-Bench.")
+    ap.add_argument("--base-url", default="http://127.0.0.1:8001/v1")
+    ap.add_argument("--model", required=True)
+    ap.add_argument("--api-key", default="EMPTY")
+    ap.add_argument("--tag", default="eval")
+    ap.add_argument("--scenarios", nargs="+", default=ALL_7_SCENARIOS)
+    ap.add_argument("--topos", nargs="+", default=TOPOS_3)
+    ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--workers", type=int, default=4)
+    ap.add_argument("--force-poll-all", action="store_true")
+    ap.add_argument("--enable-thinking", action="store_true")
+    ap.add_argument("--max-tokens", type=int, default=240)
+    ap.add_argument("--out-dir", default="runs/default")
+    args = ap.parse_args()
+
+    out_dir = Path(args.out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    runner = WildfireBenchmarkRunner(args.base_url, args.model, args.api_key, args.enable_thinking, args.max_tokens)
+    jobs = [(sid, topo) for topo in args.topos for sid in args.scenarios]
+    results = []
+    with ThreadPoolExecutor(max_workers=args.workers) as ex:
+        futs = {ex.submit(runner.run_episode, sid, topo, args.seed, args.force_poll_all, args.tag): (sid, topo) for sid, topo in jobs}
+        for fut in as_completed(futs):
+            res = fut.result()
+            results.append(res)
+            (out_dir / f"{args.tag}__{res['topology']}__{res['scenario_id']}__s{args.seed}.json").write_text(json.dumps(res, indent=2, ensure_ascii=False))
+            ev, lu = res["evaluation"], res["llm_usage"]
+            print(f"  [{res['topology']:20s}] {res['scenario_id']:32s} | ok={str(ev['strict_success']):5s} prog={ev['progress']:.2f} step={ev['step']:2d}/{ev['max_steps']:2d} calls={lu['calls']:3d}({ev['interrupt_compression_x']:.2f}x)", flush=True)
+    (out_dir / f"summary__{args.tag}.json").write_text(json.dumps(results, indent=2, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()
