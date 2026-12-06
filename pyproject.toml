@@ -1,0 +1,14 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "wildfire-interrupt-bench"
+version = "0.1.0"
+description = "Embodied Multi-Agent Coordination under Runtime Interrupts, Partial Observability, and Scarce Resource Contention"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = []
+
+[tool.setuptools.packages.find]
+include = ["wildfire_bench*"]

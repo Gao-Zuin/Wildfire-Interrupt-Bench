@@ -15,30 +15,32 @@ from .scenarios import ALL_7_SCENARIOS, make_scenario
 from .topology import TOPOS_3, WildfireCommGraph
 
 ROLE_SKILL_DOCS = {
-    "DRONE": 'INSPECT_ZONE(target_id, x, y) [thermal-scan zone within dist 3 to surface hidden hotspots]; VERIFY_REPORT(target_id, x, y) [inspect unconfirmed smoke report]; KEEP; HOLD',
-    "FIREFIGHTER": 'EXTINGUISH_ZONE(target_id, x, y) [move/refill/spray surface fires]; EVACUATE_ZONE(target_id, x, y) [deliver civilians to BASE, or stage at riverbank pad (26,24) if river blocks path]; KEEP; HOLD',
-    "BULLDOZER": 'CUT_FIREBREAK(target_id, x, y, count=2) [cut 2 fuelbreak tiles around crown-shielded fire so water can clear core]; KEEP; HOLD',
-    "HELICOPTER": 'AIRLIFT_EVAC(target_id, x, y) [fly over rivers speed=6, carry up to 5 civilians to BASE]; EXTINGUISH_ZONE(target_id, x, y) [aerial water drop]; KEEP; HOLD',
+    "DRONE": 'INSPECT_ZONE(x, y) [thermal-scan zone within dist 3 to surface hidden hotspots]; VERIFY_REPORT(x, y) [inspect unconfirmed smoke report]; KEEP; HOLD',
+    "FIREFIGHTER": 'EXTINGUISH_ZONE(x, y) [move/refill/spray surface fires]; EVACUATE_ZONE(x, y) [deliver civilians to BASE, or stage at riverbank pad (26,24) if river blocks path]; KEEP; HOLD',
+    "BULLDOZER": 'CUT_FIREBREAK(x, y, count=2) [cut 2 fuelbreak tiles around crown-shielded fire so water can clear core]; KEEP; HOLD',
+    "HELICOPTER": 'AIRLIFT_EVAC(x, y) [fly over rivers speed=6, carry up to 5 civilians to BASE]; EXTINGUISH_ZONE(x, y) [aerial water drop]; KEEP; HOLD',
 }
 
-# ZERO-SPOILER SYSTEM PRIMER: States ONLY objective world physics & communication interface — NO strategy coaching!
+# SYSTEM PRIMER: States ONLY objective world physics & communication interface.
 SYSTEM_PRIMER = """You are an autonomous agent in a 48x48 multi-agent Wildfire simulation under Strict Fog-of-War and Event-Interrupt Macro Control.
 
 World Mechanics:
 1. Macro Execution: Assigning a skill runs automatically across ticks until completion, blockage, or an interrupt wakes you. Output `"skill": "KEEP"` to continue your running macro unchanged, or `"skill": "HOLD"` to stand idle.
-2. Physical Dynamics:
-   - Zones with `needs_thermal_scan: true` contain subsurface hotspots that cannot be seen or extinguished until a DRONE scans the zone (`INSPECT_ZONE`).
-   - Zones with `crown_shielded: true` cannot be fully extinguished by water until a BULLDOZER cuts fuelbreaks around the zone (`CUT_FIREBREAK`).
-   - Unconfirmed caller smoke reports (`known_reports` with `verified: false`) may be real hidden fires or harmless false alarms; visual inspection (`VERIFY_REPORT`) reveals the truth.
+2. Pure Sensory & Raw Message History:
+   - You observe ONLY your own state, live local vision (`visible_fires`, `visible_civilians`, `local_scan_log`), and raw chronological messages (`new_messages` + `message_history`).
+   - Every movement/action skill requires explicit integer coordinates `(x, y)` supplied by you from your vision or message history.
+3. Physical Dynamics:
+   - Zones with subsurface hotspots cannot be fully extinguished until a DRONE scans the zone (`INSPECT_ZONE`).
+   - Zones with crown-fuel shielding cannot be fully extinguished by water until a BULLDOZER cuts fuelbreaks around the zone (`CUT_FIREBREAK`).
+   - Unconfirmed caller smoke reports may be real hidden fires or harmless false alarms; visual inspection (`VERIFY_REPORT`) reveals the truth.
    - Ground units cannot cross rivers (`x=24..25`); only flying units (`DRONE`, `HELICOPTER`) can cross rivers.
-   - Peers only learn coordinates `[x, y]` from your message if you explicitly write `(x, y)` or `[x, y]` in `msg`!
-3. Interrupt Communication (`msg_type`, `msg_to`, `msg`):
+4. Interrupt Communication (`msg_type`, `msg_to`, `msg`):
    - `"NONE"`: send no message (`"msg": ""`).
    - `"PASSIVE_FYI"`: buffer message in recipient inbox without interrupting their running macro.
    - `"URGENT_INTERRUPT"`: immediately wake recipient(s) next tick.
-   - Choose `msg_to` from `valid_msg_to`.
-4. Output compact JSON ONLY:
-{"skill": "<SKILL_OR_KEEP>", "target_id": "<ID_OR_EMPTY>", "x": <int_or_null>, "y": <int_or_null>, "msg_type": "NONE|PASSIVE_FYI|URGENT_INTERRUPT", "msg_to": "<TARGET>", "msg": "<TEXT_WITH_COORDS_OR_EMPTY>"}"""
+   - Choose `msg_to` from `valid_msg_to`. Messages are delivered verbatim; include explicit `(x, y)` coordinates when coordinating targets.
+5. Output compact JSON ONLY:
+{"skill": "<SKILL_OR_KEEP>", "x": <int_or_null>, "y": <int_or_null>, "msg_type": "NONE|PASSIVE_FYI|URGENT_INTERRUPT", "msg_to": "<TARGET>", "msg": "<TEXT_OR_EMPTY>"}"""
 
 
 def _parse_json(raw: str) -> Dict[str, Any]:
@@ -119,7 +121,7 @@ class WildfireBenchmarkRunner:
                     is_urgent = (msg_type == "URGENT_INTERRUPT")
                     recips, rmode = env.deliver_peer_message(uid, msg_to, msg_txt, graph, urgent=is_urgent)
                     messages_log.append({"step": env.step_num, "sender": uid, "msg_type": msg_type, "msg_to": msg_to, "recips": recips, "text": msg_txt})
-                step_decisions[uid] = {"reasons": reasons, "skill": parsed.get("skill"), "target_id": parsed.get("target_id"), "xy": [parsed.get("x"), parsed.get("y")], "msg_type": msg_type, "msg_to": msg_to, "msg": msg_txt}
+                step_decisions[uid] = {"reasons": reasons, "skill": parsed.get("skill"), "xy": [parsed.get("x"), parsed.get("y")], "msg_type": msg_type, "msg_to": msg_to, "msg": msg_txt}
 
             env.clear_wakeup_flags(list(woken.keys()))
             env.step_world(graph, woken_count=len(woken), wakeup_reasons=woken)

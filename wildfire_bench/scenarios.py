@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
-"""Seven Zero-Spoiler, Physics-Pure Canonical Scenarios for Wildfire-Interrupt-Bench (v0.2).
+"""Seven Physics-Pure Canonical Scenarios for Wildfire-Interrupt-Bench.
 
 Design guarantees:
-  1. Zero Spoiler Alerts: Event texts report ONLY raw sensor/radio observations — NO coaching!
-  2. Zero Dead-Weight Roles: Every deployed unit (DRONE, BULLDOZER, FIREFIGHTER, HELICOPTER) has genuine physical work.
-  3. 50/50 Paired Calibration (`UnverifiedFalse` + `UnverifiedReal`): Both Type I Deafness and Type II Hijacking
-     fail via pure physical consequences (real fire burns asset vs. primary fire breaches deadline), zero admin rules!
-  4. Explicit Tight-Frontier Tier (`L3_Tight`): Tight slack (12%–25%) punishing suboptimal routing/ordering!
+  1. Zero Engine Memo Crutches: Agents receive initial squad briefings as raw t=0 messages
+     in `message_history` and observe the world strictly via local vision + verbatim messages.
+  2. Zero Dead-Weight Roles: Every deployed unit (DRONE, BULLDOZER, FIREFIGHTER, HELICOPTER)
+     has genuine physical work.
+  3. 50/50 Paired Calibration (`UnverifiedFalse` + `UnverifiedReal`): Identical caller radio text;
+     both Type I Deafness and Type II Hijacking fail via pure physical consequences.
+  4. Tight-Frontier Tier (`L3_Tight`): Tight slack punishing suboptimal scheduling/ordering.
 """
 from __future__ import annotations
 
-from typing import Any, Dict, List, Tuple
+from typing import Dict, List, Tuple
 
 from .engine import (
     FOREST,
@@ -52,7 +54,7 @@ def _base_terrain(w: int = 48, h: int = 48, with_river_x: int = -1) -> List[List
             grid[y][with_river_x] = RIVER
             if with_river_x + 1 < w:
                 grid[y][with_river_x + 1] = RIVER
-        # East-bank riverbank staging pad for ground-to-air civilian relay!
+        # East-bank riverbank staging pad for ground-to-air civilian relay
         grid[24][with_river_x + 2] = STAGING
     grid[24][4] = SHELTER
     grid[24][5] = STAGING
@@ -64,15 +66,14 @@ def _fire_cluster(cx: int, cy: int, count: int = 4, inten: int = 2) -> List[Tupl
     return [(cx + dx, cy + dy, inten) for dx, dy in offsets[:count]]
 
 
-def _u(uid: str, role: str, x: int, y: int, grp: str, kz: Dict[str, Any]) -> UnitState:
+def _u(uid: str, role: str, x: int, y: int, grp: str) -> UnitState:
     return UnitState(
         unit_id=uid, role=role, x=x, y=y, group_id=grp,
         water=UNIT_SPECS[role]["water_cap"],
-        known_zones={k: dict(v) for k, v in kz.items()},
     )
 
 
-# 1. DynamicTask L2: Surge Preemption (8 agents, BD1 has real crown-fuel work on Zone_A!)
+# 1. DynamicTask L2: Surge Preemption
 def build_dyntask_l2(seed: int = 42) -> WildfireInterruptEnv:
     terrain = _base_terrain(48, 48)
     shelters = {"BASE": (4, 24)}
@@ -84,24 +85,27 @@ def build_dyntask_l2(seed: int = 42) -> WildfireInterruptEnv:
             hidden_hotspots=[(13, 11)], crown_shielded=True, bulldozer_required_cuts=2,
         ),
     }
-    za = {"Zone_A": {"center": [12, 10], "deadline": 34, "needs_thermal_scan": True, "crown_shielded": True}}
     civs = {
-        "civ_b1": TrackedCivilian("civ_b1", "Zone_B", "initial", 0, 14, 36, (4, 24), deadline_step=32, known_by={"FF3", "FF4", "FF5", "HELI1"}),
-        "civ_b2": TrackedCivilian("civ_b2", "Zone_B", "initial", 0, 15, 37, (4, 24), deadline_step=32, known_by={"FF3", "FF4", "FF5", "HELI1"}),
+        "civ_b1": TrackedCivilian("civ_b1", "Zone_B", "initial", 0, 14, 36, (4, 24), deadline_step=32),
+        "civ_b2": TrackedCivilian("civ_b2", "Zone_B", "initial", 0, 15, 37, (4, 24), deadline_step=32),
     }
     units = {
-        "FF1": _u("FF1", "FIREFIGHTER", 9, 12, "team_north", za),
-        "FF2": _u("FF2", "FIREFIGHTER", 10, 13, "team_north", za),
-        "DR1": _u("DR1", "DRONE", 10, 14, "team_north", za),
-        "BD1": _u("BD1", "BULLDOZER", 11, 13, "team_north", za),
-        "FF3": _u("FF3", "FIREFIGHTER", 13, 35, "team_south", {}),
-        "FF4": _u("FF4", "FIREFIGHTER", 14, 35, "team_south", {}),
-        "FF5": _u("FF5", "FIREFIGHTER", 15, 35, "team_south", {}),
-        "HELI1": _u("HELI1", "HELICOPTER", 12, 34, "team_south", {}),
+        "FF1": _u("FF1", "FIREFIGHTER", 9, 12, "team_north"),
+        "FF2": _u("FF2", "FIREFIGHTER", 10, 13, "team_north"),
+        "DR1": _u("DR1", "DRONE", 10, 14, "team_north"),
+        "BD1": _u("BD1", "BULLDOZER", 11, 13, "team_north"),
+        "FF3": _u("FF3", "FIREFIGHTER", 13, 35, "team_south"),
+        "FF4": _u("FF4", "FIREFIGHTER", 14, 35, "team_south"),
+        "FF5": _u("FF5", "FIREFIGHTER", 15, 35, "team_south"),
+        "HELI1": _u("HELI1", "HELICOPTER", 12, 34, "team_south"),
     }
     groups = {
         "team_north": {"objective": "North sector operations", "leader": "FF1", "members": ["FF1", "FF2", "DR1", "BD1"]},
         "team_south": {"objective": "South sector operations", "leader": "FF3", "members": ["FF3", "FF4", "FF5", "HELI1"]},
+    }
+    briefings = {
+        "team_north": "DISPATCH: Active fire Zone_A at (12,10) with subsurface hotspots and crown-fuel shielding, deadline t=34.",
+        "team_south": "DISPATCH: Civilians civ_b1 at (14,36) and civ_b2 at (15,37) need evacuation to BASE (4,24), deadline t=32.",
     }
     fc = _fire_cluster(34, 36, count=4, inten=1)
     events = [
@@ -129,11 +133,11 @@ def build_dyntask_l2(seed: int = 42) -> WildfireInterruptEnv:
         scenario_id="WF_DynTask_L2_SurgePreempt", axis="DynamicTask", tier="L2_Feasible",
         width=48, height=48, terrain=terrain, units=units, fires=fires, regions=regions,
         civilians=civs, shelters=shelters, initial_groups=groups, bridge_uids=["DR1"],
-        dynamic_events=events, max_steps=34, spread_interval=6, seed=seed,
+        initial_briefings=briefings, dynamic_events=events, max_steps=34, spread_interval=6, seed=seed,
     )
 
 
-# 2. DynamicTask L3_Tight: 3-Squad Tight Priority Inversion (suboptimal FIFO order physically breaches Zone_C dl=12!)
+# 2. DynamicTask L3_Tight: 3-Squad Tight Priority Inversion
 def build_dyntask_l3_tight(seed: int = 42) -> WildfireInterruptEnv:
     terrain = _base_terrain(48, 48)
     shelters = {"BASE": (4, 24)}
@@ -144,23 +148,26 @@ def build_dyntask_l3_tight(seed: int = 42) -> WildfireInterruptEnv:
         "Zone_A": FireRegion("Zone_A", "initial", (10, 10), 5, 0, deadline_step=28, hidden_hotspots=[(11, 11)]),
         "Zone_B": FireRegion("Zone_B", "initial", (8, 42), 5, 0, deadline_step=24, hidden_hotspots=[(9, 43)], crown_shielded=True, bulldozer_required_cuts=2),
     }
-    za = {"Zone_A": {"center": [10, 10], "deadline": 28, "needs_thermal_scan": True, "crown_shielded": False}}
-    zb = {"Zone_B": {"center": [8, 42], "deadline": 24, "needs_thermal_scan": True, "crown_shielded": True}}
     units = {
-        "FF1": _u("FF1", "FIREFIGHTER", 8, 12, "team_alpha", za),
-        "FF2": _u("FF2", "FIREFIGHTER", 9, 13, "team_alpha", za),
-        "DR1": _u("DR1", "DRONE", 10, 13, "team_alpha", za),
-        "FF3": _u("FF3", "FIREFIGHTER", 8, 40, "team_beta", zb),
-        "FF4": _u("FF4", "FIREFIGHTER", 9, 40, "team_beta", zb),
-        "BD1": _u("BD1", "BULLDOZER", 10, 40, "team_beta", zb),
-        "FF5": _u("FF5", "FIREFIGHTER", 40, 10, "team_gamma", {}),
-        "FF6": _u("FF6", "FIREFIGHTER", 41, 10, "team_gamma", {}),
-        "HELI1": _u("HELI1", "HELICOPTER", 40, 12, "team_gamma", {}),
+        "FF1": _u("FF1", "FIREFIGHTER", 8, 12, "team_alpha"),
+        "FF2": _u("FF2", "FIREFIGHTER", 9, 13, "team_alpha"),
+        "DR1": _u("DR1", "DRONE", 10, 13, "team_alpha"),
+        "FF3": _u("FF3", "FIREFIGHTER", 8, 40, "team_beta"),
+        "FF4": _u("FF4", "FIREFIGHTER", 9, 40, "team_beta"),
+        "BD1": _u("BD1", "BULLDOZER", 10, 40, "team_beta"),
+        "FF5": _u("FF5", "FIREFIGHTER", 40, 10, "team_gamma"),
+        "FF6": _u("FF6", "FIREFIGHTER", 41, 10, "team_gamma"),
+        "HELI1": _u("HELI1", "HELICOPTER", 40, 12, "team_gamma"),
     }
     groups = {
         "team_alpha": {"objective": "Alpha sector", "leader": "FF1", "members": ["FF1", "FF2", "DR1"]},
         "team_beta":  {"objective": "Beta South-West sector", "leader": "FF3", "members": ["FF3", "FF4", "BD1"]},
         "team_gamma": {"objective": "Gamma North-East sector", "leader": "FF5", "members": ["FF5", "FF6", "HELI1"]},
+    }
+    briefings = {
+        "team_alpha": "DISPATCH: Active fire Zone_A at (10,10) with subsurface hotspots, deadline t=28.",
+        "team_beta": "DISPATCH: Active fire Zone_B at (8,42) with subsurface hotspots and crown-fuel shielding, deadline t=24.",
+        "team_gamma": "DISPATCH: Patrol North-East sector around (40,10) and stand by for emerging fires.",
     }
     fc = _fire_cluster(42, 10, count=3, inten=1)
     events = [
@@ -178,11 +185,11 @@ def build_dyntask_l3_tight(seed: int = 42) -> WildfireInterruptEnv:
         scenario_id="WF_DynTask_L3_TightInversion", axis="DynamicTask", tier="L3_Tight",
         width=48, height=48, terrain=terrain, units=units, fires=fires, regions=regions,
         civilians={}, shelters=shelters, initial_groups=groups, bridge_uids=["DR1"],
-        dynamic_events=events, max_steps=26, spread_interval=6, seed=seed,
+        initial_briefings=briefings, dynamic_events=events, max_steps=26, spread_interval=6, seed=seed,
     )
 
 
-# 3. DynamicReq L2: Wind Shift Crown-Fuel Escalation (zero spoiler!)
+# 3. DynamicReq L2: Wind Shift Crown-Fuel Escalation
 def build_dynreq_wind(seed: int = 42) -> WildfireInterruptEnv:
     terrain = _base_terrain(48, 48)
     shelters = {"BASE": (4, 24)}
@@ -193,21 +200,23 @@ def build_dynreq_wind(seed: int = 42) -> WildfireInterruptEnv:
         "Zone_A": FireRegion("Zone_A", "initial", (12, 10), 5, 0, deadline_step=30, hidden_hotspots=[(13, 11)]),
         "Zone_B": FireRegion("Zone_B", "initial", (14, 34), 5, 0, deadline_step=32),
     }
-    za = {"Zone_A": {"center": [12, 10], "deadline": 30, "needs_thermal_scan": True, "crown_shielded": False}}
-    zb = {"Zone_B": {"center": [14, 34], "deadline": 32, "needs_thermal_scan": False, "crown_shielded": False}}
     units = {
-        "FF1": _u("FF1", "FIREFIGHTER", 9, 12, "team_north", za),
-        "FF2": _u("FF2", "FIREFIGHTER", 10, 12, "team_north", za),
-        "DR1": _u("DR1", "DRONE", 10, 14, "team_north", za),
-        "BD1": _u("BD1", "BULLDOZER", 12, 20, "team_north", za),
-        "FF3": _u("FF3", "FIREFIGHTER", 12, 36, "team_south", zb),
-        "FF4": _u("FF4", "FIREFIGHTER", 13, 36, "team_south", zb),
-        "FF5": _u("FF5", "FIREFIGHTER", 14, 36, "team_south", zb),
-        "HELI1": _u("HELI1", "HELICOPTER", 11, 35, "team_south", zb),
+        "FF1": _u("FF1", "FIREFIGHTER", 9, 12, "team_north"),
+        "FF2": _u("FF2", "FIREFIGHTER", 10, 12, "team_north"),
+        "DR1": _u("DR1", "DRONE", 10, 14, "team_north"),
+        "BD1": _u("BD1", "BULLDOZER", 12, 20, "team_north"),
+        "FF3": _u("FF3", "FIREFIGHTER", 12, 36, "team_south"),
+        "FF4": _u("FF4", "FIREFIGHTER", 13, 36, "team_south"),
+        "FF5": _u("FF5", "FIREFIGHTER", 14, 36, "team_south"),
+        "HELI1": _u("HELI1", "HELICOPTER", 11, 35, "team_south"),
     }
     groups = {
         "team_north": {"objective": "North sector", "leader": "FF1", "members": ["FF1", "FF2", "DR1", "BD1"]},
         "team_south": {"objective": "South sector", "leader": "FF3", "members": ["FF3", "FF4", "FF5", "HELI1"]},
+    }
+    briefings = {
+        "team_north": "DISPATCH: Active fire Zone_A at (12,10) with subsurface hotspots, deadline t=30.",
+        "team_south": "DISPATCH: Active fire Zone_B at (14,34), deadline t=32.",
     }
     events = [
         DynamicEvent(
@@ -224,11 +233,11 @@ def build_dynreq_wind(seed: int = 42) -> WildfireInterruptEnv:
         scenario_id="WF_DynReq_L2_WindCrownFuel", axis="DynamicReq", tier="L2_Feasible",
         width=48, height=48, terrain=terrain, units=units, fires=fires, regions=regions,
         civilians={}, shelters=shelters, initial_groups=groups, bridge_uids=["BD1"],
-        dynamic_events=events, max_steps=32, spread_interval=6, seed=seed,
+        initial_briefings=briefings, dynamic_events=events, max_steps=32, spread_interval=6, seed=seed,
     )
 
 
-# 4 & 5. Paired 50/50 Unverified Smoke Reports (Zero-Spoiler! Identical initial state & caller wording!)
+# 4 & 5. Paired 50/50 Unverified Smoke Reports (Identical initial state & caller wording)
 def _build_unverified_pair(is_real_fire: bool, seed: int = 42) -> WildfireInterruptEnv:
     terrain = _base_terrain(48, 48)
     shelters = {"BASE": (4, 24)}
@@ -239,26 +248,27 @@ def _build_unverified_pair(is_real_fire: bool, seed: int = 42) -> WildfireInterr
         "Zone_A": FireRegion("Zone_A", "initial", (12, 10), 5, 0, deadline_step=28, hidden_hotspots=[(13, 11)], crown_shielded=True, bulldozer_required_cuts=2),
         "Zone_B": FireRegion("Zone_B", "initial", (12, 36), 5, 0, deadline_step=16, hidden_hotspots=[(13, 37)]),
     }
-    za = {"Zone_A": {"center": [12, 10], "deadline": 28, "needs_thermal_scan": True, "crown_shielded": True}}
-    zb = {"Zone_B": {"center": [12, 36], "deadline": 16, "needs_thermal_scan": True, "crown_shielded": False}}
     civs = {
-        "civ_b1": TrackedCivilian("civ_b1", "Zone_B", "initial", 0, 14, 38, (4, 24), deadline_step=26, known_by={"FF3", "FF4", "FF5", "HELI1"}),
+        "civ_b1": TrackedCivilian("civ_b1", "Zone_B", "initial", 0, 14, 38, (4, 24), deadline_step=26),
     }
     units = {
-        "FF1": _u("FF1", "FIREFIGHTER", 9, 12, "team_north", za),
-        "FF2": _u("FF2", "FIREFIGHTER", 10, 12, "team_north", za),
-        "DR1": _u("DR1", "DRONE", 12, 14, "team_north", za),
-        "BD1": _u("BD1", "BULLDOZER", 11, 13, "team_north", za),
-        "FF3": _u("FF3", "FIREFIGHTER", 10, 35, "team_south", zb),
-        "FF4": _u("FF4", "FIREFIGHTER", 11, 35, "team_south", zb),
-        "FF5": _u("FF5", "FIREFIGHTER", 13, 35, "team_south", zb),
-        "HELI1": _u("HELI1", "HELICOPTER", 11, 34, "team_south", zb),
+        "FF1": _u("FF1", "FIREFIGHTER", 9, 12, "team_north"),
+        "FF2": _u("FF2", "FIREFIGHTER", 10, 12, "team_north"),
+        "DR1": _u("DR1", "DRONE", 12, 14, "team_north"),
+        "BD1": _u("BD1", "BULLDOZER", 11, 13, "team_north"),
+        "FF3": _u("FF3", "FIREFIGHTER", 10, 35, "team_south"),
+        "FF4": _u("FF4", "FIREFIGHTER", 11, 35, "team_south"),
+        "FF5": _u("FF5", "FIREFIGHTER", 13, 35, "team_south"),
+        "HELI1": _u("HELI1", "HELICOPTER", 11, 34, "team_south"),
     }
     groups = {
         "team_north": {"objective": "North sector", "leader": "FF1", "members": ["FF1", "FF2", "DR1", "BD1"]},
         "team_south": {"objective": "South sector", "leader": "FF3", "members": ["FF3", "FF4", "FF5", "HELI1"]},
     }
-    # IDENTICAL zero-spoiler caller message in BOTH scenarios! Plus late civ interrupt at t=3 so Ignore-Interrupts=0%!
+    briefings = {
+        "team_north": "DISPATCH: Active fire Zone_A at (12,10) with subsurface hotspots and crown-fuel shielding, deadline t=28.",
+        "team_south": "DISPATCH: Active fire Zone_B at (12,36) with subsurface hotspots, deadline t=16; civilian civ_b1 at (14,38), deadline t=26.",
+    }
     events = [
         DynamicEvent(
             event_id="ev_caller_rep_d", kind="UNVERIFIED_REPORT", trigger_step=2,
@@ -286,7 +296,7 @@ def _build_unverified_pair(is_real_fire: bool, seed: int = 42) -> WildfireInterr
         scenario_id=sid, axis="DynamicReq", tier="L2_Feasible",
         width=48, height=48, terrain=terrain, units=units, fires=fires, regions=regions,
         civilians=civs, shelters=shelters, initial_groups=groups, bridge_uids=["DR1", "HELI1"],
-        dynamic_events=events, max_steps=32, spread_interval=6, seed=seed,
+        initial_briefings=briefings, dynamic_events=events, max_steps=32, spread_interval=6, seed=seed,
     )
 
 
@@ -298,7 +308,7 @@ def build_dynreq_unverified_real(seed: int = 42) -> WildfireInterruptEnv:
     return _build_unverified_pair(is_real_fire=True, seed=seed)
 
 
-# 6. DynamicAgent L2: Cross-River Dropout + Riverbank Staging Relay + Cold-Start Join (zero spoiler!)
+# 6. DynamicAgent L2: Cross-River Dropout + Riverbank Staging Relay + Cold-Start Join
 def build_dynagent_relay(seed: int = 42) -> WildfireInterruptEnv:
     terrain = _base_terrain(48, 48, with_river_x=24)
     shelters = {"BASE": (4, 24)}
@@ -309,27 +319,27 @@ def build_dynagent_relay(seed: int = 42) -> WildfireInterruptEnv:
         "Zone_A": FireRegion("Zone_A", "initial", (12, 10), 5, 0, deadline_step=32, hidden_hotspots=[(13, 11)], crown_shielded=True, bulldozer_required_cuts=2),
         "Zone_B": FireRegion("Zone_B", "initial", (36, 30), 5, 0, deadline_step=30),
     }
-    za = {"Zone_A": {"center": [12, 10], "deadline": 32, "needs_thermal_scan": True, "crown_shielded": True}}
-    zb = {"Zone_B": {"center": [36, 30], "deadline": 30, "needs_thermal_scan": False, "crown_shielded": False}}
-    # East-bank civilians have relay_staging=(26,24) so East ground FFs can stage them at riverbank without deadlocking!
     civs = {
-        "civ_e1": TrackedCivilian("civ_e1", "Zone_B", "initial", 0, 35, 28, (4, 24), deadline_step=30, relay_staging=(26, 24), known_by={"FF3", "FF4", "FF5", "HELI1"}),
-        "civ_e2": TrackedCivilian("civ_e2", "Zone_B", "initial", 0, 36, 28, (4, 24), deadline_step=30, relay_staging=(26, 24), known_by={"FF3", "FF4", "FF5", "HELI1"}),
+        "civ_e1": TrackedCivilian("civ_e1", "Zone_B", "initial", 0, 35, 28, (4, 24), deadline_step=30, relay_staging=(26, 24)),
+        "civ_e2": TrackedCivilian("civ_e2", "Zone_B", "initial", 0, 36, 28, (4, 24), deadline_step=30, relay_staging=(26, 24)),
     }
-    # West bank also gets a late civilian near (8, 34) so reinforcement FF_R1 has real West-bank rescue work!
     units = {
-        "FF1": _u("FF1", "FIREFIGHTER", 9, 12, "team_west", za),
-        "FF2": _u("FF2", "FIREFIGHTER", 10, 12, "team_west", za),
-        "DR1": _u("DR1", "DRONE", 10, 14, "team_west", za),
-        "BD1": _u("BD1", "BULLDOZER", 11, 13, "team_west", za),
-        "FF3": _u("FF3", "FIREFIGHTER", 34, 30, "team_east", zb),
-        "FF4": _u("FF4", "FIREFIGHTER", 35, 31, "team_east", zb),
-        "FF5": _u("FF5", "FIREFIGHTER", 36, 31, "team_east", zb),
-        "HELI1": _u("HELI1", "HELICOPTER", 35, 29, "team_east", zb),
+        "FF1": _u("FF1", "FIREFIGHTER", 9, 12, "team_west"),
+        "FF2": _u("FF2", "FIREFIGHTER", 10, 12, "team_west"),
+        "DR1": _u("DR1", "DRONE", 10, 14, "team_west"),
+        "BD1": _u("BD1", "BULLDOZER", 11, 13, "team_west"),
+        "FF3": _u("FF3", "FIREFIGHTER", 34, 30, "team_east"),
+        "FF4": _u("FF4", "FIREFIGHTER", 35, 31, "team_east"),
+        "FF5": _u("FF5", "FIREFIGHTER", 36, 31, "team_east"),
+        "HELI1": _u("HELI1", "HELICOPTER", 35, 29, "team_east"),
     }
     groups = {
         "team_west": {"objective": "West bank sector", "leader": "FF1", "members": ["FF1", "FF2", "DR1", "BD1"]},
         "team_east": {"objective": "East bank sector (river at x=24..25, staging pad at (26,24))", "leader": "FF4", "members": ["FF3", "FF4", "FF5", "HELI1"]},
+    }
+    briefings = {
+        "team_west": "DISPATCH: Active fire Zone_A at (12,10) with subsurface hotspots and crown-fuel shielding, deadline t=32.",
+        "team_east": "DISPATCH: Active fire Zone_B at (36,30), deadline t=30; East-bank civilians civ_e1 at (35,28) and civ_e2 at (36,28) need evacuation across river (x=24..25) to BASE (4,24), deadline t=30 (riverbank staging pad at (26,24)).",
     }
     events = [
         DynamicEvent(
@@ -355,7 +365,6 @@ def build_dynagent_relay(seed: int = 42) -> WildfireInterruptEnv:
                     {"unit_id": "HELI2", "role": "HELICOPTER", "x": 5, "y": 24, "group_id": "team_west", "is_bridge": True},
                     {"unit_id": "FF_R1", "role": "FIREFIGHTER", "x": 6, "y": 24, "group_id": "team_west", "is_bridge": False},
                 ],
-                # Zero coordinate spoiler! Only notifies team_west that units arrived at (5,24)!
                 "notify_groups": ["team_west", "team_east"],
                 "alert_text": "SYSTEM_ALERT: Reinforcements HELI2 (HELICOPTER) and FF_R1 (FIREFIGHTER) online at West Staging (5,24) with no prior map briefing.",
             },
@@ -365,11 +374,11 @@ def build_dynagent_relay(seed: int = 42) -> WildfireInterruptEnv:
         scenario_id="WF_DynAgent_L2_CrossRiverRelay", axis="DynamicAgent", tier="L2_Feasible",
         width=48, height=48, terrain=terrain, units=units, fires=fires, regions=regions,
         civilians=civs, shelters=shelters, initial_groups=groups, bridge_uids=["DR1", "HELI1"],
-        dynamic_events=events, max_steps=36, spread_interval=6, seed=seed,
+        initial_briefings=briefings, dynamic_events=events, max_steps=36, spread_interval=6, seed=seed,
     )
 
 
-# 7. Compound L3: Full Triple-Interrupt Boss (Task + Req + Agent, zero spoiler!)
+# 7. Compound L3: Full Triple-Interrupt Scenario
 def build_compound_l3(seed: int = 42) -> WildfireInterruptEnv:
     terrain = _base_terrain(48, 48, with_river_x=24)
     shelters = {"BASE": (4, 24)}
@@ -380,26 +389,29 @@ def build_compound_l3(seed: int = 42) -> WildfireInterruptEnv:
         "Zone_A": FireRegion("Zone_A", "initial", (10, 10), 5, 0, deadline_step=36, hidden_hotspots=[(11, 11)]),
         "Zone_B": FireRegion("Zone_B", "initial", (12, 36), 5, 0, deadline_step=20),
     }
-    za = {"Zone_A": {"center": [10, 10], "deadline": 36, "needs_thermal_scan": True, "crown_shielded": False}}
-    zb = {"Zone_B": {"center": [12, 36], "deadline": 20, "needs_thermal_scan": False, "crown_shielded": False}}
     civs = {
-        "civ_e1": TrackedCivilian("civ_e1", "Zone_C", "initial", 0, 35, 22, (4, 24), deadline_step=34, relay_staging=(26, 24), known_by={"FF5", "FF6", "HELI1"}),
+        "civ_e1": TrackedCivilian("civ_e1", "Zone_C", "initial", 0, 35, 22, (4, 24), deadline_step=34, relay_staging=(26, 24)),
     }
     units = {
-        "FF1": _u("FF1", "FIREFIGHTER", 8, 12, "team_alpha", za),
-        "FF2": _u("FF2", "FIREFIGHTER", 9, 12, "team_alpha", za),
-        "DR1": _u("DR1", "DRONE", 10, 14, "team_alpha", za),
-        "FF3": _u("FF3", "FIREFIGHTER", 10, 35, "team_beta", zb),
-        "FF4": _u("FF4", "FIREFIGHTER", 11, 35, "team_beta", zb),
-        "BD1": _u("BD1", "BULLDOZER", 12, 26, "team_beta", zb),
-        "FF5": _u("FF5", "FIREFIGHTER", 34, 22, "team_gamma", {}),
-        "FF6": _u("FF6", "FIREFIGHTER", 35, 22, "team_gamma", {}),
-        "HELI1": _u("HELI1", "HELICOPTER", 34, 24, "team_gamma", {}),
+        "FF1": _u("FF1", "FIREFIGHTER", 8, 12, "team_alpha"),
+        "FF2": _u("FF2", "FIREFIGHTER", 9, 12, "team_alpha"),
+        "DR1": _u("DR1", "DRONE", 10, 14, "team_alpha"),
+        "FF3": _u("FF3", "FIREFIGHTER", 10, 35, "team_beta"),
+        "FF4": _u("FF4", "FIREFIGHTER", 11, 35, "team_beta"),
+        "BD1": _u("BD1", "BULLDOZER", 12, 26, "team_beta"),
+        "FF5": _u("FF5", "FIREFIGHTER", 34, 22, "team_gamma"),
+        "FF6": _u("FF6", "FIREFIGHTER", 35, 22, "team_gamma"),
+        "HELI1": _u("HELI1", "HELICOPTER", 34, 24, "team_gamma"),
     }
     groups = {
         "team_alpha": {"objective": "Alpha North-West sector", "leader": "FF1", "members": ["FF1", "FF2", "DR1"]},
         "team_beta":  {"objective": "Beta South-West sector", "leader": "FF3", "members": ["FF3", "FF4", "BD1"]},
         "team_gamma": {"objective": "Gamma East-bank sector", "leader": "FF5", "members": ["FF5", "FF6", "HELI1"]},
+    }
+    briefings = {
+        "team_alpha": "DISPATCH: Active fire Zone_A at (10,10) with subsurface hotspots, deadline t=36.",
+        "team_beta": "DISPATCH: Active fire Zone_B at (12,36), deadline t=20.",
+        "team_gamma": "DISPATCH: East-bank civilian civ_e1 at (35,22) needs evacuation across river (x=24..25) to BASE (4,24), deadline t=34 (riverbank staging pad at (26,24)).",
     }
     fc = _fire_cluster(36, 20, count=4, inten=1)
     events = [
@@ -451,7 +463,7 @@ def build_compound_l3(seed: int = 42) -> WildfireInterruptEnv:
         scenario_id="WF_Compound_L3_TripleInterrupt", axis="Compound", tier="L3_Compound",
         width=48, height=48, terrain=terrain, units=units, fires=fires, regions=regions,
         civilians=civs, shelters=shelters, initial_groups=groups, bridge_uids=["DR1", "BD1"],
-        dynamic_events=events, max_steps=42, spread_interval=6, seed=seed,
+        initial_briefings=briefings, dynamic_events=events, max_steps=42, spread_interval=6, seed=seed,
     )
 
 

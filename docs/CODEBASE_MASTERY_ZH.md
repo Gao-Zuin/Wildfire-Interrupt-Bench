@@ -45,6 +45,6 @@
 
 在 `eval_llm.py` 的 `while not env.is_done():` 里，每一拍只做 4 步：
 1. `woken = env.get_wakeup_units()`：问引擎“这一秒钟哪几个智能体有突发情况需要动脑子？”（其余正在赶路/灭火的人直接跳过，省钱！）。
-2. 对每个被喊醒的 `uid`：调 `env.get_agent_observation(uid)` 拿到他自己的局部视野和收件箱 → 发给大模型 → 拿到 JSON（选什么宏技能 + 发不发消息）。
-3. `env.assign_macro(...)` & `env.deliver_peer_message(...)`：更新这个人的宏指令；如果他发了带 `(x, y)` 坐标的消息，按拓扑图投递到队友下一拍的收件箱。
+2. 对每个被喊醒的 `uid`：调 `env.get_agent_observation(uid)` 拿到他自己的实时局部视野与原样保留的 `new_messages` / `message_history`（引擎绝不替他记备忘录）→ 发给大模型 → 拿到 JSON（选什么宏技能 + 显式 `(x, y)` 坐标 + 发不发消息）。
+3. `env.assign_macro(...)` & `env.deliver_peer_message(...)`：更新这个人的宏指令；如果他发了消息，按拓扑图原字投递到队友下一拍的 `message_history`。
 4. `env.step_world(...)`：所有在线的人往前自动执行 1 拍物理动作 → 火势蔓延 → 检查死线 → 触发到点的动态突发事件 → 进入下一拍！
