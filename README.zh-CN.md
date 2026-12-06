@@ -2,7 +2,7 @@
 
 **面向运行时中断、严格战争迷雾与稀缺资源争用的物理具身多智能体协作基准**
 
-[English README](./README.md) | [**10 分钟彻底摸透全仓指南**](./docs/CODEBASE_MASTERY_ZH.md)
+[English README](./README.md) | [**10 分钟彻底摸透全仓指南**](./docs/CODEBASE_MASTERY_ZH.md) | [**团队协作分工规范 (CONTRIBUTING.md)**](./CONTRIBUTING.md)
 
 ---
 
@@ -42,13 +42,31 @@ python3 -m wildfire_bench.oracle_and_gates
 
 ---
 
-## 3. 一键评测任意 OpenAI 兼容模型
+## 3. 一键评测任意 OpenAI 兼容模型与战报摘要
 
 ```bash
+# 运行完整 21 局评测（支持 --resume 断点续跑）
 python3 -m wildfire_bench.eval_llm \
   --base-url http://127.0.0.1:8001/v1 \
   --model <your-model-name> \
   --workers 4 \
   --tag my_run \
   --out-dir runs/my_run
+
+# 查看单局或整目录人类可读战报摘要
+python3 -m wildfire_bench.replay_summary runs/my_run/
 ```
+
+---
+
+## 4. 基线实测表（`Qwen4-35B-A3B`，`seed=42`，7 场景 × 3 静态拓扑）
+
+在完全关闭引擎备忘录（纯局部视野 + 原样 `message_history`）下的 21 局基线成绩：
+
+| 通信拓扑 | 严格通过率 | 平均进度 | 平均调用次数/局 | 事件中断压缩比 |
+| :--- | :---: | :---: | :---: | :---: |
+| `Siloed_3Hop`（静态隔离下界） | **0 / 7 (0.0%)** | `0.816` | `87.4` | `3.17x` |
+| `Flat_Broadcast`（全员广播基线） | **2 / 7 (28.6%)** | `0.817` | `72.0` | `3.52x` |
+| `Prewired_Bridge_1Hop`（预连桥接上界） | **5 / 7 (71.4%)** | `0.986` | `65.7` | `3.50x` |
+
+- **核心现象**：`Prewired_Bridge_1Hop (71.4%) >> Flat_Broadcast (28.6%) >> Siloed_3Hop (0.0%)`，呈现出极其干净的**倒 U 型拓扑规律**——全员广播受限于原始消息历史洪泛噪声，隔离拓扑受限于多跳路由延迟，这为后续**动态超图（运行时按需拉群/解散）**方法线留出了从 `0%` 追近 `71.4%` 的清晰空间。

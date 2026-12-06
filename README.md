@@ -2,7 +2,7 @@
 
 **Embodied Multi-Agent Coordination under Runtime Interrupts, Partial Observability, and Scarce Resource Contention.**
 
-[中文说明 (README.zh-CN.md)](./README.zh-CN.md) | [10 分钟全仓摸透指南 (docs/CODEBASE_MASTERY_ZH.md)](./docs/CODEBASE_MASTERY_ZH.md)
+[中文说明 (README.zh-CN.md)](./README.zh-CN.md) | [10 分钟全仓摸透指南 (docs/CODEBASE_MASTERY_ZH.md)](./docs/CODEBASE_MASTERY_ZH.md) | [Contributing (CONTRIBUTING.md)](./CONTRIBUTING.md)
 
 ---
 
@@ -35,7 +35,23 @@ python3 -m wildfire_bench.eval_llm \
   --workers 4 \
   --tag my_run \
   --out-dir runs/my_run
+# 3. Inspect human-readable battle reports from any episode or run directory
+python3 -m wildfire_bench.replay_summary runs/my_run/
 ```
+
+---
+
+## Baseline Results (`Qwen4-35B-A3B`, seed=42, 7 Scenarios × 3 Static Topologies)
+
+Evaluated with zero engine memo crutches (pure live local vision + verbatim `message_history`, `--workers 4`, `temperature=0.0`):
+
+| Topology | Strict Success | Mean Progress | Mean Calls / Ep | Interrupt Compression |
+| :--- | :---: | :---: | :---: | :---: |
+| `Siloed_3Hop` (Static Lower Bound) | **0 / 7 (0.0%)** | `0.816` | `87.4` | `3.17x` |
+| `Flat_Broadcast` (All-to-All Broadcast) | **2 / 7 (28.6%)** | `0.817` | `72.0` | `3.52x` |
+| `Prewired_Bridge_1Hop` (Oracle Static Bridge) | **5 / 7 (71.4%)** | `0.986` | `65.7` | `3.50x` |
+
+> **Key Takeaway**: Removing engine-side memos produces a sharp **Inverted-U topology separation** (`Bridge 71.4% >> Broadcast 28.6% >> Siloed 0.0%`), leaving a clean `0% -> 71.4%` headroom for runtime dynamic organization methods (e.g., Dynamic Hypergraphs).
 
 ---
 
@@ -48,9 +64,11 @@ Wildfire-Interrupt-Bench/
 │   ├── engine.py            # 48x48 A* physics, persistent macros, 7 wakeup interrupts, raw message history
 │   ├── scenarios.py         # 7 canonical scenarios (incl. L3_Tight & 50/50 calibration pair)
 │   ├── oracle_and_gates.py  # Decentralized Fog-of-War reference solver & 7 mathematical quality gates
-│   └── eval_llm.py          # Zero-dependency OpenAI-compatible evaluation CLI
+│   ├── eval_llm.py          # Zero-dependency OpenAI-compatible evaluation CLI (supports --resume)
+│   └── replay_summary.py    # Human-readable battle-report summarizer for JSON traces
 ├── docs/
 │   └── CODEBASE_MASTERY_ZH.md
+├── CONTRIBUTING.md          # Collaborator contract & 3 zero-conflict parallel tracks
 ├── pyproject.toml
 └── LICENSE
 ```

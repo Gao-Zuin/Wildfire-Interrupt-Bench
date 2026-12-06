@@ -150,13 +150,21 @@ def main():
     ap.add_argument("--enable-thinking", action="store_true")
     ap.add_argument("--max-tokens", type=int, default=240)
     ap.add_argument("--out-dir", default="runs/default")
+    ap.add_argument("--resume", action="store_true", help="Skip episodes whose output JSON already exists in --out-dir")
     args = ap.parse_args()
 
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     runner = WildfireBenchmarkRunner(args.base_url, args.model, args.api_key, args.enable_thinking, args.max_tokens)
-    jobs = [(sid, topo) for topo in args.topos for sid in args.scenarios]
+    all_jobs = [(sid, topo) for topo in args.topos for sid in args.scenarios]
     results = []
+    jobs = []
+    for sid, topo in all_jobs:
+        fp = out_dir / f"{args.tag}__{topo}__{sid}__s{args.seed}.json"
+        if args.resume and fp.exists():
+            results.append(json.loads(fp.read_text(encoding="utf-8")))
+        else:
+            jobs.append((sid, topo))
     with ThreadPoolExecutor(max_workers=args.workers) as ex:
         futs = {ex.submit(runner.run_episode, sid, topo, args.seed, args.force_poll_all, args.tag): (sid, topo) for sid, topo in jobs}
         for fut in as_completed(futs):
