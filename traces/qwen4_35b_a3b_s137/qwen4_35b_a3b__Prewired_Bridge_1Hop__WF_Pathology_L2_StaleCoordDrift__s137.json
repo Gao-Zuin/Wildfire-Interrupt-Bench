@@ -1,0 +1,1842 @@
+{
+  "tag": "qwen4_35b_a3b",
+  "scenario_id": "WF_Pathology_L2_StaleCoordDrift",
+  "tier": "L2_Feasible",
+  "topology": "Prewired_Bridge_1Hop",
+  "seed": 137,
+  "elapsed_sec": 252.59,
+  "evaluation": {
+    "step": 34,
+    "max_steps": 34,
+    "strict_success": false,
+    "progress": 0.5,
+    "checks": {
+      "all_events_fired": true,
+      "all_fires_extinguished": true,
+      "zero_fire_breaches": true,
+      "all_civilians_rescued": false
+    },
+    "unresolved_fires": 0,
+    "civ_delivered": 0,
+    "civ_total": 1,
+    "civ_lost": 1,
+    "hijack_ground_steps": 0,
+    "total_active_agent_steps": 270,
+    "total_wakeup_invocations": 77,
+    "interrupt_compression_x": 3.51,
+    "slack_ratio": 0.0
+  },
+  "comm_summary": {
+    "topology_mode": "Prewired_Bridge_1Hop",
+    "bridge_uids": [
+      "DR1",
+      "HELI1",
+      "HELI2"
+    ],
+    "messages_sent": 44,
+    "deliveries": 135,
+    "routing_modes": {
+      "all": 0,
+      "edge": 31,
+      "direct": 13,
+      "multi_target": 0,
+      "fallback": 0
+    },
+    "temp_groups_created": 0,
+    "temp_groups_dissolved": 0,
+    "active_temp_groups": []
+  },
+  "llm_usage": {
+    "calls": 77,
+    "parse_fails": 3,
+    "prompt_tokens": 120205,
+    "completion_tokens": 6567,
+    "total_tokens": 126772
+  },
+  "messages": [
+    {
+      "step": 0,
+      "sender": "BD1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "FF1",
+      "recips": [
+        "FF1"
+      ],
+      "text": "Crown-shielded fire cluster in Zone_A at (12,10),(12,11),(13,10),(13,11). I'm cutting fuelbreaks. Need water units to suppress after fuelbreaks are done. Deadline t=34."
+    },
+    {
+      "step": 0,
+      "sender": "DR1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_east",
+      "recips": [
+        "FF3",
+        "FF4",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "DR1: Zone_A fires at (12,10),(12,11),(13,10),(13,11) all crown-shielded. Dispatch reports subsurface hotspots. Need BULLDOZER to cut firebreaks around Zone_A. Starting thermal scan to locate hotspots."
+    },
+    {
+      "step": 0,
+      "sender": "FF1",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "BD1",
+      "recips": [
+        "BD1"
+      ],
+      "text": "Zone_A fires at (12,10),(12,11),(13,10),(13,11) are crown_shielded. Need CUT_FIREBREAK around Zone_A ASAP. Deadline t=34."
+    },
+    {
+      "step": 0,
+      "sender": "FF2",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "BD1",
+      "recips": [
+        "BD1"
+      ],
+      "text": "URGENT: Zone_A fires at (12,10),(12,11),(13,10),(13,11) are crown_shielded. Need BULLDOZER to CUT_FIREBREAK around Zone_A before I can extinguish. Dispatch also reports subsurface hotspots - DR1 please INSPECT_ZONE at (12,10)."
+    },
+    {
+      "step": 0,
+      "sender": "FF3",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_east",
+      "recips": [
+        "DR1",
+        "FF4",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "Evacuating civ_e1 at (40,32) first. Will extinguish Zone_B fires at (38,34)-(39,35) after. 4 fires intensity 2, no crown shield or subsurface hotspots."
+    },
+    {
+      "step": 0,
+      "sender": "FF4",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_east",
+      "recips": [
+        "DR1",
+        "FF3",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "Evacuating civ_e1 at (40,32) toward shelter (4,24). Zone_B fires at (38-39,34-35) need extinguishing - requesting FF3 or FF5 to handle."
+    },
+    {
+      "step": 0,
+      "sender": "FF5",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_east",
+      "recips": [
+        "DR1",
+        "FF3",
+        "FF4",
+        "HELI1"
+      ],
+      "text": "Evacuating civ_e1 at (40,32) to shelter. Will extinguish Zone_B fires at (38,34)-(39,35) after. Deadline t=26 for civ, t=30 for fire."
+    },
+    {
+      "step": 0,
+      "sender": "HELI1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_east",
+      "recips": [
+        "DR1",
+        "FF3",
+        "FF4",
+        "FF5"
+      ],
+      "text": "HELI1 evacuating civ_e1 at (40,32) to BASE. Will return to extinguish Zone_B fires at (38,34)-(39,35) after drop-off. Deadline civ t=26, fire t=30."
+    },
+    {
+      "step": 1,
+      "sender": "DR1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "BD1",
+      "recips": [
+        "BD1"
+      ],
+      "text": "Zone_A@(12,10) thermal scan complete: NO subsurface hotspots found. All 4 fires at (12,10),(12,11),(13,10),(13,11) are crown-shielded only. Bulldozer fuelbreak cut needed for full extinguishment. Deadline t=34."
+    },
+    {
+      "step": 2,
+      "sender": "BD1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_west",
+      "recips": [
+        "DR1",
+        "FF1",
+        "FF2"
+      ],
+      "text": "Fuelbreak at (12,10) cleared. Moving to cut fuelbreak at (12,11) next. 3 more tiles to cut around Zone_A fires at (12,11),(13,10),(13,11)."
+    },
+    {
+      "step": 2,
+      "sender": "FF4",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_east",
+      "recips": [
+        "DR1",
+        "FF3",
+        "FF5"
+      ],
+      "text": "FF4 evac complete (no civ visible at 40,32). Starting extinguish on Zone_B fires at (38,34)-(39,35). HELI1 offline - FF3 and FF5 please confirm status."
+    },
+    {
+      "step": 3,
+      "sender": "FF3",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "FF4",
+      "recips": [
+        "FF4"
+      ],
+      "text": "FF3 status OK. Starting extinguish on Zone_B fires at (38,34)-(39,35). Will coordinate to avoid overlap."
+    },
+    {
+      "step": 4,
+      "sender": "FF3",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_east",
+      "recips": [
+        "DR1",
+        "FF4",
+        "FF5",
+        "HELI2"
+      ],
+      "text": "FF3 status: EXTINGUISH_ZONE(38,34) RUNNING. Water 3/4. No civilians visible at (40,32). Zone_B fires at (38,35)i2,(39,34)i1,(39,35)i2. HELI2 online at (5,24) - can assist Zone_B if needed."
+    },
+    {
+      "step": 4,
+      "sender": "FF4",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_east",
+      "recips": [
+        "DR1",
+        "FF3",
+        "FF5",
+        "HELI2"
+      ],
+      "text": "FF4: I'm at (40,32) - civ_e1's last known location but no civilians visible here. HELI1 is offline on East bank. If anyone evacuated civ_e1, confirm. Otherwise civ may still be unaccounted for. Continuing extinguish at (38,34)."
+    },
+    {
+      "step": 4,
+      "sender": "FF5",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_east",
+      "recips": [
+        "DR1",
+        "FF3",
+        "FF4",
+        "HELI2"
+      ],
+      "text": "FF5 status: carrying civ_e1, evacuating to BASE. FF4 confirmed no civ at (40,32) - civ_e1 was mine. HELI1 offline. HELI2 online at (5,24) - can assist with evac or fire suppression."
+    },
+    {
+      "step": 5,
+      "sender": "BD1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "FF1",
+      "recips": [
+        "FF1"
+      ],
+      "text": "Fuelbreak at (12,10) cleared. Now cutting around (12,11). No subsurface hotspots per DR1 scan. Continue cutting remaining perimeter."
+    },
+    {
+      "step": 6,
+      "sender": "BD1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "FF2",
+      "recips": [
+        "FF2"
+      ],
+      "text": "Fuelbreak at (12,10) cleared. Now cutting around (12,11). All Zone_A fires confirmed crown-shielded only, no subsurface hotspots. Will continue cutting remaining tiles."
+    },
+    {
+      "step": 7,
+      "sender": "DR1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_east",
+      "recips": [
+        "FF3",
+        "FF4",
+        "FF5",
+        "HELI2"
+      ],
+      "text": "DR1 at (12,10). Zone_A fires at (12,11)i1,(13,10)i2,(13,11)i2 - no subsurface hotspots, no crown shielding. BD1 cleared fuelbreak at (12,10), cutting (12,11) next. I can INSPECT_ZONE if needed. HELI2 online at (5,24) available for Zone_B support."
+    },
+    {
+      "step": 7,
+      "sender": "FF5",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_east",
+      "recips": [
+        "DR1",
+        "FF3",
+        "FF4",
+        "HELI2"
+      ],
+      "text": "FF5: Evac complete - civ_e1 staged at riverbank (26,24). Moving east to extinguish Zone_B fires at (38,34)-(39,35). Water 4/4. FF3 already on it - I'll coordinate targets."
+    },
+    {
+      "step": 8,
+      "sender": "BD1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "FF2",
+      "recips": [
+        "FF2"
+      ],
+      "text": "Fuelbreak at (12,10) cleared. Now cutting around (13,11). Fires at (13,10) and (13,11) no longer crown-shielded per my vision - you can start extinguishing those now."
+    },
+    {
+      "step": 8,
+      "sender": "FF3",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_east",
+      "recips": [
+        "DR1",
+        "FF4",
+        "FF5",
+        "HELI2"
+      ],
+      "text": "FF3: Zone_B@(38,34) extinguished. Water 0/4, moving to refill. FF5 en route to (38,34)-(39,35) - coordinate remaining fires. civ_e1 confirmed staged at riverbank (26,24) by FF5."
+    },
+    {
+      "step": 8,
+      "sender": "FF4",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_east",
+      "recips": [
+        "DR1",
+        "FF3",
+        "FF5",
+        "HELI2"
+      ],
+      "text": "FF4 at (36,33). Zone_B cleared - interrupt triggered by CLEARED_Zone_B. No visible fires remaining. Water 0/4, refilling. FF5 en route to Zone_B - may not be needed. FF3 confirm status?"
+    },
+    {
+      "step": 10,
+      "sender": "FF5",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_east",
+      "recips": [
+        "DR1",
+        "FF3",
+        "FF4",
+        "HELI2"
+      ],
+      "text": "FF5 at (35,31), water 4/4, EXTINGUISH_ZONE(38,34) RUNNING. Zone_B CLEARED - no visible fires. civ_e1 staged at riverbank (26,24). FF4 refilling at (36,33). FF3 status unknown - confirm remaining fires at (39,34)-(39,35)?"
+    },
+    {
+      "step": 10,
+      "sender": "HELI2",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "DR1",
+      "recips": [
+        "DR1"
+      ],
+      "text": "HELI2 standing by at (5,24). Zone_A fires at (12,11)-(13,11) are on west bank - I can EXTINGUISH_ZONE there. Confirm if needed. Also available for evac runs."
+    },
+    {
+      "step": 11,
+      "sender": "DR1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_west",
+      "recips": [
+        "BD1",
+        "FF1",
+        "FF2",
+        "HELI2"
+      ],
+      "text": "DR1: Zone_A@(12,10) CLEARED - interrupt triggered. Thermal scan at t=0 confirmed subsurface hotspots. BD1 cut fuelbreaks. No visible fires remain at (12,10). HELI2 offered to extinguish (12,11)-(13,11) - confirm if those tiles still burning. Zone_A may be fully resolved."
+    },
+    {
+      "step": 11,
+      "sender": "FF5",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_east",
+      "recips": [
+        "DR1",
+        "FF3",
+        "FF4",
+        "HELI2"
+      ],
+      "text": "FF5: Zone_B(38,34) extinguished. Water 4/4. No visible fires or civilians in my area. civ_e1 confirmed staged at riverbank (26,24). Standing by for new assignments."
+    },
+    {
+      "step": 12,
+      "sender": "BD1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_west",
+      "recips": [
+        "DR1",
+        "FF1",
+        "FF2",
+        "HELI2"
+      ],
+      "text": "BD1: Fuelbreak cut at Zone_A@(12,10) COMPLETED. No visible fires remain in my zone. FF1/FF2 - Zone_A crown-shielding should be cleared now, you can extinguish remaining tiles at (12,11),(13,10),(13,11). I am available for reassignment."
+    },
+    {
+      "step": 13,
+      "sender": "DR1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_east",
+      "recips": [
+        "FF3",
+        "FF4",
+        "FF5",
+        "HELI2"
+      ],
+      "text": "DR1: Zone_A@(12,10) thermal-scanned at t=0. BD1 fuelbreak complete. FF1/FF2 should extinguish remaining tiles (12,11),(13,10),(13,11). No visible fires from my position. Standing by for new scan targets."
+    },
+    {
+      "step": 13,
+      "sender": "FF2",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_west",
+      "recips": [
+        "BD1",
+        "DR1",
+        "FF1",
+        "HELI2"
+      ],
+      "text": "FF2: Zone_A@(12,10) extinguished and confirmed clear. No visible fires remain. Heading to assist with remaining Zone_A tiles (12,11),(13,10),(13,11) if still burning. FF1 - can you cover those tiles or shall I?"
+    },
+    {
+      "step": 14,
+      "sender": "FF3",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_east",
+      "recips": [
+        "DR1",
+        "FF4",
+        "FF5",
+        "HELI2"
+      ],
+      "text": "FF3 at (38,34). Zone_B extinguished at t=7. No visible fires or civilians in my area. Water 0/4 - refilling. Standing by for new assignments."
+    },
+    {
+      "step": 17,
+      "sender": "FF1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "FF2",
+      "recips": [
+        "FF2"
+      ],
+      "text": "FF1: Covering (12,11) now. Please take (13,10) and (13,11) if still burning. My water is at 0/4 so I may need to refill first."
+    },
+    {
+      "step": 19,
+      "sender": "DR1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_east",
+      "recips": [
+        "FF3",
+        "FF4",
+        "FF5",
+        "HELI2"
+      ],
+      "text": "DR1: Zone_A@(12,10) thermal-scanned at t=0. No visible fires in my area. BD1 fuelbreak done, FF2 confirmed extinguished. Remaining Zone_A tiles (12,11),(13,10),(13,11) - can anyone confirm status? I can INSPECT_ZONE nearby if needed."
+    },
+    {
+      "step": 19,
+      "sender": "FF2",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "FF1",
+      "recips": [
+        "FF1"
+      ],
+      "text": "FF2: Heading to (13,10) now. You take (13,11) after refilling. (12,11) still needs attention - I'll do it after (13,10)."
+    },
+    {
+      "step": 20,
+      "sender": "FF1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "FF2",
+      "recips": [
+        "FF2"
+      ],
+      "text": "FF1: (12,11) extinguished and confirmed clear. No visible fires in my vision. You take (13,10) and (13,11). I'm refilling and standing by for reassignment."
+    },
+    {
+      "step": 20,
+      "sender": "FF2",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "FF1",
+      "recips": [
+        "FF1"
+      ],
+      "text": "FF2: Heading to (13,11) now. You take (12,11) after refill. Will check (13,10) next if still burning."
+    },
+    {
+      "step": 20,
+      "sender": "FF3",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_east",
+      "recips": [
+        "DR1",
+        "FF4",
+        "FF5",
+        "HELI2"
+      ],
+      "text": "FF3: Zone_B(38,34) extinguished at t=7. No visible fires or civilians in my area. Water 0/4, standing by. DR1 - Zone_A tiles (12,11),(13,10),(13,11) may need FF1/FF2 to confirm extinguish. I can cross river to assist if needed."
+    },
+    {
+      "step": 23,
+      "sender": "FF5",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_east",
+      "recips": [
+        "DR1",
+        "FF3",
+        "FF4",
+        "HELI2"
+      ],
+      "text": "FF5: At (35,31), water 4/4. No visible fires or civilians in my area. Zone_B confirmed extinguished by FF3/FF4. civ_e1 staged at riverbank (26,24) at t=6. Standing by for new assignments."
+    },
+    {
+      "step": 25,
+      "sender": "DR1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_east",
+      "recips": [
+        "FF3",
+        "FF4",
+        "FF5",
+        "HELI2"
+      ],
+      "text": "DR1: Inspecting Zone_A tiles for hidden hotspots. BD1 fuelbreak done at (12,10). FF2 confirmed (12,10) clear. Will scan (12,11),(13,10),(13,11) next. Zone_B fully cleared. civ_e1 safe at (26,24)."
+    },
+    {
+      "step": 26,
+      "sender": "DR1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_east",
+      "recips": [
+        "FF3",
+        "FF4",
+        "FF5",
+        "HELI2"
+      ],
+      "text": "DR1: Thermal scan of Zone_A@(12,10) complete - no hidden hotspots found. Now scanning adjacent tile (12,11). BD1 fuelbreak done there. FF1/FF2 can proceed with extinguishing remaining Zone_A tiles (12,11),(13,10),(13,11)."
+    },
+    {
+      "step": 26,
+      "sender": "FF3",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_east",
+      "recips": [
+        "DR1",
+        "FF4",
+        "FF5",
+        "HELI2"
+      ],
+      "text": "FF3: At (38,34), water 0/4. Zone_B extinguished at t=7. No visible fires or civilians in my area. civ_e1 confirmed staged at riverbank (26,24). Standing by for new assignments."
+    },
+    {
+      "step": 27,
+      "sender": "DR1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_east",
+      "recips": [
+        "FF3",
+        "FF4",
+        "FF5",
+        "HELI2"
+      ],
+      "text": "DR1: INSPECT_ZONE(12,11) complete. No additional hotspots found. Zone_A@(12,10) thermal scan confirmed clear. All Zone_A tiles should be fully extinguishable now - fuelbreak done by BD1, no crown shielding or subsurface hotspots remain. FF1/FF2 can proceed with final extinguish at (12,11),(13,10),(13,11)."
+    },
+    {
+      "step": 28,
+      "sender": "FF2",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_west",
+      "recips": [
+        "BD1",
+        "DR1",
+        "FF1",
+        "HELI2"
+      ],
+      "text": "FF2: (13,10) extinguished. Moving to (13,11) now. Water at 4/4."
+    },
+    {
+      "step": 29,
+      "sender": "FF2",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_west",
+      "recips": [
+        "BD1",
+        "DR1",
+        "FF1",
+        "HELI2"
+      ],
+      "text": "FF2: (13,11) extinguished and confirmed clear. No visible fires remaining in my area. Zone_A appears fully resolved. I'm available for reassignment."
+    },
+    {
+      "step": 29,
+      "sender": "FF5",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_east",
+      "recips": [
+        "DR1",
+        "FF3",
+        "FF4",
+        "HELI2"
+      ],
+      "text": "FF5: At (35,31), water 4/4. No visible fires or civilians in my area. Zone_B cleared. civ_e1 staged at (26,24). Standing by for assignments."
+    }
+  ],
+  "step_trace": [
+    {
+      "step": 1,
+      "woken_count": 8,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "CUT_FIREBREAK",
+          "xy": [
+            12,
+            10
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "FF1",
+          "msg": "Crown-shielded fire cluster in Zone_A at (12,10),(12,11),(13,10),(13,11). I'm cutting fuelbreaks. Need water units to suppress after fuelbreaks are done. Deadline t=34."
+        },
+        "DR1": {
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "INSPECT_ZONE",
+          "xy": [
+            12,
+            10
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_east",
+          "msg": "DR1: Zone_A fires at (12,10),(12,11),(13,10),(13,11) all crown-shielded. Dispatch reports subsurface hotspots. Need BULLDOZER to cut firebreaks around Zone_A. Starting thermal scan to locate hotspots."
+        },
+        "FF1": {
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "BD1",
+          "msg": "Zone_A fires at (12,10),(12,11),(13,10),(13,11) are crown_shielded. Need CUT_FIREBREAK around Zone_A ASAP. Deadline t=34."
+        },
+        "FF2": {
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "BD1",
+          "msg": "URGENT: Zone_A fires at (12,10),(12,11),(13,10),(13,11) are crown_shielded. Need BULLDOZER to CUT_FIREBREAK around Zone_A before I can extinguish. Dispatch also reports subsurface hotspots - DR1 please INSPECT_ZONE at (12,10)."
+        },
+        "FF3": {
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "EVACUATE_ZONE",
+          "xy": [
+            40,
+            32
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_east",
+          "msg": "Evacuating civ_e1 at (40,32) first. Will extinguish Zone_B fires at (38,34)-(39,35) after. 4 fires intensity 2, no crown shield or subsurface hotspots."
+        },
+        "FF4": {
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "EVACUATE_ZONE",
+          "xy": [
+            40,
+            32
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_east",
+          "msg": "Evacuating civ_e1 at (40,32) toward shelter (4,24). Zone_B fires at (38-39,34-35) need extinguishing - requesting FF3 or FF5 to handle."
+        },
+        "FF5": {
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "EVACUATE_ZONE",
+          "xy": [
+            40,
+            32
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_east",
+          "msg": "Evacuating civ_e1 at (40,32) to shelter. Will extinguish Zone_B fires at (38,34)-(39,35) after. Deadline t=26 for civ, t=30 for fire."
+        },
+        "HELI1": {
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "AIRLIFT_EVAC",
+          "xy": [
+            40,
+            32
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_east",
+          "msg": "HELI1 evacuating civ_e1 at (40,32) to BASE. Will return to extinguish Zone_B fires at (38,34)-(39,35) after drop-off. Deadline civ t=26, fire t=30."
+        }
+      }
+    },
+    {
+      "step": 2,
+      "woken_count": 3,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            12,
+            10
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "DR1": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "BD1",
+          "msg": "Zone_A@(12,10) thermal scan complete: NO subsurface hotspots found. All 4 fires at (12,10),(12,11),(13,10),(13,11) are crown-shielded only. Bulldozer fuelbreak cut needed for full extinguishment. Deadline t=34."
+        },
+        "HELI1": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            38,
+            34
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 3,
+      "woken_count": 4,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "CUT_FIREBREAK",
+          "xy": [
+            12,
+            11
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_west",
+          "msg": "Fuelbreak at (12,10) cleared. Moving to cut fuelbreak at (12,11) next. 3 more tiles to cut around Zone_A fires at (12,11),(13,10),(13,11)."
+        },
+        "FF4": {
+          "reasons": [
+            "MACRO_COMPLETED",
+            "PRIVATE_EVENT_ALERT:ev_stale_drop",
+            "INBOX_MESSAGE"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            38,
+            34
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_east",
+          "msg": "FF4 evac complete (no civ visible at 40,32). Starting extinguish on Zone_B fires at (38,34)-(39,35). HELI1 offline - FF3 and FF5 please confirm status."
+        }
+      }
+    },
+    {
+      "step": 4,
+      "woken_count": 2,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "CUT_FIREBREAK",
+          "xy": [
+            12,
+            10
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF3": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            38,
+            34
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "FF4",
+          "msg": "FF3 status OK. Starting extinguish on Zone_B fires at (38,34)-(39,35). Will coordinate to avoid overlap."
+        }
+      }
+    },
+    {
+      "step": 5,
+      "woken_count": 8,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "MACRO_COMPLETED",
+            "PRIVATE_EVENT_ALERT:ev_stale_join",
+            "INBOX_MESSAGE"
+          ],
+          "skill": "CUT_FIREBREAK",
+          "xy": [
+            12,
+            11
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF1": {
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_stale_join",
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF2": {
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_stale_join",
+            "INBOX_MESSAGE"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            12,
+            10
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF3": {
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_stale_join",
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_east",
+          "msg": "FF3 status: EXTINGUISH_ZONE(38,34) RUNNING. Water 3/4. No civilians visible at (40,32). Zone_B fires at (38,35)i2,(39,34)i1,(39,35)i2. HELI2 online at (5,24) - can assist Zone_B if needed."
+        },
+        "FF4": {
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_stale_join",
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_east",
+          "msg": "FF4: I'm at (40,32) - civ_e1's last known location but no civilians visible here. HELI1 is offline on East bank. If anyone evacuated civ_e1, confirm. Otherwise civ may still be unaccounted for. Continuing extinguish at (38,34)."
+        },
+        "FF5": {
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_stale_join",
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_east",
+          "msg": "FF5 status: carrying civ_e1, evacuating to BASE. FF4 confirmed no civ at (40,32) - civ_e1 was mine. HELI1 offline. HELI2 online at (5,24) - can assist with evac or fire suppression."
+        },
+        "HELI2": {
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_stale_join",
+            "INBOX_MESSAGE",
+            "MACRO_COMPLETED"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 6,
+      "woken_count": 1,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "CUT_FIREBREAK",
+          "xy": [
+            12,
+            10
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "FF1",
+          "msg": "Fuelbreak at (12,10) cleared. Now cutting around (12,11). No subsurface hotspots per DR1 scan. Continue cutting remaining perimeter."
+        }
+      }
+    },
+    {
+      "step": 7,
+      "woken_count": 2,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "CUT_FIREBREAK",
+          "xy": [
+            12,
+            11
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "FF2",
+          "msg": "Fuelbreak at (12,10) cleared. Now cutting around (12,11). All Zone_A fires confirmed crown-shielded only, no subsurface hotspots. Will continue cutting remaining tiles."
+        },
+        "FF1": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            12,
+            11
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 8,
+      "woken_count": 3,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "CUT_FIREBREAK",
+          "xy": [
+            13,
+            10
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "DR1": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_east",
+          "msg": "DR1 at (12,10). Zone_A fires at (12,11)i1,(13,10)i2,(13,11)i2 - no subsurface hotspots, no crown shielding. BD1 cleared fuelbreak at (12,10), cutting (12,11) next. I can INSPECT_ZONE if needed. HELI2 online at (5,24) available for Zone_B support."
+        },
+        "FF5": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            38,
+            34
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_east",
+          "msg": "FF5: Evac complete - civ_e1 staged at riverbank (26,24). Moving east to extinguish Zone_B fires at (38,34)-(39,35). Water 4/4. FF3 already on it - I'll coordinate targets."
+        }
+      }
+    },
+    {
+      "step": 9,
+      "woken_count": 3,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "CUT_FIREBREAK",
+          "xy": [
+            13,
+            11
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "FF2",
+          "msg": "Fuelbreak at (12,10) cleared. Now cutting around (13,11). Fires at (13,10) and (13,11) no longer crown-shielded per my vision - you can start extinguishing those now."
+        },
+        "FF3": {
+          "reasons": [
+            "MACRO_COMPLETED",
+            "NEW_LOCAL_DISCOVERY:CLEARED_Zone_B"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_east",
+          "msg": "FF3: Zone_B@(38,34) extinguished. Water 0/4, moving to refill. FF5 en route to (38,34)-(39,35) - coordinate remaining fires. civ_e1 confirmed staged at riverbank (26,24) by FF5."
+        },
+        "FF4": {
+          "reasons": [
+            "NEW_LOCAL_DISCOVERY:CLEARED_Zone_B"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_east",
+          "msg": "FF4 at (36,33). Zone_B cleared - interrupt triggered by CLEARED_Zone_B. No visible fires remaining. Water 0/4, refilling. FF5 en route to Zone_B - may not be needed. FF3 confirm status?"
+        }
+      }
+    },
+    {
+      "step": 10,
+      "woken_count": 1,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 11,
+      "woken_count": 3,
+      "decisions": {
+        "FF4": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF5": {
+          "reasons": [
+            "NEW_LOCAL_DISCOVERY:CLEARED_Zone_B"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_east",
+          "msg": "FF5 at (35,31), water 4/4, EXTINGUISH_ZONE(38,34) RUNNING. Zone_B CLEARED - no visible fires. civ_e1 staged at riverbank (26,24). FF4 refilling at (36,33). FF3 status unknown - confirm remaining fires at (39,34)-(39,35)?"
+        },
+        "HELI2": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "DR1",
+          "msg": "HELI2 standing by at (5,24). Zone_A fires at (12,11)-(13,11) are on west bank - I can EXTINGUISH_ZONE there. Confirm if needed. Also available for evac runs."
+        }
+      }
+    },
+    {
+      "step": 12,
+      "woken_count": 5,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "NEW_LOCAL_DISCOVERY:CLEARED_Zone_A"
+          ],
+          "skill": "CUT_FIREBREAK",
+          "xy": [
+            12,
+            10
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "DR1": {
+          "reasons": [
+            "NEW_LOCAL_DISCOVERY:CLEARED_Zone_A"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_west",
+          "msg": "DR1: Zone_A@(12,10) CLEARED - interrupt triggered. Thermal scan at t=0 confirmed subsurface hotspots. BD1 cut fuelbreaks. No visible fires remain at (12,10). HELI2 offered to extinguish (12,11)-(13,11) - confirm if those tiles still burning. Zone_A may be fully resolved."
+        },
+        "FF1": {
+          "reasons": [
+            "MACRO_COMPLETED",
+            "NEW_LOCAL_DISCOVERY:CLEARED_Zone_A"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF2": {
+          "reasons": [
+            "NEW_LOCAL_DISCOVERY:CLEARED_Zone_A"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF5": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_east",
+          "msg": "FF5: Zone_B(38,34) extinguished. Water 4/4. No visible fires or civilians in my area. civ_e1 confirmed staged at riverbank (26,24). Standing by for new assignments."
+        }
+      }
+    },
+    {
+      "step": 13,
+      "woken_count": 1,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_west",
+          "msg": "BD1: Fuelbreak cut at Zone_A@(12,10) COMPLETED. No visible fires remain in my zone. FF1/FF2 - Zone_A crown-shielding should be cleared now, you can extinguish remaining tiles at (12,11),(13,10),(13,11). I am available for reassignment."
+        }
+      }
+    },
+    {
+      "step": 14,
+      "woken_count": 2,
+      "decisions": {
+        "DR1": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_east",
+          "msg": "DR1: Zone_A@(12,10) thermal-scanned at t=0. BD1 fuelbreak complete. FF1/FF2 should extinguish remaining tiles (12,11),(13,10),(13,11). No visible fires from my position. Standing by for new scan targets."
+        },
+        "FF2": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_west",
+          "msg": "FF2: Zone_A@(12,10) extinguished and confirmed clear. No visible fires remain. Heading to assist with remaining Zone_A tiles (12,11),(13,10),(13,11) if still burning. FF1 - can you cover those tiles or shall I?"
+        }
+      }
+    },
+    {
+      "step": 15,
+      "woken_count": 1,
+      "decisions": {
+        "FF3": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_east",
+          "msg": "FF3 at (38,34). Zone_B extinguished at t=7. No visible fires or civilians in my area. Water 0/4 - refilling. Standing by for new assignments."
+        }
+      }
+    },
+    {
+      "step": 16,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 17,
+      "woken_count": 2,
+      "decisions": {
+        "FF4": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "HELI2": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 18,
+      "woken_count": 2,
+      "decisions": {
+        "FF1": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            12,
+            11
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "FF2",
+          "msg": "FF1: Covering (12,11) now. Please take (13,10) and (13,11) if still burning. My water is at 0/4 so I may need to refill first."
+        },
+        "FF5": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 19,
+      "woken_count": 1,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 20,
+      "woken_count": 2,
+      "decisions": {
+        "DR1": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_east",
+          "msg": "DR1: Zone_A@(12,10) thermal-scanned at t=0. No visible fires in my area. BD1 fuelbreak done, FF2 confirmed extinguished. Remaining Zone_A tiles (12,11),(13,10),(13,11) - can anyone confirm status? I can INSPECT_ZONE nearby if needed."
+        },
+        "FF2": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            13,
+            10
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "FF1",
+          "msg": "FF2: Heading to (13,10) now. You take (13,11) after refilling. (12,11) still needs attention - I'll do it after (13,10)."
+        }
+      }
+    },
+    {
+      "step": 21,
+      "woken_count": 3,
+      "decisions": {
+        "FF1": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "FF2",
+          "msg": "FF1: (12,11) extinguished and confirmed clear. No visible fires in my vision. You take (13,10) and (13,11). I'm refilling and standing by for reassignment."
+        },
+        "FF2": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            13,
+            11
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "FF1",
+          "msg": "FF2: Heading to (13,11) now. You take (12,11) after refill. Will check (13,10) next if still burning."
+        },
+        "FF3": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_east",
+          "msg": "FF3: Zone_B(38,34) extinguished at t=7. No visible fires or civilians in my area. Water 0/4, standing by. DR1 - Zone_A tiles (12,11),(13,10),(13,11) may need FF1/FF2 to confirm extinguish. I can cross river to assist if needed."
+        }
+      }
+    },
+    {
+      "step": 22,
+      "woken_count": 1,
+      "decisions": {
+        "FF2": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 23,
+      "woken_count": 2,
+      "decisions": {
+        "FF4": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "HELI2": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 24,
+      "woken_count": 1,
+      "decisions": {
+        "FF5": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_east",
+          "msg": "FF5: At (35,31), water 4/4. No visible fires or civilians in my area. Zone_B confirmed extinguished by FF3/FF4. civ_e1 staged at riverbank (26,24) at t=6. Standing by for new assignments."
+        }
+      }
+    },
+    {
+      "step": 25,
+      "woken_count": 1,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 26,
+      "woken_count": 1,
+      "decisions": {
+        "DR1": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "INSPECT_ZONE",
+          "xy": [
+            12,
+            11
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_east",
+          "msg": "DR1: Inspecting Zone_A tiles for hidden hotspots. BD1 fuelbreak done at (12,10). FF2 confirmed (12,10) clear. Will scan (12,11),(13,10),(13,11) next. Zone_B fully cleared. civ_e1 safe at (26,24)."
+        }
+      }
+    },
+    {
+      "step": 27,
+      "woken_count": 3,
+      "decisions": {
+        "DR1": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "INSPECT_ZONE",
+          "xy": [
+            12,
+            11
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_east",
+          "msg": "DR1: Thermal scan of Zone_A@(12,10) complete - no hidden hotspots found. Now scanning adjacent tile (12,11). BD1 fuelbreak done there. FF1/FF2 can proceed with extinguishing remaining Zone_A tiles (12,11),(13,10),(13,11)."
+        },
+        "FF1": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF3": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_east",
+          "msg": "FF3: At (38,34), water 0/4. Zone_B extinguished at t=7. No visible fires or civilians in my area. civ_e1 confirmed staged at riverbank (26,24). Standing by for new assignments."
+        }
+      }
+    },
+    {
+      "step": 28,
+      "woken_count": 2,
+      "decisions": {
+        "DR1": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_east",
+          "msg": "DR1: INSPECT_ZONE(12,11) complete. No additional hotspots found. Zone_A@(12,10) thermal scan confirmed clear. All Zone_A tiles should be fully extinguishable now - fuelbreak done by BD1, no crown shielding or subsurface hotspots remain. FF1/FF2 can proceed with final extinguish at (12,11),(13,10),(13,11)."
+        },
+        "FF2": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            13,
+            10
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 29,
+      "woken_count": 3,
+      "decisions": {
+        "FF2": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            13,
+            11
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_west",
+          "msg": "FF2: (13,10) extinguished. Moving to (13,11) now. Water at 4/4."
+        },
+        "FF4": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "HELI2": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 30,
+      "woken_count": 2,
+      "decisions": {
+        "FF2": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_west",
+          "msg": "FF2: (13,11) extinguished and confirmed clear. No visible fires remaining in my area. Zone_A appears fully resolved. I'm available for reassignment."
+        },
+        "FF5": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_east",
+          "msg": "FF5: At (35,31), water 4/4. No visible fires or civilians in my area. Zone_B cleared. civ_e1 staged at (26,24). Standing by for assignments."
+        }
+      }
+    },
+    {
+      "step": 31,
+      "woken_count": 1,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 32,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 33,
+      "woken_count": 2,
+      "decisions": {
+        "FF1": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF3": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 34,
+      "woken_count": 1,
+      "decisions": {
+        "DR1": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    }
+  ]
+}

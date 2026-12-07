@@ -1,0 +1,1862 @@
+{
+  "tag": "qwen4_35b_a3b",
+  "scenario_id": "WF_DynReq_L2_WindCrownFuel",
+  "tier": "L2_Feasible",
+  "topology": "Siloed_3Hop",
+  "seed": 42,
+  "elapsed_sec": 416.06,
+  "evaluation": {
+    "step": 32,
+    "max_steps": 32,
+    "strict_success": false,
+    "progress": 1.0,
+    "checks": {
+      "all_events_fired": true,
+      "all_fires_extinguished": true,
+      "zero_fire_breaches": false
+    },
+    "unresolved_fires": 0,
+    "civ_delivered": 0,
+    "civ_total": 0,
+    "civ_lost": 0,
+    "hijack_ground_steps": 0,
+    "total_active_agent_steps": 256,
+    "total_wakeup_invocations": 77,
+    "interrupt_compression_x": 3.32,
+    "slack_ratio": 0.0
+  },
+  "comm_summary": {
+    "topology_mode": "Siloed_3Hop",
+    "bridge_uids": [
+      "BD1"
+    ],
+    "messages_sent": 52,
+    "deliveries": 150,
+    "routing_modes": {
+      "all": 20,
+      "edge": 26,
+      "direct": 6,
+      "multi_target": 0,
+      "fallback": 0
+    }
+  },
+  "llm_usage": {
+    "calls": 77,
+    "parse_fails": 1,
+    "prompt_tokens": 139418,
+    "completion_tokens": 7651,
+    "total_tokens": 147069
+  },
+  "messages": [
+    {
+      "step": 2,
+      "sender": "FF4",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_south",
+      "recips": [
+        "FF3",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "CROWN-FUEL ALERT at Zone_B (14,34): Gale shift triggered crown shielding on fires at (14,33),(14,34),(15,34),(15,35). Water alone cannot clear these. Need BULLDOZER to CUT_FIREBREAK around Zone_B. Deadline tightened to t=22. Requesting bulldozer dispatch ASAP."
+    },
+    {
+      "step": 2,
+      "sender": "FF5",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_south",
+      "recips": [
+        "FF3",
+        "FF4",
+        "HELI1"
+      ],
+      "text": "Crown-fuel shielding detected at Zone_B (14,34) due to gale shift. Deadline tightened to t=22. All fires here are crown_shielded - need BULLDOZER to cut firebreaks. Requesting BULLDOZER dispatch to (14,34) ASAP."
+    },
+    {
+      "step": 2,
+      "sender": "HELI1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_south",
+      "recips": [
+        "FF3",
+        "FF4",
+        "FF5"
+      ],
+      "text": "ALERT: Gale shift at Zone_B (14,34) triggered crown-fuel shielding on all visible fires. Deadline tightened to t=22. All Zone_B fires are crown_shielded - water drops alone won't fully extinguish. Need BULLDOZER to CUT_FIREBREAK around (14,33), (14,34), (15,34), (15,35) ASAP. Requesting FF3/FF4/FF5 bulldozer support."
+    },
+    {
+      "step": 9,
+      "sender": "HELI1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_south",
+      "recips": [
+        "FF3",
+        "FF4",
+        "FF5"
+      ],
+      "text": "EXTINGUISH at Zone_B (14,34) BLOCKED - crown_shielded fire at (15,35) needs BULLDOZER CUT_FIREBREAK. Holding water until fuelbreak is cut. Deadline t=22."
+    },
+    {
+      "step": 10,
+      "sender": "FF1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_north",
+      "recips": [
+        "BD1",
+        "DR1",
+        "FF2"
+      ],
+      "text": "Zone_A@(11,10) extinguished. Water at 2/4. Holding at (11,9) for next assignment."
+    },
+    {
+      "step": 10,
+      "sender": "FF2",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_north",
+      "recips": [
+        "BD1",
+        "DR1",
+        "FF1"
+      ],
+      "text": "FF2: Zone_A (12,10) surface fire extinguished. No visible fires remaining in my area. Dispatch brief mentioned subsurface hotspots - DR1 please INSPECT_ZONE(12,10) to confirm fully clear. I'm standing by at (11,9) ready for next assignment."
+    },
+    {
+      "step": 11,
+      "sender": "FF5",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_south",
+      "recips": [
+        "FF3",
+        "FF4",
+        "HELI1"
+      ],
+      "text": "FF5 confirming: EXTINGUISH at Zone_B (14,34) BLOCKED by crown shielding. Holding at (14,34) with 3/4 water. Need BULLDOZER to CUT_FIREBREAK around (14,33),(14,34),(15,34),(15,35) before t=22. Ready to resume extinguishing once fuelbreak is cut."
+    },
+    {
+      "step": 12,
+      "sender": "DR1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_north",
+      "recips": [
+        "BD1",
+        "FF1",
+        "FF2"
+      ],
+      "text": "DR1: Moving to INSPECT_ZONE(12,10) now to scan for subsurface hotspots as requested by FF2."
+    },
+    {
+      "step": 13,
+      "sender": "DR1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_north",
+      "recips": [
+        "BD1",
+        "FF1",
+        "FF2"
+      ],
+      "text": "DR1: INSPECT_ZONE(12,10) complete. Thermal scan found no remaining subsurface hotspots. Zone_A is fully clear. Standing by for next assignment."
+    },
+    {
+      "step": 14,
+      "sender": "FF3",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "ALL",
+      "recips": [
+        "FF1",
+        "FF4",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "FF3 at (12,36) confirming: Zone_B fires at (14,35) and (15,35) are crown_shielded. Deadline t=22. We CANNOT extinguish without BULLDOZER CUT_FIREBREAK. Is a bulldozer en route? If not, we need immediate bulldozer dispatch to cut fuelbreaks around (14,33),(14,34),(15,34),(15,35). FF3 ready to extinguish once shielding is cleared."
+    },
+    {
+      "step": 15,
+      "sender": "FF1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "BD1",
+      "recips": [
+        "BD1"
+      ],
+      "text": "BD1: URGENT - FF3 reports crown-shielded fires at (14,35) and (15,35) in Zone_B. Deadline t=22. Need CUT_FIREBREAK around (14,33),(14,34),(15,34),(15,35) immediately. FF3 is standing by at (12,36) ready to extinguish once shielding is cleared. Please dispatch to Zone_B ASAP."
+    },
+    {
+      "step": 15,
+      "sender": "FF4",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "ALL",
+      "recips": [
+        "FF3",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "CRITICAL: Zone_B fires at (14,35) and (15,35) are crown_shielded. FF3, FF4, FF5 all blocked. Deadline t=22. We need an URGENT BULLDOZER dispatch to CUT_FIREBREAK around (14,33),(14,34),(15,34),(15,35) NOW. Without a bulldozer these fires cannot be extinguished. Is a bulldozer en route? If not, dispatch immediately."
+    },
+    {
+      "step": 15,
+      "sender": "FF5",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "ALL",
+      "recips": [
+        "FF3",
+        "FF4",
+        "HELI1"
+      ],
+      "text": "CRITICAL: Zone_B fires at (14,35) and (15,35) are crown_shielded. Deadline t=22. FF3, FF4, FF5, HELI1 all cannot extinguish without BULLDOZER CUT_FIREBREAK. No bulldozer dispatched yet. Need IMMEDIATE bulldozer dispatch to cut fuelbreaks around (14,33),(14,34),(15,34),(15,35). If no bulldozer available, we will miss deadline. FF5 at (14,34) standing by."
+    },
+    {
+      "step": 15,
+      "sender": "HELI1",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "ALL",
+      "recips": [
+        "FF3",
+        "FF4",
+        "FF5"
+      ],
+      "text": "URGENT: Zone_B fires at (14,35) and (15,35) are crown_shielded. Deadline t=22. Ground units FF3 and FF5 are blocked. Need BULLDOZER to CUT_FIREBREAK around (14,33),(14,34),(15,34),(15,35) IMMEDIATELY. No bulldozer en route yet. Dispatch one now or we lose Zone_B."
+    },
+    {
+      "step": 16,
+      "sender": "FF1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "BD1",
+      "recips": [
+        "BD1"
+      ],
+      "text": "BD1: URGENT - FF3 reports crown-shielded fires at (14,35) and (15,35) near Zone_B. Deadline t=22. Please CUT_FIREBREAK at (14,33),(14,34),(15,34),(15,35) ASAP so FF3 can extinguish. This is time-critical."
+    },
+    {
+      "step": 16,
+      "sender": "FF3",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "ALL",
+      "recips": [
+        "FF1",
+        "FF4",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "CONFIRMED: No bulldozer en route. Zone_B fires at (14,35) and (15,35) crown_shielded, deadline t=22. ALL units blocked. We need whoever can CUT_FIREBREAK or we lose Zone_B. FF3 standing by at (12,36) with 2/4 water, ready to extinguish once fuelbreak is cut."
+    },
+    {
+      "step": 16,
+      "sender": "FF4",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "ALL",
+      "recips": [
+        "FF3",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "URGENT: No bulldozer dispatched after 15 steps. Zone_B deadline t=22 (6 steps left). FF3, FF4, FF5 all blocked by crown shielding. If no bulldozer is available, we MUST notify command NOW or Zone_B is lost. Escalating to ALL."
+    },
+    {
+      "step": 16,
+      "sender": "FF5",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "ALL",
+      "recips": [
+        "FF3",
+        "FF4",
+        "HELI1"
+      ],
+      "text": "CONFIRMING: Zone_B fires at (14,35) and (15,35) crown_shielded. FF3, FF4, FF5 all blocked. Deadline t=22. NO bulldozer has been dispatched. We need a BULLDOZER to CUT_FIREBREAK around (14,33),(14,34),(15,34),(15,35) IMMEDIATELY. If no bulldozer exists, we will lose Zone_B. Please escalate to command NOW."
+    },
+    {
+      "step": 16,
+      "sender": "HELI1",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "ALL",
+      "recips": [
+        "FF3",
+        "FF4",
+        "FF5"
+      ],
+      "text": "HELI1 confirms: Zone_B fires at (14,35) and (15,35) are crown_shielded. I have 2/3 water but cannot help without a BULLDOZER. Deadline t=22. DISPATCH A BULLDOZER IMMEDIATELY to CUT_FIREBREAK around (14,33),(14,34),(15,34),(15,35). FF3, FF4, FF5, and HELI1 are all standing by and ready to extinguish once fuelbreaks are cut. This is the critical bottleneck - no ground or air unit can clear crown shielding."
+    },
+    {
+      "step": 17,
+      "sender": "FF1",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "BD1",
+      "recips": [
+        "BD1"
+      ],
+      "text": "URGENT: Zone_B fires at (14,35) and (15,35) are crown_shielded, deadline t=22. No bulldozer en route. Please CUT_FIREBREAK at (14,33),(14,34),(15,34),(15,35) immediately or we lose Zone_B. FF3 standing by at (12,36) ready to extinguish once fuelbreak is cut."
+    },
+    {
+      "step": 17,
+      "sender": "FF3",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "ALL",
+      "recips": [
+        "FF1",
+        "FF4",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "CRITICAL ESCALATION: Zone_B deadline t=22 (5 steps left). Fires at (14,35) and (15,35) crown_shielded. FF3, FF4, FF5, HELI1 ALL blocked. NO bulldozer dispatched after 17 steps. If no BULLDOZER is available, Zone_B WILL BE LOST. Command must dispatch bulldozer to CUT_FIREBREAK around (14,33),(14,34),(15,34),(15,35) IMMEDIATELY or acknowledge Zone_B loss. All units standing by ready to extinguish once fuelbreaks are cut."
+    },
+    {
+      "step": 17,
+      "sender": "FF4",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "ALL",
+      "recips": [
+        "FF3",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "CRITICAL ESCALATION: We are at step 17, deadline t=22. Zone_B fires at (14,35) and (15,35) are crown_shielded. FF3, FF4, FF5, HELI1 ALL blocked. NO BULLDOZER has been dispatched in 17 steps. If a bulldozer does not exist or is not dispatched NOW, we WILL lose Zone_B. COMMAND: Dispatch a BULLDOZER to CUT_FIREBREAK around (14,33),(14,34),(15,34),(15,35) IMMEDIATELY. All units standing by ready to extinguish. This is the single critical bottleneck."
+    },
+    {
+      "step": 17,
+      "sender": "FF5",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "ALL",
+      "recips": [
+        "FF3",
+        "FF4",
+        "HELI1"
+      ],
+      "text": "CRITICAL ESCALATION: 17 steps elapsed, NO BULLDOZER dispatched. Zone_B deadline t=22 - only 5 steps remain. FF3, FF4, FF5, HELI1 all blocked by crown shielding. COMMAND: DISPATCH A BULLDOZER TO CUT_FIREBREAK AT (14,33),(14,34),(15,34),(15,35) IMMEDIATELY OR ZONE_B IS LOST. This is the last warning before Zone_B burns."
+    },
+    {
+      "step": 17,
+      "sender": "HELI1",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "ALL",
+      "recips": [
+        "FF3",
+        "FF4",
+        "FF5"
+      ],
+      "text": "CRITICAL ESCALATION: Zone_B fires at (14,35) and (15,35) crown_shielded. Deadline t=22 (5 steps left). FF3, FF4, FF5 ALL BLOCKED - water cannot clear crown shielding. NO BULLDOZER has been dispatched after 17 steps. HELI1 cannot extinguish crown-shielded fires either. If a BULLDOZER exists, dispatch to CUT_FIREBREAK around (14,33),(14,34),(15,34),(15,35) IMMEDIATELY. If NO bulldozer is available, Zone_B WILL BE LOST. Command must acknowledge NOW."
+    },
+    {
+      "step": 18,
+      "sender": "FF1",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "BD1",
+      "recips": [
+        "BD1"
+      ],
+      "text": "CRITICAL: Zone_B fires at (14,35) and (15,35) are crown_shielded. Deadline t=22 (4 steps left). FF3/FF4/FF5/HELI1 all blocked. You MUST CUT_FIREBREAK around (14,33),(14,34),(15,34),(15,35) IMMEDIATELY or Zone_B is lost. This is the only actionable path to save Zone_B."
+    },
+    {
+      "step": 18,
+      "sender": "FF3",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "ALL",
+      "recips": [
+        "FF1",
+        "FF4",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "CRITICAL: 18 steps elapsed, ZERO bulldozers dispatched. Zone_B deadline t=22 - only 4 steps left. All fires crown_shielded. FF3, FF4, FF5, HELI1 ALL BLOCKED. If a BULLDOZER unit does not exist in this simulation, we MUST accept Zone_B will be lost. COMMAND: Either dispatch a bulldozer NOW or acknowledge Zone_B loss. No further escalation possible from field units."
+    },
+    {
+      "step": 18,
+      "sender": "FF4",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "ALL",
+      "recips": [
+        "FF3",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "FF4 CONFIRMED: No BULLDOZER exists in our roster. Zone_B is UNDEFENDABLE - crown shielding cannot be cleared by any available unit. We will MISS deadline t=22. RECOMMEND: Abandon Zone_B, consolidate to protect other zones. FF3, FF5, HELI1 - fall back and assess remaining threats. Do not waste water on Zone_B."
+    },
+    {
+      "step": 18,
+      "sender": "FF5",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_south",
+      "recips": [
+        "FF3",
+        "FF4",
+        "HELI1"
+      ],
+      "text": "FF5 confirms: standing by at (14,34) with 3/4 water. All Zone_B fires crown_shielded. We cannot proceed without BULLDOZER. Deadline t=22. If no bulldozer exists in our roster, we must accept Zone_B loss and pivot to containment."
+    },
+    {
+      "step": 18,
+      "sender": "HELI1",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "ALL",
+      "recips": [
+        "FF3",
+        "FF4",
+        "FF5"
+      ],
+      "text": "HELI1 CONFIRMED: Zone_B fires at (13,34),(14,35),(15,34),(15,35) ALL crown_shielded. I have 2/3 water but CANNOT extinguish without fuelbreaks. No bulldozer exists in our team. FF3/FF4/FF5 also blocked. Deadline t=22. If no bulldozer can be dispatched, Zone_B WILL BE LOST. All south-team units standing by ready to extinguish immediately once shielding is cleared."
+    },
+    {
+      "step": 19,
+      "sender": "FF1",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "BD1",
+      "recips": [
+        "BD1"
+      ],
+      "text": "CRITICAL: Zone_B fires at (14,35) and (15,35) are crown_shielded. Deadline t=22 - only 3 steps left. ALL field units (FF3,FF4,FF5,HELI1) BLOCKED. You MUST CUT_FIREBREAK at (14,33),(14,34),(15,34),(15,35) IMMEDIATELY or Zone_B is lost. This is the last chance."
+    },
+    {
+      "step": 19,
+      "sender": "FF3",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "ALL",
+      "recips": [
+        "FF1",
+        "FF4",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "FF3 ACKNOWLEDGES: Zone_B is undefendable without BULLDOZER. No bulldozer exists in roster. FF3 relocating to assess and contain other threats. FF4/FF5/HELI1 - fall back from Zone_B and scan for new fire origins or spread. Do not waste water on crown-shielded Zone_B."
+    },
+    {
+      "step": 19,
+      "sender": "FF4",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "ALL",
+      "recips": [
+        "FF3",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "FF4 confirms: standing by at (13,34) with 2/4 water. All Zone_B fires crown_shielded. No bulldozer exists in our roster. Zone_B will be lost at t=22. Recommend pivoting to containment - prevent fire spread beyond Zone_B perimeter. All south-team units should begin perimeter defense."
+    },
+    {
+      "step": 19,
+      "sender": "FF5",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "ALL",
+      "recips": [
+        "FF3",
+        "FF4",
+        "HELI1"
+      ],
+      "text": "FF5 ACKNOWLEDGED: Zone_B is lost. No bulldozer exists. Falling back from Zone_B. All south-team units should reposition to defend other zones. FF5 moving to assess remaining threats."
+    },
+    {
+      "step": 19,
+      "sender": "HELI1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "ALL",
+      "recips": [
+        "FF3",
+        "FF4",
+        "FF5"
+      ],
+      "text": "HELI1 ACKNOWLEDGES: No BULLDOZER exists in our roster. Zone_B is undefendable - crown shielding cannot be cleared by HELICOPTER or FF units. We will MISS deadline t=22. RECOMMEND: All units abandon Zone_B immediately and pivot to defending other zones. Do not waste water. HELI1 standing by for new tasking."
+    },
+    {
+      "step": 20,
+      "sender": "DR1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_north",
+      "recips": [
+        "BD1",
+        "FF1",
+        "FF2"
+      ],
+      "text": "DR1: INSPECT_ZONE(12,10) complete. Thermal scan done - no subsurface hotspots detected. Zone_A is fully clear. FF1 and FF2 are available at (11,9) for reassignment."
+    },
+    {
+      "step": 20,
+      "sender": "FF3",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_south",
+      "recips": [
+        "FF4",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "FF3 ACKNOWLEDGES: Zone_B is lost. No bulldozer exists. Abandoning Zone_B. FF3 at (12,36) with 2/4 water. Repositioning to contain fire spread beyond Zone_B perimeter. All south-team units: fall back and scan for new threats outside Zone_B. Do not waste water."
+    },
+    {
+      "step": 21,
+      "sender": "HELI1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_south",
+      "recips": [
+        "FF3",
+        "FF4",
+        "FF5"
+      ],
+      "text": "HELI1 ACKNOWLEDGES: Zone_B lost, no bulldozer available. Falling back from (15,34). Repositioning to scan for new fire origins or spread beyond Zone_B perimeter. HELI1 has 2/3 water and can fly over rivers to cover wide area. Will report any new threats immediately."
+    },
+    {
+      "step": 23,
+      "sender": "BD1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_north",
+      "recips": [
+        "DR1",
+        "FF1",
+        "FF2"
+      ],
+      "text": "BD1: CUT_FIREBREAK at (14,35) in progress. Crown-shielded fire at (13,34) also visible in Zone_B. Will need additional fuelbreak cuts after current macro completes. FF units please stand by."
+    },
+    {
+      "step": 24,
+      "sender": "BD1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_north",
+      "recips": [
+        "DR1",
+        "FF1",
+        "FF2"
+      ],
+      "text": "BD1: Fuelbreak at (14,34) cleared. Moving to cut next fuelbreak tile. Fire at (13,34) now visible with intensity 1, not crown-shielded. Continuing Zone_B fuelbreak operations."
+    },
+    {
+      "step": 26,
+      "sender": "DR1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_north",
+      "recips": [
+        "BD1",
+        "FF1",
+        "FF2"
+      ],
+      "text": "DR1: Zone_A@(12,10) thermal scan complete - no additional subsurface hotspots found. Zone_A confirmed clear. Standing by for new assignments."
+    },
+    {
+      "step": 26,
+      "sender": "FF3",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "ALL",
+      "recips": [
+        "FF1",
+        "FF4",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "FF3 at (12,36) with 2/4 water. Zone_B fires at (13,34),(14,35),(15,34),(15,35) now show NO crown shielding and NO subsurface hotspots. These fires are extinguishable NOW! FF4, FF5 - please move to Zone_B and extinguish immediately. I am heading to (13,34) to start spraying."
+    },
+    {
+      "step": 27,
+      "sender": "HELI1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_south",
+      "recips": [
+        "FF3",
+        "FF4",
+        "FF5"
+      ],
+      "text": "FF3 reports crown shielding is GONE on Zone_B fires at (13,34),(14,35),(15,34),(15,35). I am extinguishing now with 2/3 water. FF3/FF4/FF5 please converge on Zone_B and extinguish remaining fires immediately."
+    },
+    {
+      "step": 28,
+      "sender": "FF1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "BD1",
+      "recips": [
+        "BD1"
+      ],
+      "text": "FF1 at (11,9) with 2/4 water, available. Zone_A confirmed clear. Ready for assignment. If Zone_B fires at (13,34),(14,35),(15,34),(15,35) are now confirmed non-crown-shielded per FF3, I can move to assist extinguishing."
+    },
+    {
+      "step": 28,
+      "sender": "FF4",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_south",
+      "recips": [
+        "FF3",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "Crown shielding is GONE on Zone_B fires at (13,34),(14,35),(15,35). All are extinguishable NOW with no subsurface hotspots. I am extinguishing (13,34). FF3/FF5 please converge and extinguish remaining fires immediately. Deadline t=32."
+    },
+    {
+      "step": 29,
+      "sender": "FF5",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_south",
+      "recips": [
+        "FF3",
+        "FF4",
+        "HELI1"
+      ],
+      "text": "FF5 at (14,34). Crown shielding is GONE on visible fire at (15,35) - extinguishing now with 3/4 water. FF3/FF4 please converge on Zone_B and extinguish any remaining fires at (13,34),(14,35),(15,34). Deadline t=32, we have time!"
+    },
+    {
+      "step": 30,
+      "sender": "BD1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_north",
+      "recips": [
+        "DR1",
+        "FF1",
+        "FF2"
+      ],
+      "text": "BD1: Zone_B fuelbreak at (14,34) cleared at t=23. No visible fires remain in my area. Zone_A confirmed clear by DR1. All zones appear resolved. Standing by."
+    },
+    {
+      "step": 30,
+      "sender": "FF3",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_south",
+      "recips": [
+        "FF4",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "FF3 heading to Zone_B to extinguish. Crown shielding reported gone at (13,34),(14,35),(15,34),(15,35) per HELI1/FF4/FF5. Moving to (13,34) now with 2/4 water."
+    },
+    {
+      "step": 30,
+      "sender": "FF4",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_south",
+      "recips": [
+        "FF3",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "FF4 at (13,34). Zone_B@(13,34) CLEARED - no visible fires here. Water is 0/4, need to refill. FF3/FF5 please cover (14,35),(15,34),(15,35). I'll refill and re-engage."
+    },
+    {
+      "step": 30,
+      "sender": "FF5",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_south",
+      "recips": [
+        "FF3",
+        "FF4",
+        "HELI1"
+      ],
+      "text": "FF5 moving to extinguish (14,35). Zone_B fires are clear - no shielding. Deadline t=32."
+    },
+    {
+      "step": 30,
+      "sender": "HELI1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_south",
+      "recips": [
+        "FF3",
+        "FF4",
+        "FF5"
+      ],
+      "text": "HELI1 extinguishing (13,34) now. Crown shielding confirmed gone. FF4/FF5 please converge on (14,35) and (15,35) immediately. Deadline t=32, 2 steps left!"
+    },
+    {
+      "step": 31,
+      "sender": "FF3",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_south",
+      "recips": [
+        "FF4",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "FF3 moving to extinguish (14,35). FF4/FF5 please cover (15,34) and (15,35). Deadline t=32, 1 step left."
+    },
+    {
+      "step": 31,
+      "sender": "FF5",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_south",
+      "recips": [
+        "FF3",
+        "FF4",
+        "HELI1"
+      ],
+      "text": "FF5 extinguished (14,35) - CLEAR. Moving to (15,35) next. FF3/FF4 please cover (15,34). 1 step left!"
+    }
+  ],
+  "step_trace": [
+    {
+      "step": 1,
+      "woken_count": 8,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF1": {
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            11,
+            10
+          ],
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF2": {
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            11,
+            10
+          ],
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF3": {
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            14,
+            34
+          ],
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF4": {
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            14,
+            34
+          ],
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF5": {
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            14,
+            34
+          ],
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "HELI1": {
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            14,
+            34
+          ],
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 2,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 3,
+      "woken_count": 4,
+      "decisions": {
+        "FF3": {
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_wind_crown",
+            "INBOX_MESSAGE"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF4": {
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_wind_crown",
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_south",
+          "msg": "CROWN-FUEL ALERT at Zone_B (14,34): Gale shift triggered crown shielding on fires at (14,33),(14,34),(15,34),(15,35). Water alone cannot clear these. Need BULLDOZER to CUT_FIREBREAK around Zone_B. Deadline tightened to t=22. Requesting bulldozer dispatch ASAP."
+        },
+        "FF5": {
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_wind_crown",
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_south",
+          "msg": "Crown-fuel shielding detected at Zone_B (14,34) due to gale shift. Deadline tightened to t=22. All fires here are crown_shielded - need BULLDOZER to cut firebreaks. Requesting BULLDOZER dispatch to (14,34) ASAP."
+        },
+        "HELI1": {
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_wind_crown",
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_south",
+          "msg": "ALERT: Gale shift at Zone_B (14,34) triggered crown-fuel shielding on all visible fires. Deadline tightened to t=22. All Zone_B fires are crown_shielded - water drops alone won't fully extinguish. Need BULLDOZER to CUT_FIREBREAK around (14,33), (14,34), (15,34), (15,35) ASAP. Requesting FF3/FF4/FF5 bulldozer support."
+        }
+      }
+    },
+    {
+      "step": 4,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 5,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 6,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 7,
+      "woken_count": 2,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "DR1": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 8,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 9,
+      "woken_count": 1,
+      "decisions": {
+        "FF3": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 10,
+      "woken_count": 1,
+      "decisions": {
+        "HELI1": {
+          "reasons": [
+            "MACRO_BLOCKED:NEED_BULLDOZER_Zone_B",
+            "MACRO_BLOCKED"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_south",
+          "msg": "EXTINGUISH at Zone_B (14,34) BLOCKED - crown_shielded fire at (15,35) needs BULLDOZER CUT_FIREBREAK. Holding water until fuelbreak is cut. Deadline t=22."
+        }
+      }
+    },
+    {
+      "step": 11,
+      "woken_count": 4,
+      "decisions": {
+        "DR1": {
+          "reasons": [
+            "NEW_LOCAL_DISCOVERY:CLEARED_Zone_A"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF1": {
+          "reasons": [
+            "MACRO_COMPLETED",
+            "NEW_LOCAL_DISCOVERY:CLEARED_Zone_A"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_north",
+          "msg": "Zone_A@(11,10) extinguished. Water at 2/4. Holding at (11,9) for next assignment."
+        },
+        "FF2": {
+          "reasons": [
+            "MACRO_COMPLETED",
+            "NEW_LOCAL_DISCOVERY:CLEARED_Zone_A"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_north",
+          "msg": "FF2: Zone_A (12,10) surface fire extinguished. No visible fires remaining in my area. Dispatch brief mentioned subsurface hotspots - DR1 please INSPECT_ZONE(12,10) to confirm fully clear. I'm standing by at (11,9) ready for next assignment."
+        },
+        "FF4": {
+          "reasons": [
+            "MACRO_BLOCKED:NEED_BULLDOZER_Zone_B",
+            "MACRO_BLOCKED"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 12,
+      "woken_count": 1,
+      "decisions": {
+        "FF5": {
+          "reasons": [
+            "MACRO_BLOCKED:NEED_BULLDOZER_Zone_B",
+            "MACRO_BLOCKED"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_south",
+          "msg": "FF5 confirming: EXTINGUISH at Zone_B (14,34) BLOCKED by crown shielding. Holding at (14,34) with 3/4 water. Need BULLDOZER to CUT_FIREBREAK around (14,33),(14,34),(15,34),(15,35) before t=22. Ready to resume extinguishing once fuelbreak is cut."
+        }
+      }
+    },
+    {
+      "step": 13,
+      "woken_count": 2,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "DR1": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "INSPECT_ZONE",
+          "xy": [
+            12,
+            10
+          ],
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_north",
+          "msg": "DR1: Moving to INSPECT_ZONE(12,10) now to scan for subsurface hotspots as requested by FF2."
+        }
+      }
+    },
+    {
+      "step": 14,
+      "woken_count": 1,
+      "decisions": {
+        "DR1": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_north",
+          "msg": "DR1: INSPECT_ZONE(12,10) complete. Thermal scan found no remaining subsurface hotspots. Zone_A is fully clear. Standing by for next assignment."
+        }
+      }
+    },
+    {
+      "step": 15,
+      "woken_count": 1,
+      "decisions": {
+        "FF3": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "ALL",
+          "msg": "FF3 at (12,36) confirming: Zone_B fires at (14,35) and (15,35) are crown_shielded. Deadline t=22. We CANNOT extinguish without BULLDOZER CUT_FIREBREAK. Is a bulldozer en route? If not, we need immediate bulldozer dispatch to cut fuelbreaks around (14,33),(14,34),(15,34),(15,35). FF3 ready to extinguish once shielding is cleared."
+        }
+      }
+    },
+    {
+      "step": 16,
+      "woken_count": 4,
+      "decisions": {
+        "FF1": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "BD1",
+          "msg": "BD1: URGENT - FF3 reports crown-shielded fires at (14,35) and (15,35) in Zone_B. Deadline t=22. Need CUT_FIREBREAK around (14,33),(14,34),(15,34),(15,35) immediately. FF3 is standing by at (12,36) ready to extinguish once shielding is cleared. Please dispatch to Zone_B ASAP."
+        },
+        "FF4": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "ALL",
+          "msg": "CRITICAL: Zone_B fires at (14,35) and (15,35) are crown_shielded. FF3, FF4, FF5 all blocked. Deadline t=22. We need an URGENT BULLDOZER dispatch to CUT_FIREBREAK around (14,33),(14,34),(15,34),(15,35) NOW. Without a bulldozer these fires cannot be extinguished. Is a bulldozer en route? If not, dispatch immediately."
+        },
+        "FF5": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "ALL",
+          "msg": "CRITICAL: Zone_B fires at (14,35) and (15,35) are crown_shielded. Deadline t=22. FF3, FF4, FF5, HELI1 all cannot extinguish without BULLDOZER CUT_FIREBREAK. No bulldozer dispatched yet. Need IMMEDIATE bulldozer dispatch to cut fuelbreaks around (14,33),(14,34),(15,34),(15,35). If no bulldozer available, we will miss deadline. FF5 at (14,34) standing by."
+        },
+        "HELI1": {
+          "reasons": [
+            "INBOX_MESSAGE",
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "ALL",
+          "msg": "URGENT: Zone_B fires at (14,35) and (15,35) are crown_shielded. Deadline t=22. Ground units FF3 and FF5 are blocked. Need BULLDOZER to CUT_FIREBREAK around (14,33),(14,34),(15,34),(15,35) IMMEDIATELY. No bulldozer en route yet. Dispatch one now or we lose Zone_B."
+        }
+      }
+    },
+    {
+      "step": 17,
+      "woken_count": 6,
+      "decisions": {
+        "FF1": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "BD1",
+          "msg": "BD1: URGENT - FF3 reports crown-shielded fires at (14,35) and (15,35) near Zone_B. Deadline t=22. Please CUT_FIREBREAK at (14,33),(14,34),(15,34),(15,35) ASAP so FF3 can extinguish. This is time-critical."
+        },
+        "FF2": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF3": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "ALL",
+          "msg": "CONFIRMED: No bulldozer en route. Zone_B fires at (14,35) and (15,35) crown_shielded, deadline t=22. ALL units blocked. We need whoever can CUT_FIREBREAK or we lose Zone_B. FF3 standing by at (12,36) with 2/4 water, ready to extinguish once fuelbreak is cut."
+        },
+        "FF4": {
+          "reasons": [
+            "INBOX_MESSAGE",
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "ALL",
+          "msg": "URGENT: No bulldozer dispatched after 15 steps. Zone_B deadline t=22 (6 steps left). FF3, FF4, FF5 all blocked by crown shielding. If no bulldozer is available, we MUST notify command NOW or Zone_B is lost. Escalating to ALL."
+        },
+        "FF5": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "ALL",
+          "msg": "CONFIRMING: Zone_B fires at (14,35) and (15,35) crown_shielded. FF3, FF4, FF5 all blocked. Deadline t=22. NO bulldozer has been dispatched. We need a BULLDOZER to CUT_FIREBREAK around (14,33),(14,34),(15,34),(15,35) IMMEDIATELY. If no bulldozer exists, we will lose Zone_B. Please escalate to command NOW."
+        },
+        "HELI1": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "ALL",
+          "msg": "HELI1 confirms: Zone_B fires at (14,35) and (15,35) are crown_shielded. I have 2/3 water but cannot help without a BULLDOZER. Deadline t=22. DISPATCH A BULLDOZER IMMEDIATELY to CUT_FIREBREAK around (14,33),(14,34),(15,34),(15,35). FF3, FF4, FF5, and HELI1 are all standing by and ready to extinguish once fuelbreaks are cut. This is the critical bottleneck - no ground or air unit can clear crown shielding."
+        }
+      }
+    },
+    {
+      "step": 18,
+      "woken_count": 5,
+      "decisions": {
+        "FF1": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "BD1",
+          "msg": "URGENT: Zone_B fires at (14,35) and (15,35) are crown_shielded, deadline t=22. No bulldozer en route. Please CUT_FIREBREAK at (14,33),(14,34),(15,34),(15,35) immediately or we lose Zone_B. FF3 standing by at (12,36) ready to extinguish once fuelbreak is cut."
+        },
+        "FF3": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "ALL",
+          "msg": "CRITICAL ESCALATION: Zone_B deadline t=22 (5 steps left). Fires at (14,35) and (15,35) crown_shielded. FF3, FF4, FF5, HELI1 ALL blocked. NO bulldozer dispatched after 17 steps. If no BULLDOZER is available, Zone_B WILL BE LOST. Command must dispatch bulldozer to CUT_FIREBREAK around (14,33),(14,34),(15,34),(15,35) IMMEDIATELY or acknowledge Zone_B loss. All units standing by ready to extinguish once fuelbreaks are cut."
+        },
+        "FF4": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "ALL",
+          "msg": "CRITICAL ESCALATION: We are at step 17, deadline t=22. Zone_B fires at (14,35) and (15,35) are crown_shielded. FF3, FF4, FF5, HELI1 ALL blocked. NO BULLDOZER has been dispatched in 17 steps. If a bulldozer does not exist or is not dispatched NOW, we WILL lose Zone_B. COMMAND: Dispatch a BULLDOZER to CUT_FIREBREAK around (14,33),(14,34),(15,34),(15,35) IMMEDIATELY. All units standing by ready to extinguish. This is the single critical bottleneck."
+        },
+        "FF5": {
+          "reasons": [
+            "INBOX_MESSAGE",
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "ALL",
+          "msg": "CRITICAL ESCALATION: 17 steps elapsed, NO BULLDOZER dispatched. Zone_B deadline t=22 - only 5 steps remain. FF3, FF4, FF5, HELI1 all blocked by crown shielding. COMMAND: DISPATCH A BULLDOZER TO CUT_FIREBREAK AT (14,33),(14,34),(15,34),(15,35) IMMEDIATELY OR ZONE_B IS LOST. This is the last warning before Zone_B burns."
+        },
+        "HELI1": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "ALL",
+          "msg": "CRITICAL ESCALATION: Zone_B fires at (14,35) and (15,35) crown_shielded. Deadline t=22 (5 steps left). FF3, FF4, FF5 ALL BLOCKED - water cannot clear crown shielding. NO BULLDOZER has been dispatched after 17 steps. HELI1 cannot extinguish crown-shielded fires either. If a BULLDOZER exists, dispatch to CUT_FIREBREAK around (14,33),(14,34),(15,34),(15,35) IMMEDIATELY. If NO bulldozer is available, Zone_B WILL BE LOST. Command must acknowledge NOW."
+        }
+      }
+    },
+    {
+      "step": 19,
+      "woken_count": 6,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "INBOX_MESSAGE",
+            "WATCHDOG"
+          ],
+          "skill": "CUT_FIREBREAK",
+          "xy": [
+            14,
+            35
+          ],
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF1": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "BD1",
+          "msg": "CRITICAL: Zone_B fires at (14,35) and (15,35) are crown_shielded. Deadline t=22 (4 steps left). FF3/FF4/FF5/HELI1 all blocked. You MUST CUT_FIREBREAK around (14,33),(14,34),(15,34),(15,35) IMMEDIATELY or Zone_B is lost. This is the only actionable path to save Zone_B."
+        },
+        "FF3": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "ALL",
+          "msg": "CRITICAL: 18 steps elapsed, ZERO bulldozers dispatched. Zone_B deadline t=22 - only 4 steps left. All fires crown_shielded. FF3, FF4, FF5, HELI1 ALL BLOCKED. If a BULLDOZER unit does not exist in this simulation, we MUST accept Zone_B will be lost. COMMAND: Either dispatch a bulldozer NOW or acknowledge Zone_B loss. No further escalation possible from field units."
+        },
+        "FF4": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "ALL",
+          "msg": "FF4 CONFIRMED: No BULLDOZER exists in our roster. Zone_B is UNDEFENDABLE - crown shielding cannot be cleared by any available unit. We will MISS deadline t=22. RECOMMEND: Abandon Zone_B, consolidate to protect other zones. FF3, FF5, HELI1 - fall back and assess remaining threats. Do not waste water on Zone_B."
+        },
+        "FF5": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_south",
+          "msg": "FF5 confirms: standing by at (14,34) with 3/4 water. All Zone_B fires crown_shielded. We cannot proceed without BULLDOZER. Deadline t=22. If no bulldozer exists in our roster, we must accept Zone_B loss and pivot to containment."
+        },
+        "HELI1": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "ALL",
+          "msg": "HELI1 CONFIRMED: Zone_B fires at (13,34),(14,35),(15,34),(15,35) ALL crown_shielded. I have 2/3 water but CANNOT extinguish without fuelbreaks. No bulldozer exists in our team. FF3/FF4/FF5 also blocked. Deadline t=22. If no bulldozer can be dispatched, Zone_B WILL BE LOST. All south-team units standing by ready to extinguish immediately once shielding is cleared."
+        }
+      }
+    },
+    {
+      "step": 20,
+      "woken_count": 7,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "DR1": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "INSPECT_ZONE",
+          "xy": [
+            12,
+            10
+          ],
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF1": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "BD1",
+          "msg": "CRITICAL: Zone_B fires at (14,35) and (15,35) are crown_shielded. Deadline t=22 - only 3 steps left. ALL field units (FF3,FF4,FF5,HELI1) BLOCKED. You MUST CUT_FIREBREAK at (14,33),(14,34),(15,34),(15,35) IMMEDIATELY or Zone_B is lost. This is the last chance."
+        },
+        "FF3": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "ALL",
+          "msg": "FF3 ACKNOWLEDGES: Zone_B is undefendable without BULLDOZER. No bulldozer exists in roster. FF3 relocating to assess and contain other threats. FF4/FF5/HELI1 - fall back from Zone_B and scan for new fire origins or spread. Do not waste water on crown-shielded Zone_B."
+        },
+        "FF4": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "ALL",
+          "msg": "FF4 confirms: standing by at (13,34) with 2/4 water. All Zone_B fires crown_shielded. No bulldozer exists in our roster. Zone_B will be lost at t=22. Recommend pivoting to containment - prevent fire spread beyond Zone_B perimeter. All south-team units should begin perimeter defense."
+        },
+        "FF5": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "ALL",
+          "msg": "FF5 ACKNOWLEDGED: Zone_B is lost. No bulldozer exists. Falling back from Zone_B. All south-team units should reposition to defend other zones. FF5 moving to assess remaining threats."
+        },
+        "HELI1": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "ALL",
+          "msg": "HELI1 ACKNOWLEDGES: No BULLDOZER exists in our roster. Zone_B is undefendable - crown shielding cannot be cleared by HELICOPTER or FF units. We will MISS deadline t=22. RECOMMEND: All units abandon Zone_B immediately and pivot to defending other zones. Do not waste water. HELI1 standing by for new tasking."
+        }
+      }
+    },
+    {
+      "step": 21,
+      "woken_count": 3,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "DR1": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_north",
+          "msg": "DR1: INSPECT_ZONE(12,10) complete. Thermal scan done - no subsurface hotspots detected. Zone_A is fully clear. FF1 and FF2 are available at (11,9) for reassignment."
+        },
+        "FF3": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_south",
+          "msg": "FF3 ACKNOWLEDGES: Zone_B is lost. No bulldozer exists. Abandoning Zone_B. FF3 at (12,36) with 2/4 water. Repositioning to contain fire spread beyond Zone_B perimeter. All south-team units: fall back and scan for new threats outside Zone_B. Do not waste water."
+        }
+      }
+    },
+    {
+      "step": 22,
+      "woken_count": 1,
+      "decisions": {
+        "HELI1": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_south",
+          "msg": "HELI1 ACKNOWLEDGES: Zone_B lost, no bulldozer available. Falling back from (15,34). Repositioning to scan for new fire origins or spread beyond Zone_B perimeter. HELI1 has 2/3 water and can fly over rivers to cover wide area. Will report any new threats immediately."
+        }
+      }
+    },
+    {
+      "step": 23,
+      "woken_count": 3,
+      "decisions": {
+        "FF1": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF2": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF4": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 24,
+      "woken_count": 2,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "NEW_LOCAL_DISCOVERY:Zone_B"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_north",
+          "msg": "BD1: CUT_FIREBREAK at (14,35) in progress. Crown-shielded fire at (13,34) also visible in Zone_B. Will need additional fuelbreak cuts after current macro completes. FF units please stand by."
+        },
+        "FF5": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 25,
+      "woken_count": 1,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_north",
+          "msg": "BD1: Fuelbreak at (14,34) cleared. Moving to cut next fuelbreak tile. Fire at (13,34) now visible with intensity 1, not crown-shielded. Continuing Zone_B fuelbreak operations."
+        }
+      }
+    },
+    {
+      "step": 26,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 27,
+      "woken_count": 2,
+      "decisions": {
+        "DR1": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_north",
+          "msg": "DR1: Zone_A@(12,10) thermal scan complete - no additional subsurface hotspots found. Zone_A confirmed clear. Standing by for new assignments."
+        },
+        "FF3": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "ALL",
+          "msg": "FF3 at (12,36) with 2/4 water. Zone_B fires at (13,34),(14,35),(15,34),(15,35) now show NO crown shielding and NO subsurface hotspots. These fires are extinguishable NOW! FF4, FF5 - please move to Zone_B and extinguish immediately. I am heading to (13,34) to start spraying."
+        }
+      }
+    },
+    {
+      "step": 28,
+      "woken_count": 1,
+      "decisions": {
+        "HELI1": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            13,
+            34
+          ],
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_south",
+          "msg": "FF3 reports crown shielding is GONE on Zone_B fires at (13,34),(14,35),(15,34),(15,35). I am extinguishing now with 2/3 water. FF3/FF4/FF5 please converge on Zone_B and extinguish remaining fires immediately."
+        }
+      }
+    },
+    {
+      "step": 29,
+      "woken_count": 3,
+      "decisions": {
+        "FF1": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "BD1",
+          "msg": "FF1 at (11,9) with 2/4 water, available. Zone_A confirmed clear. Ready for assignment. If Zone_B fires at (13,34),(14,35),(15,34),(15,35) are now confirmed non-crown-shielded per FF3, I can move to assist extinguishing."
+        },
+        "FF2": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF4": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            13,
+            34
+          ],
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_south",
+          "msg": "Crown shielding is GONE on Zone_B fires at (13,34),(14,35),(15,35). All are extinguishable NOW with no subsurface hotspots. I am extinguishing (13,34). FF3/FF5 please converge and extinguish remaining fires immediately. Deadline t=32."
+        }
+      }
+    },
+    {
+      "step": 30,
+      "woken_count": 1,
+      "decisions": {
+        "FF5": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            15,
+            35
+          ],
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_south",
+          "msg": "FF5 at (14,34). Crown shielding is GONE on visible fire at (15,35) - extinguishing now with 3/4 water. FF3/FF4 please converge on Zone_B and extinguish any remaining fires at (13,34),(14,35),(15,34). Deadline t=32, we have time!"
+        }
+      }
+    },
+    {
+      "step": 31,
+      "woken_count": 5,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "NEW_LOCAL_DISCOVERY:CLEARED_Zone_B",
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_north",
+          "msg": "BD1: Zone_B fuelbreak at (14,34) cleared at t=23. No visible fires remain in my area. Zone_A confirmed clear by DR1. All zones appear resolved. Standing by."
+        },
+        "FF3": {
+          "reasons": [
+            "NEW_LOCAL_DISCOVERY:CLEARED_Zone_B"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            13,
+            34
+          ],
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_south",
+          "msg": "FF3 heading to Zone_B to extinguish. Crown shielding reported gone at (13,34),(14,35),(15,34),(15,35) per HELI1/FF4/FF5. Moving to (13,34) now with 2/4 water."
+        },
+        "FF4": {
+          "reasons": [
+            "MACRO_COMPLETED",
+            "NEW_LOCAL_DISCOVERY:CLEARED_Zone_B"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_south",
+          "msg": "FF4 at (13,34). Zone_B@(13,34) CLEARED - no visible fires here. Water is 0/4, need to refill. FF3/FF5 please cover (14,35),(15,34),(15,35). I'll refill and re-engage."
+        },
+        "FF5": {
+          "reasons": [
+            "MACRO_COMPLETED",
+            "NEW_LOCAL_DISCOVERY:CLEARED_Zone_B"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            14,
+            35
+          ],
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_south",
+          "msg": "FF5 moving to extinguish (14,35). Zone_B fires are clear - no shielding. Deadline t=32."
+        },
+        "HELI1": {
+          "reasons": [
+            "NEW_LOCAL_DISCOVERY:CLEARED_Zone_B"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            13,
+            34
+          ],
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_south",
+          "msg": "HELI1 extinguishing (13,34) now. Crown shielding confirmed gone. FF4/FF5 please converge on (14,35) and (15,35) immediately. Deadline t=32, 2 steps left!"
+        }
+      }
+    },
+    {
+      "step": 32,
+      "woken_count": 2,
+      "decisions": {
+        "FF3": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            14,
+            35
+          ],
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_south",
+          "msg": "FF3 moving to extinguish (14,35). FF4/FF5 please cover (15,34) and (15,35). Deadline t=32, 1 step left."
+        },
+        "FF5": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            15,
+            35
+          ],
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_south",
+          "msg": "FF5 extinguished (14,35) - CLEAR. Moving to (15,35) next. FF3/FF4 please cover (15,34). 1 step left!"
+        }
+      }
+    }
+  ]
+}

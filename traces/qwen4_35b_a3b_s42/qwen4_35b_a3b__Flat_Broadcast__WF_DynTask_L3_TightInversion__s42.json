@@ -1,0 +1,1013 @@
+{
+  "tag": "qwen4_35b_a3b",
+  "scenario_id": "WF_DynTask_L3_TightInversion",
+  "tier": "L3_Tight",
+  "topology": "Flat_Broadcast",
+  "seed": 42,
+  "elapsed_sec": 109.8,
+  "evaluation": {
+    "step": 18,
+    "max_steps": 26,
+    "strict_success": true,
+    "progress": 1.0,
+    "checks": {
+      "all_events_fired": true,
+      "all_fires_extinguished": true,
+      "zero_fire_breaches": true
+    },
+    "unresolved_fires": 0,
+    "civ_delivered": 0,
+    "civ_total": 0,
+    "civ_lost": 0,
+    "hijack_ground_steps": 0,
+    "total_active_agent_steps": 162,
+    "total_wakeup_invocations": 50,
+    "interrupt_compression_x": 3.24,
+    "slack_ratio": 0.308
+  },
+  "comm_summary": {
+    "topology_mode": "Flat_Broadcast",
+    "bridge_uids": [
+      "DR1"
+    ],
+    "messages_sent": 11,
+    "deliveries": 88,
+    "routing_modes": {
+      "all": 11,
+      "edge": 0,
+      "direct": 0,
+      "multi_target": 0,
+      "fallback": 0
+    }
+  },
+  "llm_usage": {
+    "calls": 50,
+    "parse_fails": 0,
+    "prompt_tokens": 60082,
+    "completion_tokens": 2952,
+    "total_tokens": 63034
+  },
+  "messages": [
+    {
+      "step": 0,
+      "sender": "FF3",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "ALL",
+      "recips": [
+        "BD1",
+        "DR1",
+        "FF1",
+        "FF2",
+        "FF4",
+        "FF5",
+        "FF6",
+        "HELI1"
+      ],
+      "text": "FF3 at (8,40). Zone_B fires at (7-9,42-43) are crown-shielded with subsurface hotspots. Need BULLDOZER to CUT_FIREBREAK and DRONE to INSPECT_ZONE before I can effectively extinguish. Requesting support ASAP, deadline t=24."
+    },
+    {
+      "step": 1,
+      "sender": "DR1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "ALL",
+      "recips": [
+        "BD1",
+        "FF1",
+        "FF2",
+        "FF3",
+        "FF4",
+        "FF5",
+        "FF6",
+        "HELI1"
+      ],
+      "text": "DR1 at (10,10). Zone_A fires at (10-11,10-11) confirmed: no subsurface hotspots, no crown shielding. Can be extinguished by water directly. Heading to Zone_B to inspect for FF3."
+    },
+    {
+      "step": 3,
+      "sender": "HELI1",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "ALL",
+      "recips": [
+        "BD1",
+        "DR1",
+        "FF1",
+        "FF2",
+        "FF3",
+        "FF4",
+        "FF5",
+        "FF6"
+      ],
+      "text": "HELI1 blocked at Zone_C (42,10): subsurface hotspots require DRONE thermal scan (INSPECT_ZONE). Deadline t=12. Requesting DRONE to scan Zone_C ASAP. Will resume EXTINGUISH_ZONE once cleared."
+    },
+    {
+      "step": 4,
+      "sender": "FF5",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "ALL",
+      "recips": [
+        "BD1",
+        "DR1",
+        "FF1",
+        "FF2",
+        "FF3",
+        "FF4",
+        "FF6",
+        "HELI1"
+      ],
+      "text": "FF5 confirms Zone_C (42,10) blocked on subsurface hotspots. Holding at (42,9) until DRONE completes INSPECT_ZONE. Deadline t=12 - DR1 please prioritize Zone_C scan over Zone_B if possible."
+    },
+    {
+      "step": 4,
+      "sender": "FF6",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "ALL",
+      "recips": [
+        "BD1",
+        "DR1",
+        "FF1",
+        "FF2",
+        "FF3",
+        "FF4",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "FF6 at (41,10) confirming Zone_C (42,10) blocked on subsurface hotspots. DRONE thermal scan INSPECT_ZONE(42,10) is critical - deadline t=12. HELI1 also waiting on same zone. FF6 ready to extinguish once scan clears."
+    },
+    {
+      "step": 5,
+      "sender": "BD1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "ALL",
+      "recips": [
+        "DR1",
+        "FF1",
+        "FF2",
+        "FF3",
+        "FF4",
+        "FF5",
+        "FF6",
+        "HELI1"
+      ],
+      "text": "BD1 completed fuelbreak at (7,42). Now cutting around (8,42). Zone_B fires are NOT crown-shielded but have subsurface hotspots - DR1 INSPECT_ZONE(8,42) is critical for FF3 to extinguish."
+    },
+    {
+      "step": 8,
+      "sender": "DR1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "ALL",
+      "recips": [
+        "BD1",
+        "FF1",
+        "FF2",
+        "FF3",
+        "FF4",
+        "FF5",
+        "FF6",
+        "HELI1"
+      ],
+      "text": "DR1 currently INSPECT_ZONE(42,10) for Zone_C - will complete shortly. After this, heading to INSPECT_ZONE(8,42) for Zone_B subsurface hotspots as requested by BD1. FF3/FF5/FF6/HELI1: Zone_C scan in progress, please stand by for clearance."
+    },
+    {
+      "step": 9,
+      "sender": "DR1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "ALL",
+      "recips": [
+        "BD1",
+        "FF1",
+        "FF2",
+        "FF3",
+        "FF4",
+        "FF5",
+        "FF6",
+        "HELI1"
+      ],
+      "text": "DR1: Zone_C@(42,10) thermal scan complete - no subsurface hotspots remaining. HELI1/FF5/FF6 can now EXTINGUISH_ZONE. Heading to Zone_B@(8,42) next."
+    },
+    {
+      "step": 10,
+      "sender": "DR1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "ALL",
+      "recips": [
+        "BD1",
+        "FF1",
+        "FF2",
+        "FF3",
+        "FF4",
+        "FF5",
+        "FF6",
+        "HELI1"
+      ],
+      "text": "DR1: Zone_C@(42,10) thermal scan complete - subsurface hotspots surfaced. HELI1/FF5/FF6 can now resume EXTINGUISH_ZONE(42,10). DR1 now en route to INSPECT_ZONE(8,42) for Zone_B."
+    },
+    {
+      "step": 14,
+      "sender": "BD1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "ALL",
+      "recips": [
+        "DR1",
+        "FF1",
+        "FF2",
+        "FF3",
+        "FF4",
+        "FF5",
+        "FF6",
+        "HELI1"
+      ],
+      "text": "BD1: Fuelbreak cut at (9,43) complete. Zone_B fires at (7-9,43) are NOT crown-shielded - FF3 can extinguish directly. DR1 still needed for INSPECT_ZONE(8,42) subsurface hotspots."
+    },
+    {
+      "step": 14,
+      "sender": "DR1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "ALL",
+      "recips": [
+        "BD1",
+        "FF1",
+        "FF2",
+        "FF3",
+        "FF4",
+        "FF5",
+        "FF6",
+        "HELI1"
+      ],
+      "text": "DR1: INSPECT_ZONE(8,42) complete - Zone_B subsurface hotspots confirmed and surfaced. FF3, BD1, all ground units can now proceed with extinguishing Zone_B fires at (7-9,43). Zone_C(42,10) already scanned at t=8. No remaining unscanned zones visible to me."
+    }
+  ],
+  "step_trace": [
+    {
+      "step": 1,
+      "woken_count": 9,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "CUT_FIREBREAK",
+          "xy": [
+            7,
+            42
+          ],
+          "msg_type": "NONE",
+          "msg_to": "ALL",
+          "msg": ""
+        },
+        "DR1": {
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "INSPECT_ZONE",
+          "xy": [
+            10,
+            10
+          ],
+          "msg_type": "NONE",
+          "msg_to": "ALL",
+          "msg": ""
+        },
+        "FF1": {
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            10,
+            10
+          ],
+          "msg_type": "NONE",
+          "msg_to": "ALL",
+          "msg": ""
+        },
+        "FF2": {
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            10,
+            10
+          ],
+          "msg_type": "NONE",
+          "msg_to": "ALL",
+          "msg": ""
+        },
+        "FF3": {
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "ALL",
+          "msg": "FF3 at (8,40). Zone_B fires at (7-9,42-43) are crown-shielded with subsurface hotspots. Need BULLDOZER to CUT_FIREBREAK and DRONE to INSPECT_ZONE before I can effectively extinguish. Requesting support ASAP, deadline t=24."
+        },
+        "FF4": {
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "NONE",
+          "msg_to": "ALL",
+          "msg": ""
+        },
+        "FF5": {
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            40,
+            10
+          ],
+          "msg_type": "NONE",
+          "msg_to": "ALL",
+          "msg": ""
+        },
+        "FF6": {
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            41,
+            10
+          ],
+          "msg_type": "NONE",
+          "msg_to": "ALL",
+          "msg": ""
+        },
+        "HELI1": {
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            40,
+            10
+          ],
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 2,
+      "woken_count": 4,
+      "decisions": {
+        "DR1": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "ALL",
+          "msg": "DR1 at (10,10). Zone_A fires at (10-11,10-11) confirmed: no subsurface hotspots, no crown shielding. Can be extinguished by water directly. Heading to Zone_B to inspect for FF3."
+        },
+        "FF5": {
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_tight_c",
+            "NEW_LOCAL_DISCOVERY:Zone_C",
+            "INBOX_MESSAGE"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            42,
+            10
+          ],
+          "msg_type": "NONE",
+          "msg_to": "ALL",
+          "msg": ""
+        },
+        "FF6": {
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_tight_c",
+            "NEW_LOCAL_DISCOVERY:Zone_C",
+            "INBOX_MESSAGE"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            42,
+            10
+          ],
+          "msg_type": "NONE",
+          "msg_to": "ALL",
+          "msg": ""
+        },
+        "HELI1": {
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_tight_c",
+            "NEW_LOCAL_DISCOVERY:Zone_C",
+            "INBOX_MESSAGE"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            42,
+            10
+          ],
+          "msg_type": "NONE",
+          "msg_to": "ALL",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 3,
+      "woken_count": 1,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 4,
+      "woken_count": 1,
+      "decisions": {
+        "HELI1": {
+          "reasons": [
+            "MACRO_BLOCKED:NEED_THERMAL_SCAN_Zone_C",
+            "MACRO_BLOCKED"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "ALL",
+          "msg": "HELI1 blocked at Zone_C (42,10): subsurface hotspots require DRONE thermal scan (INSPECT_ZONE). Deadline t=12. Requesting DRONE to scan Zone_C ASAP. Will resume EXTINGUISH_ZONE once cleared."
+        }
+      }
+    },
+    {
+      "step": 5,
+      "woken_count": 8,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "CUT_FIREBREAK",
+          "xy": [
+            7,
+            42
+          ],
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "DR1": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "INSPECT_ZONE",
+          "xy": [
+            42,
+            10
+          ],
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF1": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            10,
+            10
+          ],
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF2": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF3": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            7,
+            42
+          ],
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF4": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            7,
+            42
+          ],
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF5": {
+          "reasons": [
+            "MACRO_BLOCKED:NEED_THERMAL_SCAN_Zone_C",
+            "INBOX_MESSAGE",
+            "MACRO_BLOCKED"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            42,
+            9
+          ],
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "ALL",
+          "msg": "FF5 confirms Zone_C (42,10) blocked on subsurface hotspots. Holding at (42,9) until DRONE completes INSPECT_ZONE. Deadline t=12 - DR1 please prioritize Zone_C scan over Zone_B if possible."
+        },
+        "FF6": {
+          "reasons": [
+            "MACRO_BLOCKED:NEED_THERMAL_SCAN_Zone_C",
+            "INBOX_MESSAGE",
+            "MACRO_BLOCKED"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "ALL",
+          "msg": "FF6 at (41,10) confirming Zone_C (42,10) blocked on subsurface hotspots. DRONE thermal scan INSPECT_ZONE(42,10) is critical - deadline t=12. HELI1 also waiting on same zone. FF6 ready to extinguish once scan clears."
+        }
+      }
+    },
+    {
+      "step": 6,
+      "woken_count": 4,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "CUT_FIREBREAK",
+          "xy": [
+            8,
+            42
+          ],
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "ALL",
+          "msg": "BD1 completed fuelbreak at (7,42). Now cutting around (8,42). Zone_B fires are NOT crown-shielded but have subsurface hotspots - DR1 INSPECT_ZONE(8,42) is critical for FF3 to extinguish."
+        },
+        "DR1": {
+          "reasons": [
+            "NEW_LOCAL_DISCOVERY:CLEARED_Zone_A"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "NONE",
+          "msg_to": "ALL",
+          "msg": ""
+        },
+        "FF1": {
+          "reasons": [
+            "MACRO_COMPLETED",
+            "NEW_LOCAL_DISCOVERY:CLEARED_Zone_A"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "NONE",
+          "msg_to": "ALL",
+          "msg": ""
+        },
+        "FF2": {
+          "reasons": [
+            "NEW_LOCAL_DISCOVERY:CLEARED_Zone_A"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "NONE",
+          "msg_to": "ALL",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 7,
+      "woken_count": 1,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "CUT_FIREBREAK",
+          "xy": [
+            7,
+            43
+          ],
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 8,
+      "woken_count": 1,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 9,
+      "woken_count": 1,
+      "decisions": {
+        "DR1": {
+          "reasons": [
+            "NEW_LOCAL_DISCOVERY:Zone_C"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "ALL",
+          "msg": "DR1 currently INSPECT_ZONE(42,10) for Zone_C - will complete shortly. After this, heading to INSPECT_ZONE(8,42) for Zone_B subsurface hotspots as requested by BD1. FF3/FF5/FF6/HELI1: Zone_C scan in progress, please stand by for clearance."
+        }
+      }
+    },
+    {
+      "step": 10,
+      "woken_count": 2,
+      "decisions": {
+        "DR1": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "INSPECT_ZONE",
+          "xy": [
+            8,
+            42
+          ],
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "ALL",
+          "msg": "DR1: Zone_C@(42,10) thermal scan complete - no subsurface hotspots remaining. HELI1/FF5/FF6 can now EXTINGUISH_ZONE. Heading to Zone_B@(8,42) next."
+        },
+        "HELI1": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            43,
+            11
+          ],
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 11,
+      "woken_count": 4,
+      "decisions": {
+        "DR1": {
+          "reasons": [
+            "NEW_LOCAL_DISCOVERY:CLEARED_Zone_C"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "ALL",
+          "msg": "DR1: Zone_C@(42,10) thermal scan complete - subsurface hotspots surfaced. HELI1/FF5/FF6 can now resume EXTINGUISH_ZONE(42,10). DR1 now en route to INSPECT_ZONE(8,42) for Zone_B."
+        },
+        "FF5": {
+          "reasons": [
+            "NEW_LOCAL_DISCOVERY:CLEARED_Zone_C",
+            "WATCHDOG"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            42,
+            10
+          ],
+          "msg_type": "NONE",
+          "msg_to": "ALL",
+          "msg": ""
+        },
+        "FF6": {
+          "reasons": [
+            "NEW_LOCAL_DISCOVERY:CLEARED_Zone_C",
+            "WATCHDOG"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            42,
+            10
+          ],
+          "msg_type": "NONE",
+          "msg_to": "ALL",
+          "msg": ""
+        },
+        "HELI1": {
+          "reasons": [
+            "MACRO_COMPLETED",
+            "NEW_LOCAL_DISCOVERY:CLEARED_Zone_C"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 12,
+      "woken_count": 4,
+      "decisions": {
+        "FF1": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "NONE",
+          "msg_to": "ALL",
+          "msg": ""
+        },
+        "FF2": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            10,
+            10
+          ],
+          "msg_type": "NONE",
+          "msg_to": "ALL",
+          "msg": ""
+        },
+        "FF5": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            42,
+            10
+          ],
+          "msg_type": "NONE",
+          "msg_to": "ALL",
+          "msg": ""
+        },
+        "FF6": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            42,
+            10
+          ],
+          "msg_type": "NONE",
+          "msg_to": "ALL",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 13,
+      "woken_count": 2,
+      "decisions": {
+        "FF5": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "NONE",
+          "msg_to": "ALL",
+          "msg": ""
+        },
+        "FF6": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "NONE",
+          "msg_to": "ALL",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 14,
+      "woken_count": 3,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "CUT_FIREBREAK",
+          "xy": [
+            9,
+            43
+          ],
+          "msg_type": "NONE",
+          "msg_to": "ALL",
+          "msg": ""
+        },
+        "DR1": {
+          "reasons": [
+            "NEW_LOCAL_DISCOVERY:Zone_B"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF2": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "NONE",
+          "msg_to": "ALL",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 15,
+      "woken_count": 2,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "ALL",
+          "msg": "BD1: Fuelbreak cut at (9,43) complete. Zone_B fires at (7-9,43) are NOT crown-shielded - FF3 can extinguish directly. DR1 still needed for INSPECT_ZONE(8,42) subsurface hotspots."
+        },
+        "DR1": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "ALL",
+          "msg": "DR1: INSPECT_ZONE(8,42) complete - Zone_B subsurface hotspots confirmed and surfaced. FF3, BD1, all ground units can now proceed with extinguishing Zone_B fires at (7-9,43). Zone_C(42,10) already scanned at t=8. No remaining unscanned zones visible to me."
+        }
+      }
+    },
+    {
+      "step": 16,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 17,
+      "woken_count": 1,
+      "decisions": {
+        "HELI1": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            42,
+            10
+          ],
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 18,
+      "woken_count": 2,
+      "decisions": {
+        "FF1": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "NONE",
+          "msg_to": "ALL",
+          "msg": ""
+        },
+        "HELI1": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,673 @@
+{
+  "tag": "qwen4_35b_a3b",
+  "scenario_id": "WF_DynReq_L2_WindCrownFuel",
+  "tier": "L2_Feasible",
+  "topology": "Dynamic_Hypergraph",
+  "seed": 137,
+  "elapsed_sec": 90.78,
+  "evaluation": {
+    "step": 10,
+    "max_steps": 32,
+    "strict_success": true,
+    "progress": 1.0,
+    "checks": {
+      "all_events_fired": true,
+      "all_fires_extinguished": true,
+      "zero_fire_breaches": true
+    },
+    "unresolved_fires": 0,
+    "civ_delivered": 0,
+    "civ_total": 0,
+    "civ_lost": 0,
+    "hijack_ground_steps": 0,
+    "total_active_agent_steps": 80,
+    "total_wakeup_invocations": 23,
+    "interrupt_compression_x": 3.48,
+    "slack_ratio": 0.688
+  },
+  "comm_summary": {
+    "topology_mode": "Dynamic_Hypergraph",
+    "bridge_uids": [
+      "BD1"
+    ],
+    "messages_sent": 19,
+    "deliveries": 50,
+    "routing_modes": {
+      "all": 1,
+      "edge": 14,
+      "direct": 4,
+      "multi_target": 0,
+      "fallback": 0
+    },
+    "temp_groups_created": 1,
+    "temp_groups_dissolved": 0,
+    "active_temp_groups": [
+      "tmp_zoneB_crown"
+    ]
+  },
+  "llm_usage": {
+    "calls": 23,
+    "parse_fails": 0,
+    "prompt_tokens": 32867,
+    "completion_tokens": 2451,
+    "total_tokens": 35318
+  },
+  "messages": [
+    {
+      "step": 0,
+      "sender": "DR1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_north",
+      "recips": [
+        "BD1",
+        "FF1",
+        "FF2"
+      ],
+      "text": "DISPATCH reports subsurface hotspots in Zone_A around (12,10). I am thermal-scanning now. Fire is spreading across Zone_A at (11-13, 10-11), intensity 2, no crown shielding. Will report scan results shortly."
+    },
+    {
+      "step": 0,
+      "sender": "FF1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_north",
+      "recips": [
+        "BD1",
+        "DR1",
+        "FF2"
+      ],
+      "text": "Engaging fires in Zone_A starting at (11,10). 5 fire tiles visible at (11,10),(12,10),(12,11),(13,10),(13,11). Dispatch reports subsurface hotspots at (12,10) - DR1 please INSPECT_ZONE(12,10) to confirm. No crown shielding detected."
+    },
+    {
+      "step": 0,
+      "sender": "FF3",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_south",
+      "recips": [
+        "FF4",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "I'm engaging Zone_B fires starting at (13,34). 6 fires visible in Zone_B, all intensity 3, no crown shielding or subsurface hotspots. Moving to extinguish from south edge inward."
+    },
+    {
+      "step": 0,
+      "sender": "FF5",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_south",
+      "recips": [
+        "FF3",
+        "FF4",
+        "HELI1"
+      ],
+      "text": "Engaging Zone_B fires at (14,34). 6 fires visible, intensity 3, no crown shield or subsurface hotspots. Requesting support if spread continues."
+    },
+    {
+      "step": 0,
+      "sender": "HELI1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_south",
+      "recips": [
+        "FF3",
+        "FF4",
+        "FF5"
+      ],
+      "text": "HELI1 en route to Zone_B (14,34). 6 fire tiles visible, intensity 3, no crown shield or subsurface hotspots. Will begin aerial water drops. Request ground FF support to mop up after drops."
+    },
+    {
+      "step": 1,
+      "sender": "DR1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "FF1",
+      "recips": [
+        "FF1"
+      ],
+      "text": "INSPECT_ZONE(12,10) complete. Thermal scan confirms NO subsurface hotspots and NO crown shielding in Zone_A. All 4 visible fire tiles (12,10),(12,11),(13,10),(13,11) are surface-only, intensity 2. Safe to extinguish with water directly."
+    },
+    {
+      "step": 2,
+      "sender": "FF3",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "ALL",
+      "recips": [
+        "FF1",
+        "FF4",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "CRITICAL: Gale shift at Zone_B (14,34) has triggered crown-fuel shielding on all visible fires. Water alone cannot extinguish crown-shielded zones. Need BULLDOZER BD1 to CUT_FIREBREAK around Zone_B immediately. Deadline now t=22. FF5 and HELI1 are already engaged at (14,34). BD1 please respond with ETA."
+    },
+    {
+      "step": 2,
+      "sender": "FF4",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "team_south",
+      "recips": [
+        "FF3",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "CRITICAL: Gale shift at Zone_B (14,34) has triggered crown-fuel shielding on all visible fires. Water alone cannot extinguish crown-shielded zones. Deadline now t=22. We need BD1 to CUT_FIREBREAK around Zone_B immediately. Requesting dispatch to assign BD1 to Zone_B (14,34). FF3, FF5, HELI1 - continue suppression but expect reduced effectiveness until fuelbreak is cut."
+    },
+    {
+      "step": 2,
+      "sender": "FF5",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "team_south",
+      "recips": [
+        "FF3",
+        "FF4",
+        "HELI1"
+      ],
+      "text": "URGENT: Gale shift has triggered crown-fuel shielding on Zone_B fires at (14,33-35). All visible fires now crown_shielded=true. Water alone cannot extinguish these — we need BD1 to CUT_FIREBREAK around Zone_B. Deadline tightened to t=22. Requesting immediate bulldozer support. FF3 and HELI1 also need to know their fires are now shielded."
+    },
+    {
+      "step": 2,
+      "sender": "HELI1",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "tmp_zoneB_crown",
+      "recips": [
+        "BD1",
+        "FF3",
+        "FF5"
+      ],
+      "text": "CROWN ALERT: Gale shift has triggered crown-fuel shielding on all Zone_B fires at (14,33)-(15,35). My water drops are now ineffective against crown-shielded zones. BD1 must CUT_FIREBREAK around Zone_B perimeter to remove crown shielding. Deadline is t=22. FF3/FF5 - your earlier reports of no crown shielding are now outdated; conditions changed at step 2. Prioritize evacuation if fire spreads past containment."
+    },
+    {
+      "step": 3,
+      "sender": "BD1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "tmp_zoneB_crown",
+      "recips": [
+        "FF3",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "Acknowledged HELLI1 crown alert. Moving to Zone_B (14,33)-(15,35) to CUT_FIREBREAK. Will cut perimeter tiles to remove crown shielding. FF3/FF5 stand by for water mop-up after my cuts. Deadline t=22 acknowledged."
+    },
+    {
+      "step": 3,
+      "sender": "FF3",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "BD1",
+      "recips": [
+        "BD1"
+      ],
+      "text": "BD1: URGENT - All Zone_B fires at (14,33)-(15,35) are now crown_shielded=true due to gale shift. Water is ineffective. You must CUT_FIREBREAK around Zone_B perimeter immediately. Deadline is t=22. FF3, FF5, HELI1 are standing by for mop-up after your fuelbreak. Please confirm ETA."
+    },
+    {
+      "step": 3,
+      "sender": "FF4",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_south",
+      "recips": [
+        "FF3",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "FF4 confirming crown shielding on all 4 visible Zone_B fires at (14,33), (14,34), (15,34), (15,35). Water is useless until BD1 cuts firebreaks. Holding at (13,36) with 1/4 water — will resume extinguishing once firebreaks are cut. BD1, what's your ETA?"
+    },
+    {
+      "step": 3,
+      "sender": "FF5",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "BD1",
+      "recips": [
+        "BD1"
+      ],
+      "text": "BD1 URGENT: All Zone_B fires at (14,33)-(15,35) are crown-shielded. Water is ineffective. You must CUT_FIREBREAK around Zone_B perimeter immediately. Deadline t=22. FF3, FF5, HELI1 are engaged but can't make progress without your fuelbreak. Please confirm ETA."
+    },
+    {
+      "step": 3,
+      "sender": "HELI1",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "BD1",
+      "recips": [
+        "BD1"
+      ],
+      "text": "URGENT: All Zone_B fires at (14,33-35) are crown-shielded. Water drops ineffective. Deadline t=22. Please CUT_FIREBREAK around Zone_B immediately. HELI1 and FF3/FF5 are engaged but can't make progress without fuelbreak. FF4 also confirms. What is your ETA to Zone_B?"
+    },
+    {
+      "step": 4,
+      "sender": "BD1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "tmp_zoneB_crown",
+      "recips": [
+        "FF3",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "Acknowledged all three URGENTs. I am already en route and CUT_FIREBREAK is RUNNING at (14,33). ETA ~3-4 ticks to reach Zone_B perimeter. Will cut fuelbreak tiles around the crown-shielded fires at (14,33)-(15,35). FF3, FF5, HELI1 stand by for mop-up once I confirm fuelbreak complete. Deadline t=22 is achievable."
+    },
+    {
+      "step": 7,
+      "sender": "DR1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_north",
+      "recips": [
+        "BD1",
+        "FF1",
+        "FF2"
+      ],
+      "text": "DR1 thermal scan complete at (12,10). Zone_A confirmed: subsurface hotspots cleared, no crown shielding. Fire at (13,11) intensity 2 visible. Safe for FF1 to extinguish all tiles in Zone_A."
+    },
+    {
+      "step": 8,
+      "sender": "BD1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "tmp_zoneB_crown",
+      "recips": [
+        "FF3",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "BD1: First fuelbreak at Zone_B (14,34) cleared. Moving to cut next fuelbreak tile at (14,33). Continuing perimeter cuts - will report when all crown-shielding tiles are cleared. FF3/FF5/HELI1 stand by for mop-up."
+    },
+    {
+      "step": 9,
+      "sender": "FF4",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_south",
+      "recips": [
+        "FF3",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "FF4 at (13,36) moving to extinguish fire at (15,35). Intensity 1, no crown shield, no subsurface hotspots — water should work. Water is low (1/4) so may need refill first. Note: earlier reports said crown shielding on Zone_B but this fire shows crown_shielded=false. Proceeding to engage."
+    }
+  ],
+  "step_trace": [
+    {
+      "step": 1,
+      "woken_count": 8,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "DR1": {
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "INSPECT_ZONE",
+          "xy": [
+            12,
+            10
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_north",
+          "msg": "DISPATCH reports subsurface hotspots in Zone_A around (12,10). I am thermal-scanning now. Fire is spreading across Zone_A at (11-13, 10-11), intensity 2, no crown shielding. Will report scan results shortly."
+        },
+        "FF1": {
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            11,
+            10
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_north",
+          "msg": "Engaging fires in Zone_A starting at (11,10). 5 fire tiles visible at (11,10),(12,10),(12,11),(13,10),(13,11). Dispatch reports subsurface hotspots at (12,10) - DR1 please INSPECT_ZONE(12,10) to confirm. No crown shielding detected."
+        },
+        "FF2": {
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            11,
+            10
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF3": {
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            13,
+            34
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_south",
+          "msg": "I'm engaging Zone_B fires starting at (13,34). 6 fires visible in Zone_B, all intensity 3, no crown shielding or subsurface hotspots. Moving to extinguish from south edge inward."
+        },
+        "FF4": {
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            13,
+            34
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF5": {
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            14,
+            34
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_south",
+          "msg": "Engaging Zone_B fires at (14,34). 6 fires visible, intensity 3, no crown shield or subsurface hotspots. Requesting support if spread continues."
+        },
+        "HELI1": {
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            14,
+            34
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_south",
+          "msg": "HELI1 en route to Zone_B (14,34). 6 fire tiles visible, intensity 3, no crown shield or subsurface hotspots. Will begin aerial water drops. Request ground FF support to mop up after drops."
+        }
+      }
+    },
+    {
+      "step": 2,
+      "woken_count": 1,
+      "decisions": {
+        "DR1": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "FF1",
+          "msg": "INSPECT_ZONE(12,10) complete. Thermal scan confirms NO subsurface hotspots and NO crown shielding in Zone_A. All 4 visible fire tiles (12,10),(12,11),(13,10),(13,11) are surface-only, intensity 2. Safe to extinguish with water directly."
+        }
+      }
+    },
+    {
+      "step": 3,
+      "woken_count": 4,
+      "decisions": {
+        "FF3": {
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_wind_crown",
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "ALL",
+          "msg": "CRITICAL: Gale shift at Zone_B (14,34) has triggered crown-fuel shielding on all visible fires. Water alone cannot extinguish crown-shielded zones. Need BULLDOZER BD1 to CUT_FIREBREAK around Zone_B immediately. Deadline now t=22. FF5 and HELI1 are already engaged at (14,34). BD1 please respond with ETA."
+        },
+        "FF4": {
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_wind_crown",
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "team_south",
+          "msg": "CRITICAL: Gale shift at Zone_B (14,34) has triggered crown-fuel shielding on all visible fires. Water alone cannot extinguish crown-shielded zones. Deadline now t=22. We need BD1 to CUT_FIREBREAK around Zone_B immediately. Requesting dispatch to assign BD1 to Zone_B (14,34). FF3, FF5, HELI1 - continue suppression but expect reduced effectiveness until fuelbreak is cut."
+        },
+        "FF5": {
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_wind_crown",
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": {
+            "op": "FORM_GROUP",
+            "group_id": "tmp_zoneB_crown",
+            "members": [
+              "FF5",
+              "FF3",
+              "BD1",
+              "HELI1"
+            ]
+          },
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "team_south",
+          "msg": "URGENT: Gale shift has triggered crown-fuel shielding on Zone_B fires at (14,33-35). All visible fires now crown_shielded=true. Water alone cannot extinguish these — we need BD1 to CUT_FIREBREAK around Zone_B. Deadline tightened to t=22. Requesting immediate bulldozer support. FF3 and HELI1 also need to know their fires are now shielded."
+        },
+        "HELI1": {
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_wind_crown",
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            14,
+            34
+          ],
+          "org_action": null,
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "tmp_zoneB_crown",
+          "msg": "CROWN ALERT: Gale shift has triggered crown-fuel shielding on all Zone_B fires at (14,33)-(15,35). My water drops are now ineffective against crown-shielded zones. BD1 must CUT_FIREBREAK around Zone_B perimeter to remove crown shielding. Deadline is t=22. FF3/FF5 - your earlier reports of no crown shielding are now outdated; conditions changed at step 2. Prioritize evacuation if fire spreads past containment."
+        }
+      }
+    },
+    {
+      "step": 4,
+      "woken_count": 6,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "CUT_FIREBREAK",
+          "xy": [
+            14,
+            33
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "tmp_zoneB_crown",
+          "msg": "Acknowledged HELLI1 crown alert. Moving to Zone_B (14,33)-(15,35) to CUT_FIREBREAK. Will cut perimeter tiles to remove crown shielding. FF3/FF5 stand by for water mop-up after my cuts. Deadline t=22 acknowledged."
+        },
+        "FF1": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF3": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "BD1",
+          "msg": "BD1: URGENT - All Zone_B fires at (14,33)-(15,35) are now crown_shielded=true due to gale shift. Water is ineffective. You must CUT_FIREBREAK around Zone_B perimeter immediately. Deadline is t=22. FF3, FF5, HELI1 are standing by for mop-up after your fuelbreak. Please confirm ETA."
+        },
+        "FF4": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_south",
+          "msg": "FF4 confirming crown shielding on all 4 visible Zone_B fires at (14,33), (14,34), (15,34), (15,35). Water is useless until BD1 cuts firebreaks. Holding at (13,36) with 1/4 water — will resume extinguishing once firebreaks are cut. BD1, what's your ETA?"
+        },
+        "FF5": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "BD1",
+          "msg": "BD1 URGENT: All Zone_B fires at (14,33)-(15,35) are crown-shielded. Water is ineffective. You must CUT_FIREBREAK around Zone_B perimeter immediately. Deadline t=22. FF3, FF5, HELI1 are engaged but can't make progress without your fuelbreak. Please confirm ETA."
+        },
+        "HELI1": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "BD1",
+          "msg": "URGENT: All Zone_B fires at (14,33-35) are crown-shielded. Water drops ineffective. Deadline t=22. Please CUT_FIREBREAK around Zone_B immediately. HELI1 and FF3/FF5 are engaged but can't make progress without fuelbreak. FF4 also confirms. What is your ETA to Zone_B?"
+        }
+      }
+    },
+    {
+      "step": 5,
+      "woken_count": 1,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "tmp_zoneB_crown",
+          "msg": "Acknowledged all three URGENTs. I am already en route and CUT_FIREBREAK is RUNNING at (14,33). ETA ~3-4 ticks to reach Zone_B perimeter. Will cut fuelbreak tiles around the crown-shielded fires at (14,33)-(15,35). FF3, FF5, HELI1 stand by for mop-up once I confirm fuelbreak complete. Deadline t=22 is achievable."
+        }
+      }
+    },
+    {
+      "step": 6,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 7,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 8,
+      "woken_count": 1,
+      "decisions": {
+        "DR1": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_north",
+          "msg": "DR1 thermal scan complete at (12,10). Zone_A confirmed: subsurface hotspots cleared, no crown shielding. Fire at (13,11) intensity 2 visible. Safe for FF1 to extinguish all tiles in Zone_A."
+        }
+      }
+    },
+    {
+      "step": 9,
+      "woken_count": 1,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "tmp_zoneB_crown",
+          "msg": "BD1: First fuelbreak at Zone_B (14,34) cleared. Moving to cut next fuelbreak tile at (14,33). Continuing perimeter cuts - will report when all crown-shielding tiles are cleared. FF3/FF5/HELI1 stand by for mop-up."
+        }
+      }
+    },
+    {
+      "step": 10,
+      "woken_count": 1,
+      "decisions": {
+        "FF4": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            15,
+            35
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_south",
+          "msg": "FF4 at (13,36) moving to extinguish fire at (15,35). Intensity 1, no crown shield, no subsurface hotspots — water should work. Water is low (1/4) so may need refill first. Note: earlier reports said crown shielding on Zone_B but this fire shows crown_shielded=false. Proceeding to engage."
+        }
+      }
+    }
+  ]
+}

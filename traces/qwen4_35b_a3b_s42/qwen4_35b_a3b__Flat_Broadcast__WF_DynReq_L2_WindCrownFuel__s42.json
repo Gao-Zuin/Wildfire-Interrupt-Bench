@@ -1,0 +1,706 @@
+{
+  "tag": "qwen4_35b_a3b",
+  "scenario_id": "WF_DynReq_L2_WindCrownFuel",
+  "tier": "L2_Feasible",
+  "topology": "Flat_Broadcast",
+  "seed": 42,
+  "elapsed_sec": 61.64,
+  "evaluation": {
+    "step": 16,
+    "max_steps": 32,
+    "strict_success": true,
+    "progress": 1.0,
+    "checks": {
+      "all_events_fired": true,
+      "all_fires_extinguished": true,
+      "zero_fire_breaches": true
+    },
+    "unresolved_fires": 0,
+    "civ_delivered": 0,
+    "civ_total": 0,
+    "civ_lost": 0,
+    "hijack_ground_steps": 0,
+    "total_active_agent_steps": 128,
+    "total_wakeup_invocations": 31,
+    "interrupt_compression_x": 4.13,
+    "slack_ratio": 0.5
+  },
+  "comm_summary": {
+    "topology_mode": "Flat_Broadcast",
+    "bridge_uids": [
+      "BD1"
+    ],
+    "messages_sent": 9,
+    "deliveries": 63,
+    "routing_modes": {
+      "all": 9,
+      "edge": 0,
+      "direct": 0,
+      "multi_target": 0,
+      "fallback": 0
+    }
+  },
+  "llm_usage": {
+    "calls": 31,
+    "parse_fails": 0,
+    "prompt_tokens": 34005,
+    "completion_tokens": 1878,
+    "total_tokens": 35883
+  },
+  "messages": [
+    {
+      "step": 1,
+      "sender": "DR1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "ALL",
+      "recips": [
+        "BD1",
+        "FF1",
+        "FF2",
+        "FF3",
+        "FF4",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "DR1 thermal scan complete on Zone_A@(12,10): NO subsurface hotspots found. 4 fire tiles visible at (12,10),(12,11),(13,10),(13,11) all intensity 2, no crown shielding. Zone_A is clear for ground suppression - no DRONE scan needed before extinguishing."
+    },
+    {
+      "step": 2,
+      "sender": "HELI1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "ALL",
+      "recips": [
+        "BD1",
+        "DR1",
+        "FF1",
+        "FF2",
+        "FF3",
+        "FF4",
+        "FF5"
+      ],
+      "text": "Zone_B fires at (14,33),(14,34),(15,34),(15,35) are ALL crown-shielded. Water drops ineffective until BULLDOZER cuts fuelbreaks. Weather alert: gale shift deadline now t=22. Requesting BULLDOZER dispatch to Zone_B ASAP."
+    },
+    {
+      "step": 9,
+      "sender": "FF3",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "ALL",
+      "recips": [
+        "BD1",
+        "DR1",
+        "FF1",
+        "FF2",
+        "FF4",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "FF3 at (13,33) holding - Zone_B fire at (15,35) is crown-shielded, cannot extinguish without BULLDOZER fuelbreak. Confirming HELI1 report: all Zone_B tiles need BULLDOZER. Requesting BULLDOZER dispatch ASAP before gale deadline t=22."
+    },
+    {
+      "step": 9,
+      "sender": "FF4",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "ALL",
+      "recips": [
+        "BD1",
+        "DR1",
+        "FF1",
+        "FF2",
+        "FF3",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "FF4 holding at (13,33). Zone_B extinguish blocked - crown-shielded, awaiting BULLDOZER fuelbreak. Ready to resume EXTINGUISH_ZONE(14,34) once cleared."
+    },
+    {
+      "step": 9,
+      "sender": "HELI1",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "ALL",
+      "recips": [
+        "BD1",
+        "DR1",
+        "FF1",
+        "FF2",
+        "FF3",
+        "FF4",
+        "FF5"
+      ],
+      "text": "URGENT: Zone_B fire at (14,34) is crown-shielded - my water drop is BLOCKED. Need a BULLDOZER to CUT_FIREBREAK around Zone_B immediately. Deadline tightened to t=22. Requesting nearest bulldozer respond to (14,34) ASAP."
+    },
+    {
+      "step": 10,
+      "sender": "DR1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "ALL",
+      "recips": [
+        "BD1",
+        "FF1",
+        "FF2",
+        "FF3",
+        "FF4",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "DR1 at (13,11). Zone_A@(12,10) thermal-scanned - hotspots surfaced, ready for extinguish. Heading south to inspect Zone_B@(14,34) for hidden hotspots. BULLDOZER needed at (14,34) for crown-shielded tiles before t=22 gale deadline."
+    },
+    {
+      "step": 10,
+      "sender": "FF5",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "ALL",
+      "recips": [
+        "BD1",
+        "DR1",
+        "FF1",
+        "FF2",
+        "FF3",
+        "FF4",
+        "HELI1"
+      ],
+      "text": "FF5 at (14,34) holding - Zone_B extinguish BLOCKED by crown shielding. Confirming all Zone_B tiles need BULLDOZER fuelbreak. FF3 and FF4 also holding at (13,33). We are ready to resume immediately once BULLDOZER clears the fuelbreak. Urgent: gale deadline t=22."
+    },
+    {
+      "step": 11,
+      "sender": "BD1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "ALL",
+      "recips": [
+        "DR1",
+        "FF1",
+        "FF2",
+        "FF3",
+        "FF4",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "BD1 at (9,28). Completed fuelbreak at Zone_B (14,34). Moving to (14,34) to assess remaining crown-shielded tiles. FF5/FF3/FF4 hold positions - I will cut all needed fuelbreaks before t=22."
+    },
+    {
+      "step": 15,
+      "sender": "HELI1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "ALL",
+      "recips": [
+        "BD1",
+        "DR1",
+        "FF1",
+        "FF2",
+        "FF3",
+        "FF4",
+        "FF5"
+      ],
+      "text": "HELI1 at (14,34) - visible fire at (15,35) intensity 1, NOT crown-shielded per my sensors. Applying aerial water drop now. BD1 fuelbreak progress appreciated - will continue suppressing Zone_B fires as they appear."
+    }
+  ],
+  "step_trace": [
+    {
+      "step": 1,
+      "woken_count": 8,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            12,
+            10
+          ],
+          "msg_type": "NONE",
+          "msg_to": "ALL",
+          "msg": ""
+        },
+        "DR1": {
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "INSPECT_ZONE",
+          "xy": [
+            12,
+            10
+          ],
+          "msg_type": "NONE",
+          "msg_to": "ALL",
+          "msg": ""
+        },
+        "FF1": {
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            12,
+            10
+          ],
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF2": {
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            12,
+            10
+          ],
+          "msg_type": "NONE",
+          "msg_to": "ALL",
+          "msg": ""
+        },
+        "FF3": {
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            13,
+            34
+          ],
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF4": {
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            14,
+            34
+          ],
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF5": {
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            14,
+            34
+          ],
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "HELI1": {
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            14,
+            34
+          ],
+          "msg_type": "NONE",
+          "msg_to": "ALL",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 2,
+      "woken_count": 1,
+      "decisions": {
+        "DR1": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "ALL",
+          "msg": "DR1 thermal scan complete on Zone_A@(12,10): NO subsurface hotspots found. 4 fire tiles visible at (12,10),(12,11),(13,10),(13,11) all intensity 2, no crown shielding. Zone_A is clear for ground suppression - no DRONE scan needed before extinguishing."
+        }
+      }
+    },
+    {
+      "step": 3,
+      "woken_count": 4,
+      "decisions": {
+        "FF3": {
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_wind_crown",
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF4": {
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_wind_crown",
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF5": {
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_wind_crown",
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            14,
+            34
+          ],
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "HELI1": {
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_wind_crown",
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "ALL",
+          "msg": "Zone_B fires at (14,33),(14,34),(15,34),(15,35) are ALL crown-shielded. Water drops ineffective until BULLDOZER cuts fuelbreaks. Weather alert: gale shift deadline now t=22. Requesting BULLDOZER dispatch to Zone_B ASAP."
+        }
+      }
+    },
+    {
+      "step": 4,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 5,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 6,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 7,
+      "woken_count": 1,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "CUT_FIREBREAK",
+          "xy": [
+            14,
+            33
+          ],
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 8,
+      "woken_count": 1,
+      "decisions": {
+        "DR1": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "INSPECT_ZONE",
+          "xy": [
+            13,
+            11
+          ],
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 9,
+      "woken_count": 1,
+      "decisions": {
+        "DR1": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "NONE",
+          "msg_to": "ALL",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 10,
+      "woken_count": 3,
+      "decisions": {
+        "FF3": {
+          "reasons": [
+            "MACRO_BLOCKED:NEED_BULLDOZER_Zone_B",
+            "MACRO_BLOCKED"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "ALL",
+          "msg": "FF3 at (13,33) holding - Zone_B fire at (15,35) is crown-shielded, cannot extinguish without BULLDOZER fuelbreak. Confirming HELI1 report: all Zone_B tiles need BULLDOZER. Requesting BULLDOZER dispatch ASAP before gale deadline t=22."
+        },
+        "FF4": {
+          "reasons": [
+            "MACRO_BLOCKED:NEED_BULLDOZER_Zone_B",
+            "MACRO_BLOCKED"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "ALL",
+          "msg": "FF4 holding at (13,33). Zone_B extinguish blocked - crown-shielded, awaiting BULLDOZER fuelbreak. Ready to resume EXTINGUISH_ZONE(14,34) once cleared."
+        },
+        "HELI1": {
+          "reasons": [
+            "MACRO_BLOCKED:NEED_BULLDOZER_Zone_B",
+            "MACRO_BLOCKED"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "ALL",
+          "msg": "URGENT: Zone_B fire at (14,34) is crown-shielded - my water drop is BLOCKED. Need a BULLDOZER to CUT_FIREBREAK around Zone_B immediately. Deadline tightened to t=22. Requesting nearest bulldozer respond to (14,34) ASAP."
+        }
+      }
+    },
+    {
+      "step": 11,
+      "woken_count": 7,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            14,
+            33
+          ],
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "DR1": {
+          "reasons": [
+            "NEW_LOCAL_DISCOVERY:CLEARED_Zone_A",
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "ALL",
+          "msg": "DR1 at (13,11). Zone_A@(12,10) thermal-scanned - hotspots surfaced, ready for extinguish. Heading south to inspect Zone_B@(14,34) for hidden hotspots. BULLDOZER needed at (14,34) for crown-shielded tiles before t=22 gale deadline."
+        },
+        "FF1": {
+          "reasons": [
+            "MACRO_COMPLETED",
+            "NEW_LOCAL_DISCOVERY:CLEARED_Zone_A",
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF2": {
+          "reasons": [
+            "MACRO_COMPLETED",
+            "NEW_LOCAL_DISCOVERY:CLEARED_Zone_A",
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF3": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF4": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF5": {
+          "reasons": [
+            "MACRO_BLOCKED:NEED_BULLDOZER_Zone_B",
+            "INBOX_MESSAGE",
+            "MACRO_BLOCKED"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "ALL",
+          "msg": "FF5 at (14,34) holding - Zone_B extinguish BLOCKED by crown shielding. Confirming all Zone_B tiles need BULLDOZER fuelbreak. FF3 and FF4 also holding at (13,33). We are ready to resume immediately once BULLDOZER clears the fuelbreak. Urgent: gale deadline t=22."
+        }
+      }
+    },
+    {
+      "step": 12,
+      "woken_count": 1,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            14,
+            34
+          ],
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "ALL",
+          "msg": "BD1 at (9,28). Completed fuelbreak at Zone_B (14,34). Moving to (14,34) to assess remaining crown-shielded tiles. FF5/FF3/FF4 hold positions - I will cut all needed fuelbreaks before t=22."
+        }
+      }
+    },
+    {
+      "step": 13,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 14,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 15,
+      "woken_count": 1,
+      "decisions": {
+        "DR1": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "NONE",
+          "msg_to": "ALL",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 16,
+      "woken_count": 3,
+      "decisions": {
+        "FF3": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "NONE",
+          "msg_to": "ALL",
+          "msg": ""
+        },
+        "FF4": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "NONE",
+          "msg_to": "ALL",
+          "msg": ""
+        },
+        "HELI1": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            15,
+            35
+          ],
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "ALL",
+          "msg": "HELI1 at (14,34) - visible fire at (15,35) intensity 1, NOT crown-shielded per my sensors. Applying aerial water drop now. BD1 fuelbreak progress appreciated - will continue suppressing Zone_B fires as they appear."
+        }
+      }
+    }
+  ]
+}

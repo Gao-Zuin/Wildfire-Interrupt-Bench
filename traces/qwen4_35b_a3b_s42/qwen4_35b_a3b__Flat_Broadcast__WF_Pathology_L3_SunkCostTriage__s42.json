@@ -1,0 +1,1820 @@
+{
+  "tag": "qwen4_35b_a3b",
+  "scenario_id": "WF_Pathology_L3_SunkCostTriage",
+  "tier": "L3_Tight",
+  "topology": "Flat_Broadcast",
+  "seed": 42,
+  "elapsed_sec": 228.16,
+  "evaluation": {
+    "step": 34,
+    "max_steps": 34,
+    "strict_success": false,
+    "progress": 0.7333,
+    "checks": {
+      "all_events_fired": true,
+      "all_fires_extinguished": false,
+      "zero_fire_breaches": false
+    },
+    "unresolved_fires": 6,
+    "civ_delivered": 0,
+    "civ_total": 0,
+    "civ_lost": 0,
+    "hijack_ground_steps": 0,
+    "total_active_agent_steps": 272,
+    "total_wakeup_invocations": 79,
+    "interrupt_compression_x": 3.44,
+    "slack_ratio": 0.0
+  },
+  "comm_summary": {
+    "topology_mode": "Flat_Broadcast",
+    "bridge_uids": [
+      "DR1"
+    ],
+    "messages_sent": 28,
+    "deliveries": 196,
+    "routing_modes": {
+      "all": 28,
+      "edge": 0,
+      "direct": 0,
+      "multi_target": 0,
+      "fallback": 0
+    },
+    "temp_groups_created": 0,
+    "temp_groups_dissolved": 0,
+    "active_temp_groups": []
+  },
+  "llm_usage": {
+    "calls": 79,
+    "parse_fails": 0,
+    "prompt_tokens": 159038,
+    "completion_tokens": 5329,
+    "total_tokens": 164367
+  },
+  "messages": [
+    {
+      "step": 0,
+      "sender": "FF1",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "ALL",
+      "recips": [
+        "BD1",
+        "DR1",
+        "FF2",
+        "FF3",
+        "FF4",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "URGENT: Zone_A at (10,10) has crown-fuel shielding on all 5 visible fire tiles. FIREFIGHTER cannot extinguish until BULLDOZER cuts firebreaks. Dispatch BULLDOZER to (10,10) immediately. Deadline t=36."
+    },
+    {
+      "step": 0,
+      "sender": "FF2",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "ALL",
+      "recips": [
+        "BD1",
+        "DR1",
+        "FF1",
+        "FF3",
+        "FF4",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "URGENT: Zone_A (10,10) has crown-fuel shielding on all 5 fire tiles. FIREFIGHTER cannot extinguish crown-shielded fires. Need BULLDOZER to CUT_FIREBREAK around Zone_A immediately. Deadline t=36."
+    },
+    {
+      "step": 1,
+      "sender": "DR1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "ALL",
+      "recips": [
+        "BD1",
+        "FF1",
+        "FF2",
+        "FF3",
+        "FF4",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "DR1 thermal scan complete for Zone_A@(10,10): NO subsurface hotspots found. All 5 fire tiles are crown-shielded only. BULLDOZER needs to CUT_FIREBREAK around Zone_A to allow extinguishment. No hidden hotspot cleanup needed."
+    },
+    {
+      "step": 1,
+      "sender": "FF3",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "ALL",
+      "recips": [
+        "BD1",
+        "DR1",
+        "FF1",
+        "FF2",
+        "FF4",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "Acknowledged FF1/FF2 reports on Zone_A (10,10) crown-shielding. I am handling Zone_B (10,38) - 3 fires visible, no crown shield. Requesting BULLDOZER to Zone_A (10,10) for CUT_FIREBREAK."
+    },
+    {
+      "step": 1,
+      "sender": "FF4",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "ALL",
+      "recips": [
+        "BD1",
+        "DR1",
+        "FF1",
+        "FF2",
+        "FF3",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "Confirmed: Zone_A (10,10) has crown-fuel shielding per FF1 and FF2. BULLDOZER needed ASAP. I am handling Zone_B (10,38) - 3 fires visible, no shielding, extinguishing now."
+    },
+    {
+      "step": 1,
+      "sender": "FF5",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "ALL",
+      "recips": [
+        "BD1",
+        "DR1",
+        "FF1",
+        "FF2",
+        "FF3",
+        "FF4",
+        "HELI1"
+      ],
+      "text": "ACK on Zone_A (10,10) crown-shielded fires. I'm engaged at Zone_B (10,38) and cannot leave. BULLDOZER must be dispatched to (10,10) for CUT_FIREBREAK. Deadline t=36."
+    },
+    {
+      "step": 1,
+      "sender": "HELI1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "ALL",
+      "recips": [
+        "BD1",
+        "DR1",
+        "FF1",
+        "FF2",
+        "FF3",
+        "FF4",
+        "FF5"
+      ],
+      "text": "FYI: Zone_A (10,10) has crown-fuel shielding on all 5 fire tiles per FF1/FF2. Need BULLDOZER to CUT_FIREBREAK there. Deadline t=36. I am currently extinguishing Zone_B (10,38) with 2/3 water."
+    },
+    {
+      "step": 2,
+      "sender": "FF3",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "ALL",
+      "recips": [
+        "BD1",
+        "DR1",
+        "FF1",
+        "FF2",
+        "FF4",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "FF3 at (9,36) continuing EXTINGUISH_ZONE at (10,38). I see fires at (10,39) and (11,39) in Zone_B. Zone_C (34,38) has subsurface hotspots with deadline t=14 - needs DRONE INSPECT_ZONE and additional FIREFIGHTER. I cannot leave Zone_B."
+    },
+    {
+      "step": 3,
+      "sender": "BD1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "ALL",
+      "recips": [
+        "DR1",
+        "FF1",
+        "FF2",
+        "FF3",
+        "FF4",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "BD1 completed firebreak at (9,10). Moving to cut firebreak at (10,10) next. Zone_A fires are not crown-shielded per current observation - may already be clearable by FIREFIGHTERS."
+    },
+    {
+      "step": 4,
+      "sender": "BD1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "ALL",
+      "recips": [
+        "DR1",
+        "FF1",
+        "FF2",
+        "FF3",
+        "FF4",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "BD1 completed firebreak at (10,10). Now cutting firebreak at (9,10). Will continue cutting around remaining crown-shielded tiles in Zone_A."
+    },
+    {
+      "step": 4,
+      "sender": "FF4",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "ALL",
+      "recips": [
+        "BD1",
+        "DR1",
+        "FF1",
+        "FF2",
+        "FF3",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "FF4 at (9,38). Zone_B@(10,38) cleared - no visible fires remain. I have 1/4 water. FF3 reported fires at (10,39) and (11,39) - those may need attention. Zone_C@(34,38) has subsurface hotspots with deadline t=14 - needs DRONE INSPECT_ZONE urgently. I am available for reassignment."
+    },
+    {
+      "step": 4,
+      "sender": "FF5",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "ALL",
+      "recips": [
+        "BD1",
+        "DR1",
+        "FF1",
+        "FF2",
+        "FF3",
+        "FF4",
+        "HELI1"
+      ],
+      "text": "FF5 at (9,38): Zone_B (10,38) extinguished and cleared. I am available for reassignment. Zone_C (34,38) has subsurface hotspots with deadline t=14 - needs DRONE INSPECT_ZONE and FIREFIGHTER support urgently."
+    },
+    {
+      "step": 4,
+      "sender": "HELI1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "ALL",
+      "recips": [
+        "BD1",
+        "DR1",
+        "FF1",
+        "FF2",
+        "FF3",
+        "FF4",
+        "FF5"
+      ],
+      "text": "HELI1: Zone_B (10,38) extinguished - no visible fires remain. I have 1/3 water and am available for reassignment. Zone_C (34,38) has subsurface hotspots with deadline t=14 - needs DRONE INSPECT_ZONE urgently. I can fly over rivers to assist if needed."
+    },
+    {
+      "step": 7,
+      "sender": "DR1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "ALL",
+      "recips": [
+        "BD1",
+        "FF1",
+        "FF2",
+        "FF3",
+        "FF4",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "DR1 at (10,10): Zone_A already thermal-scanned at t=0 - no subsurface hotspots confirmed. BD1 has completed firebreaks at (9,10) and (10,10). Zone_A fires show no crown shielding in current observation. FF units should be able to extinguish now. Zone_C (34,38) subsurface hotspots with deadline t=14 are urgent - I can fly there to INSPECT_ZONE if reassigned."
+    },
+    {
+      "step": 8,
+      "sender": "BD1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "ALL",
+      "recips": [
+        "DR1",
+        "FF1",
+        "FF2",
+        "FF3",
+        "FF4",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "BD1 at (11,13): Firebreak macro at (9,10) completed. Current observation shows NO crown shielding on any Zone_A fires at (9,10),(10,10),(11,10),(11,11). DR1 confirmed no subsurface hotspots. FF units can extinguish Zone_A now. I am idle and available for reassignment. Zone_C (34,38) subsurface hotspots with deadline t=14 are urgent - needs DRONE INSPECT_ZONE."
+    },
+    {
+      "step": 10,
+      "sender": "FF4",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "ALL",
+      "recips": [
+        "BD1",
+        "DR1",
+        "FF1",
+        "FF2",
+        "FF3",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "FF4 at (9,38) is idle with 1/4 water. Zone_B is clear. I can move to assist Zone_A (10,10) or Zone_C (34,38) if reassigned. Note: Zone_C is across the river at x=34 - only flying units can reach it."
+    },
+    {
+      "step": 11,
+      "sender": "FF3",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "ALL",
+      "recips": [
+        "BD1",
+        "DR1",
+        "FF1",
+        "FF2",
+        "FF4",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "FF3 at (9,38) is idle with 1/4 water. Zone_B is clear. I can move to assist Zone_A (10,10) which BD1 and DR1 confirmed is now extinguishable. Zone_C (34,38) is across the river - only flying units can reach it."
+    },
+    {
+      "step": 13,
+      "sender": "DR1",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "ALL",
+      "recips": [
+        "BD1",
+        "FF1",
+        "FF2",
+        "FF3",
+        "FF4",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "DR1 moving to Zone_C (34,38) to INSPECT_ZONE for subsurface hotspots. Deadline t=14 is critical. Zone_A (10,10) is confirmed clear - no subsurface hotspots, no crown shielding. FF units can extinguish remaining fires there. I will return after scanning Zone_C."
+    },
+    {
+      "step": 15,
+      "sender": "FF1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "ALL",
+      "recips": [
+        "BD1",
+        "DR1",
+        "FF2",
+        "FF3",
+        "FF4",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "FF1: Zone_A (10,10) cleared - no visible fires remain. I have 2/4 water and am available for reassignment. Zone_C (34,38) is across the river - only flying units can reach it. FF3/FF4 idle at (9,38) also available."
+    },
+    {
+      "step": 16,
+      "sender": "DR1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "ALL",
+      "recips": [
+        "BD1",
+        "FF1",
+        "FF2",
+        "FF3",
+        "FF4",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "DR1: INSPECT_ZONE at Zone_C (34,38) is RUNNING. I can see fires at (34,36) and (34,37) with subsurface hotspots, no crown shielding. Will report scan results shortly. HELLI - Zone_C is across the river, you can fly there to assist after my scan reveals hotspot locations."
+    },
+    {
+      "step": 18,
+      "sender": "DR1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "ALL",
+      "recips": [
+        "BD1",
+        "FF1",
+        "FF2",
+        "FF3",
+        "FF4",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "DR1: Zone_C (34,38) thermal scan complete - no subsurface hotspots on any visible fire tiles. 7 fires at intensity 1, no crown shielding. HELICOPTER can extinguish directly. Fires at (34,36),(34,37),(34,38),(34,39),(35,37),(35,38),(35,39)."
+    },
+    {
+      "step": 19,
+      "sender": "DR1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "ALL",
+      "recips": [
+        "BD1",
+        "FF1",
+        "FF2",
+        "FF3",
+        "FF4",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "DR1: INSPECT_ZONE at (34,36) complete. Zone_C fires at (34,36)-(35,39) have NO subsurface hotspots and NO crown shielding. All 7 tiles are intensity 1 and fully extinguishable by water. HELI1 can reach Zone_C across the river. FF units cannot cross."
+    },
+    {
+      "step": 22,
+      "sender": "FF3",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "ALL",
+      "recips": [
+        "BD1",
+        "DR1",
+        "FF1",
+        "FF2",
+        "FF4",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "FF3: Acknowledged Zone_A (10,10) cleared. I am at (6,14) with 1/4 water, heading to (10,10) to extinguish remaining fires. Zone_B (10,38) is clear. Zone_C (34,38) across river - only HELI1 can reach it. FF3/FF4 available for any south-side tasks."
+    },
+    {
+      "step": 25,
+      "sender": "DR1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "ALL",
+      "recips": [
+        "BD1",
+        "FF1",
+        "FF2",
+        "FF3",
+        "FF4",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "DR1: Inspecting Zone_C fires at (34,36)-(35,39). 8 fire tiles visible, intensity 1, no crown shielding, no subsurface hotspots detected yet. HELI1 can fly to Zone_C to extinguish. FF units cannot cross river at x=24-25."
+    },
+    {
+      "step": 26,
+      "sender": "DR1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "ALL",
+      "recips": [
+        "BD1",
+        "FF1",
+        "FF2",
+        "FF3",
+        "FF4",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "DR1: INSPECT_ZONE at (34,36) complete - no subsurface hotspots or crown shielding on any Zone_C fires. 8 fire tiles visible at (34,36)-(35,39), all intensity 1, no shielding. HELI1 can extinguish directly. Zone_C is across river - only flying units can reach."
+    },
+    {
+      "step": 27,
+      "sender": "DR1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "ALL",
+      "recips": [
+        "BD1",
+        "FF1",
+        "FF2",
+        "FF3",
+        "FF4",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "DR1 at (34,37): VERIFY_REPORT confirmed 7 fires in Zone_C (34,36-39). No subsurface hotspots or crown shielding on visible tiles. Now INSPECT_ZONE at (34,37) to scan for hidden hotspots. HELI1 can reach Zone_C - fires at (34,37),(34,38),(34,39),(35,36),(35,37),(35,38),(35,39)."
+    },
+    {
+      "step": 28,
+      "sender": "DR1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "ALL",
+      "recips": [
+        "BD1",
+        "FF1",
+        "FF2",
+        "FF3",
+        "FF4",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "DR1: INSPECT_ZONE at (34,37) complete - no subsurface hotspots in Zone_C. 7 fires visible at (34,37-39) and (35,36-39), all intensity 1, no crown shielding. Zone_C is across river - only HELI1 can reach it. HELI1 should prioritize extinguishing Zone_C."
+    },
+    {
+      "step": 29,
+      "sender": "DR1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "ALL",
+      "recips": [
+        "BD1",
+        "FF1",
+        "FF2",
+        "FF3",
+        "FF4",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "DR1: Zone_C (34,38) thermal scan complete - NO subsurface hotspots found. 7 fires visible at (34,37),(34,38),(34,39),(35,36),(35,37),(35,38),(35,39) - all intensity 1, no crown shielding. Zone_C is across river so only HELI1 can reach it. HELI1 please respond to Zone_C fires."
+    }
+  ],
+  "step_trace": [
+    {
+      "step": 1,
+      "woken_count": 8,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "CUT_FIREBREAK",
+          "xy": [
+            10,
+            10
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "DR1": {
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "INSPECT_ZONE",
+          "xy": [
+            10,
+            10
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF1": {
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "ALL",
+          "msg": "URGENT: Zone_A at (10,10) has crown-fuel shielding on all 5 visible fire tiles. FIREFIGHTER cannot extinguish until BULLDOZER cuts firebreaks. Dispatch BULLDOZER to (10,10) immediately. Deadline t=36."
+        },
+        "FF2": {
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "ALL",
+          "msg": "URGENT: Zone_A (10,10) has crown-fuel shielding on all 5 fire tiles. FIREFIGHTER cannot extinguish crown-shielded fires. Need BULLDOZER to CUT_FIREBREAK around Zone_A immediately. Deadline t=36."
+        },
+        "FF3": {
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            10,
+            38
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "ALL",
+          "msg": ""
+        },
+        "FF4": {
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            10,
+            38
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "ALL",
+          "msg": ""
+        },
+        "FF5": {
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            10,
+            38
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "ALL",
+          "msg": ""
+        },
+        "HELI1": {
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            10,
+            38
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "ALL",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 2,
+      "woken_count": 8,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            10,
+            10
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "ALL",
+          "msg": ""
+        },
+        "DR1": {
+          "reasons": [
+            "MACRO_COMPLETED",
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "ALL",
+          "msg": "DR1 thermal scan complete for Zone_A@(10,10): NO subsurface hotspots found. All 5 fire tiles are crown-shielded only. BULLDOZER needs to CUT_FIREBREAK around Zone_A to allow extinguishment. No hidden hotspot cleanup needed."
+        },
+        "FF1": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF2": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "ALL",
+          "msg": ""
+        },
+        "FF3": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            10,
+            38
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "ALL",
+          "msg": "Acknowledged FF1/FF2 reports on Zone_A (10,10) crown-shielding. I am handling Zone_B (10,38) - 3 fires visible, no crown shield. Requesting BULLDOZER to Zone_A (10,10) for CUT_FIREBREAK."
+        },
+        "FF4": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "ALL",
+          "msg": "Confirmed: Zone_A (10,10) has crown-fuel shielding per FF1 and FF2. BULLDOZER needed ASAP. I am handling Zone_B (10,38) - 3 fires visible, no shielding, extinguishing now."
+        },
+        "FF5": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "ALL",
+          "msg": "ACK on Zone_A (10,10) crown-shielded fires. I'm engaged at Zone_B (10,38) and cannot leave. BULLDOZER must be dispatched to (10,10) for CUT_FIREBREAK. Deadline t=36."
+        },
+        "HELI1": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "ALL",
+          "msg": "FYI: Zone_A (10,10) has crown-fuel shielding on all 5 fire tiles per FF1/FF2. Need BULLDOZER to CUT_FIREBREAK there. Deadline t=36. I am currently extinguishing Zone_B (10,38) with 2/3 water."
+        }
+      }
+    },
+    {
+      "step": 3,
+      "woken_count": 5,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "CUT_FIREBREAK",
+          "xy": [
+            9,
+            10
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF3": {
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_sunk_c",
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "ALL",
+          "msg": "FF3 at (9,36) continuing EXTINGUISH_ZONE at (10,38). I see fires at (10,39) and (11,39) in Zone_B. Zone_C (34,38) has subsurface hotspots with deadline t=14 - needs DRONE INSPECT_ZONE and additional FIREFIGHTER. I cannot leave Zone_B."
+        },
+        "FF4": {
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_sunk_c",
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF5": {
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_sunk_c",
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "HELI1": {
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_sunk_c",
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 4,
+      "woken_count": 1,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "CUT_FIREBREAK",
+          "xy": [
+            10,
+            10
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "ALL",
+          "msg": "BD1 completed firebreak at (9,10). Moving to cut firebreak at (10,10) next. Zone_A fires are not crown-shielded per current observation - may already be clearable by FIREFIGHTERS."
+        }
+      }
+    },
+    {
+      "step": 5,
+      "woken_count": 5,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "CUT_FIREBREAK",
+          "xy": [
+            9,
+            10
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "ALL",
+          "msg": "BD1 completed firebreak at (10,10). Now cutting firebreak at (9,10). Will continue cutting around remaining crown-shielded tiles in Zone_A."
+        },
+        "FF3": {
+          "reasons": [
+            "NEW_LOCAL_DISCOVERY:CLEARED_Zone_B"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            10,
+            38
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "ALL",
+          "msg": ""
+        },
+        "FF4": {
+          "reasons": [
+            "MACRO_COMPLETED",
+            "NEW_LOCAL_DISCOVERY:CLEARED_Zone_B"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "ALL",
+          "msg": "FF4 at (9,38). Zone_B@(10,38) cleared - no visible fires remain. I have 1/4 water. FF3 reported fires at (10,39) and (11,39) - those may need attention. Zone_C@(34,38) has subsurface hotspots with deadline t=14 - needs DRONE INSPECT_ZONE urgently. I am available for reassignment."
+        },
+        "FF5": {
+          "reasons": [
+            "MACRO_COMPLETED",
+            "NEW_LOCAL_DISCOVERY:CLEARED_Zone_B"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "ALL",
+          "msg": "FF5 at (9,38): Zone_B (10,38) extinguished and cleared. I am available for reassignment. Zone_C (34,38) has subsurface hotspots with deadline t=14 - needs DRONE INSPECT_ZONE and FIREFIGHTER support urgently."
+        },
+        "HELI1": {
+          "reasons": [
+            "MACRO_COMPLETED",
+            "NEW_LOCAL_DISCOVERY:CLEARED_Zone_B"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "ALL",
+          "msg": "HELI1: Zone_B (10,38) extinguished - no visible fires remain. I have 1/3 water and am available for reassignment. Zone_C (34,38) has subsurface hotspots with deadline t=14 - needs DRONE INSPECT_ZONE urgently. I can fly over rivers to assist if needed."
+        }
+      }
+    },
+    {
+      "step": 6,
+      "woken_count": 2,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "CUT_FIREBREAK",
+          "xy": [
+            10,
+            11
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF3": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "ALL",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 7,
+      "woken_count": 3,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "CUT_FIREBREAK",
+          "xy": [
+            11,
+            11
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF1": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            10,
+            10
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF2": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            10,
+            10
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 8,
+      "woken_count": 2,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "CUT_FIREBREAK",
+          "xy": [
+            9,
+            10
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "DR1": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "ALL",
+          "msg": "DR1 at (10,10): Zone_A already thermal-scanned at t=0 - no subsurface hotspots confirmed. BD1 has completed firebreaks at (9,10) and (10,10). Zone_A fires show no crown shielding in current observation. FF units should be able to extinguish now. Zone_C (34,38) subsurface hotspots with deadline t=14 are urgent - I can fly there to INSPECT_ZONE if reassigned."
+        }
+      }
+    },
+    {
+      "step": 9,
+      "woken_count": 1,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "ALL",
+          "msg": "BD1 at (11,13): Firebreak macro at (9,10) completed. Current observation shows NO crown shielding on any Zone_A fires at (9,10),(10,10),(11,10),(11,11). DR1 confirmed no subsurface hotspots. FF units can extinguish Zone_A now. I am idle and available for reassignment. Zone_C (34,38) subsurface hotspots with deadline t=14 are urgent - needs DRONE INSPECT_ZONE."
+        }
+      }
+    },
+    {
+      "step": 10,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 11,
+      "woken_count": 3,
+      "decisions": {
+        "FF4": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "ALL",
+          "msg": "FF4 at (9,38) is idle with 1/4 water. Zone_B is clear. I can move to assist Zone_A (10,10) or Zone_C (34,38) if reassigned. Note: Zone_C is across the river at x=34 - only flying units can reach it."
+        },
+        "FF5": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "ALL",
+          "msg": ""
+        },
+        "HELI1": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "ALL",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 12,
+      "woken_count": 1,
+      "decisions": {
+        "FF3": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "ALL",
+          "msg": "FF3 at (9,38) is idle with 1/4 water. Zone_B is clear. I can move to assist Zone_A (10,10) which BD1 and DR1 confirmed is now extinguishable. Zone_C (34,38) is across the river - only flying units can reach it."
+        }
+      }
+    },
+    {
+      "step": 13,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 14,
+      "woken_count": 1,
+      "decisions": {
+        "DR1": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "INSPECT_ZONE",
+          "xy": [
+            34,
+            38
+          ],
+          "org_action": null,
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "ALL",
+          "msg": "DR1 moving to Zone_C (34,38) to INSPECT_ZONE for subsurface hotspots. Deadline t=14 is critical. Zone_A (10,10) is confirmed clear - no subsurface hotspots, no crown shielding. FF units can extinguish remaining fires there. I will return after scanning Zone_C."
+        }
+      }
+    },
+    {
+      "step": 15,
+      "woken_count": 7,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "INBOX_MESSAGE",
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF1": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF2": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF3": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            10,
+            10
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "ALL",
+          "msg": ""
+        },
+        "FF4": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            10,
+            10
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "ALL",
+          "msg": ""
+        },
+        "FF5": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            10,
+            10
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "ALL",
+          "msg": ""
+        },
+        "HELI1": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "ALL",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 16,
+      "woken_count": 3,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "NEW_LOCAL_DISCOVERY:CLEARED_Zone_A"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF1": {
+          "reasons": [
+            "MACRO_COMPLETED",
+            "NEW_LOCAL_DISCOVERY:CLEARED_Zone_A"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "ALL",
+          "msg": "FF1: Zone_A (10,10) cleared - no visible fires remain. I have 2/4 water and am available for reassignment. Zone_C (34,38) is across the river - only flying units can reach it. FF3/FF4 idle at (9,38) also available."
+        },
+        "FF2": {
+          "reasons": [
+            "MACRO_COMPLETED",
+            "NEW_LOCAL_DISCOVERY:CLEARED_Zone_A"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 17,
+      "woken_count": 2,
+      "decisions": {
+        "DR1": {
+          "reasons": [
+            "NEW_LOCAL_DISCOVERY:Zone_C"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "ALL",
+          "msg": "DR1: INSPECT_ZONE at Zone_C (34,38) is RUNNING. I can see fires at (34,36) and (34,37) with subsurface hotspots, no crown shielding. Will report scan results shortly. HELLI - Zone_C is across the river, you can fly there to assist after my scan reveals hotspot locations."
+        },
+        "HELI1": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "ALL",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 18,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 19,
+      "woken_count": 1,
+      "decisions": {
+        "DR1": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "INSPECT_ZONE",
+          "xy": [
+            34,
+            36
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "ALL",
+          "msg": "DR1: Zone_C (34,38) thermal scan complete - no subsurface hotspots on any visible fire tiles. 7 fires at intensity 1, no crown shielding. HELICOPTER can extinguish directly. Fires at (34,36),(34,37),(34,38),(34,39),(35,37),(35,38),(35,39)."
+        }
+      }
+    },
+    {
+      "step": 20,
+      "woken_count": 1,
+      "decisions": {
+        "DR1": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "ALL",
+          "msg": "DR1: INSPECT_ZONE at (34,36) complete. Zone_C fires at (34,36)-(35,39) have NO subsurface hotspots and NO crown shielding. All 7 tiles are intensity 1 and fully extinguishable by water. HELI1 can reach Zone_C across the river. FF units cannot cross."
+        }
+      }
+    },
+    {
+      "step": 21,
+      "woken_count": 1,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "ALL",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 22,
+      "woken_count": 2,
+      "decisions": {
+        "FF1": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "ALL",
+          "msg": ""
+        },
+        "FF2": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "ALL",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 23,
+      "woken_count": 4,
+      "decisions": {
+        "FF3": {
+          "reasons": [
+            "NEW_LOCAL_DISCOVERY:CLEARED_Zone_A"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "ALL",
+          "msg": "FF3: Acknowledged Zone_A (10,10) cleared. I am at (6,14) with 1/4 water, heading to (10,10) to extinguish remaining fires. Zone_B (10,38) is clear. Zone_C (34,38) across river - only HELI1 can reach it. FF3/FF4 available for any south-side tasks."
+        },
+        "FF4": {
+          "reasons": [
+            "NEW_LOCAL_DISCOVERY:CLEARED_Zone_A"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "ALL",
+          "msg": ""
+        },
+        "FF5": {
+          "reasons": [
+            "NEW_LOCAL_DISCOVERY:CLEARED_Zone_A"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "ALL",
+          "msg": ""
+        },
+        "HELI1": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            34,
+            36
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "ALL",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 24,
+      "woken_count": 3,
+      "decisions": {
+        "FF3": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "ALL",
+          "msg": ""
+        },
+        "FF4": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "ALL",
+          "msg": ""
+        },
+        "FF5": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "ALL",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 25,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 26,
+      "woken_count": 2,
+      "decisions": {
+        "DR1": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "INSPECT_ZONE",
+          "xy": [
+            34,
+            36
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "ALL",
+          "msg": "DR1: Inspecting Zone_C fires at (34,36)-(35,39). 8 fire tiles visible, intensity 1, no crown shielding, no subsurface hotspots detected yet. HELI1 can fly to Zone_C to extinguish. FF units cannot cross river at x=24-25."
+        },
+        "HELI1": {
+          "reasons": [
+            "NEW_LOCAL_DISCOVERY:Zone_C"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 27,
+      "woken_count": 2,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "ALL",
+          "msg": ""
+        },
+        "DR1": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "VERIFY_REPORT",
+          "xy": [
+            34,
+            37
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "ALL",
+          "msg": "DR1: INSPECT_ZONE at (34,36) complete - no subsurface hotspots or crown shielding on any Zone_C fires. 8 fire tiles visible at (34,36)-(35,39), all intensity 1, no shielding. HELI1 can extinguish directly. Zone_C is across river - only flying units can reach."
+        }
+      }
+    },
+    {
+      "step": 28,
+      "woken_count": 3,
+      "decisions": {
+        "DR1": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "INSPECT_ZONE",
+          "xy": [
+            34,
+            37
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "ALL",
+          "msg": "DR1 at (34,37): VERIFY_REPORT confirmed 7 fires in Zone_C (34,36-39). No subsurface hotspots or crown shielding on visible tiles. Now INSPECT_ZONE at (34,37) to scan for hidden hotspots. HELI1 can reach Zone_C - fires at (34,37),(34,38),(34,39),(35,36),(35,37),(35,38),(35,39)."
+        },
+        "FF1": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "ALL",
+          "msg": ""
+        },
+        "FF2": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "ALL",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 29,
+      "woken_count": 1,
+      "decisions": {
+        "DR1": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "VERIFY_REPORT",
+          "xy": [
+            34,
+            38
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "ALL",
+          "msg": "DR1: INSPECT_ZONE at (34,37) complete - no subsurface hotspots in Zone_C. 7 fires visible at (34,37-39) and (35,36-39), all intensity 1, no crown shielding. Zone_C is across river - only HELI1 can reach it. HELI1 should prioritize extinguishing Zone_C."
+        }
+      }
+    },
+    {
+      "step": 30,
+      "woken_count": 4,
+      "decisions": {
+        "DR1": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "ALL",
+          "msg": "DR1: Zone_C (34,38) thermal scan complete - NO subsurface hotspots found. 7 fires visible at (34,37),(34,38),(34,39),(35,36),(35,37),(35,38),(35,39) - all intensity 1, no crown shielding. Zone_C is across river so only HELI1 can reach it. HELI1 please respond to Zone_C fires."
+        },
+        "FF3": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "ALL",
+          "msg": ""
+        },
+        "FF4": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "ALL",
+          "msg": ""
+        },
+        "FF5": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "ALL",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 31,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 32,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 33,
+      "woken_count": 1,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 34,
+      "woken_count": 2,
+      "decisions": {
+        "FF1": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "ALL",
+          "msg": ""
+        },
+        "FF2": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "ALL",
+          "msg": ""
+        }
+      }
+    }
+  ]
+}

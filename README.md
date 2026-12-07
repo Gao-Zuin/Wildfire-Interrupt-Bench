@@ -35,8 +35,9 @@ python3 -m wildfire_bench.eval_llm \
   --workers 4 \
   --tag my_run \
   --out-dir runs/my_run
-# 3. Inspect human-readable battle reports from any episode or run directory
-python3 -m wildfire_bench.replay_summary runs/my_run/
+# 3. Inspect included 65-episode baseline traces immediately (no GPU required)
+python3 -m wildfire_bench.replay_summary traces/qwen4_35b_a3b_s42/
+python3 -m wildfire_bench.replay_summary traces/qwen4_35b_a3b_s137/
 ```
 
 ---
@@ -77,8 +78,12 @@ Wildfire-Interrupt-Bench/
 │   ├── oracle_and_gates.py  # Decentralized Fog-of-War reference solver & 7 mathematical quality gates
 │   ├── eval_llm.py          # Zero-dependency OpenAI-compatible evaluation CLI (supports --resume)
 │   └── replay_summary.py    # Human-readable battle-report summarizer for JSON traces
+├── traces/
+│   ├── qwen4_35b_a3b_s42/   # 44 full trajectories (11 scenarios x 4 methods, seed=42)
+│   └── qwen4_35b_a3b_s137/  # 21 full trajectories (7 scenarios x 3 methods, seed=137)
 ├── docs/
-│   └── CODEBASE_MASTERY_ZH.md
+│   ├── CODEBASE_MASTERY_ZH.md
+│   └── BASELINE_AND_HYPERGRAPH_REPORT_ZH.md
 ├── CONTRIBUTING.md          # Collaborator contract & 3 zero-conflict parallel tracks
 ├── pyproject.toml
 └── LICENSE

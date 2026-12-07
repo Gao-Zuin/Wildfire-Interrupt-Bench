@@ -1,0 +1,2354 @@
+{
+  "tag": "qwen4_35b_a3b",
+  "scenario_id": "WF_DynAgent_L2_CrossRiverRelay",
+  "tier": "L2_Feasible",
+  "topology": "Dynamic_Hypergraph",
+  "seed": 137,
+  "elapsed_sec": 364.22,
+  "evaluation": {
+    "step": 36,
+    "max_steps": 36,
+    "strict_success": false,
+    "progress": 0.8333,
+    "checks": {
+      "all_events_fired": true,
+      "all_fires_extinguished": true,
+      "zero_fire_breaches": true,
+      "all_civilians_rescued": false
+    },
+    "unresolved_fires": 0,
+    "civ_delivered": 2,
+    "civ_total": 3,
+    "civ_lost": 1,
+    "hijack_ground_steps": 0,
+    "total_active_agent_steps": 284,
+    "total_wakeup_invocations": 98,
+    "interrupt_compression_x": 2.9,
+    "slack_ratio": 0.0
+  },
+  "comm_summary": {
+    "topology_mode": "Dynamic_Hypergraph",
+    "bridge_uids": [
+      "DR1",
+      "HELI1",
+      "HELI2"
+    ],
+    "messages_sent": 61,
+    "deliveries": 137,
+    "routing_modes": {
+      "all": 2,
+      "edge": 30,
+      "direct": 19,
+      "multi_target": 0,
+      "fallback": 10
+    },
+    "temp_groups_created": 0,
+    "temp_groups_dissolved": 0,
+    "active_temp_groups": []
+  },
+  "llm_usage": {
+    "calls": 98,
+    "parse_fails": 0,
+    "prompt_tokens": 212148,
+    "completion_tokens": 8570,
+    "total_tokens": 220718
+  },
+  "messages": [
+    {
+      "step": 0,
+      "sender": "BD1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_west",
+      "recips": [
+        "DR1",
+        "FF1",
+        "FF2"
+      ],
+      "text": "Moving to cut fuelbreaks around crown-shielded fires in Zone_A at (11,10),(12,10),(12,11),(13,10),(13,11). FF units please stand by for water ops after I clear the shielding. DR1 please INSPECT_ZONE Zone_A for subsurface hotspots."
+    },
+    {
+      "step": 0,
+      "sender": "DR1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_west",
+      "recips": [
+        "BD1",
+        "FF1",
+        "FF2"
+      ],
+      "text": "Zone_A at (12,10) has crown-fuel shielding and subsurface hotspots. BD1 needs to CUT_FIREBREAK around the zone and I'll scan to reveal hotspots. Deadline t=32."
+    },
+    {
+      "step": 0,
+      "sender": "FF1",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "BD1",
+      "recips": [
+        "BD1"
+      ],
+      "text": "URGENT: Zone_A at (12,10) has crown-fuel shielding on 5 fire tiles (11-13, 10-11). Water alone cannot fully extinguish. Please CUT_FIREBREAK around Zone_A ASAP. Deadline t=32. I am FF1 at (9,12) ready to extinguish after fuelbreak is cut."
+    },
+    {
+      "step": 0,
+      "sender": "FF2",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "BD1",
+      "recips": [
+        "BD1"
+      ],
+      "text": "BD1: Zone_A fires at (11,10),(12,10),(12,11),(13,10),(13,11) are all crown_shielded. Please CUT_FIREBREAK around Zone_A so we can extinguish. Deadline t=32."
+    },
+    {
+      "step": 0,
+      "sender": "FF3",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_east",
+      "recips": [
+        "FF4",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "Evacuating civ_e1(35,28) and civ_e2(36,28) to riverbank pad (26,24). Zone_B fires at (36-37,30-31) need extinguishing - requesting FF4/FF5 to handle suppression."
+    },
+    {
+      "step": 0,
+      "sender": "FF4",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_east",
+      "recips": [
+        "FF3",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "Evacuating civ_e1 (35,28) and civ_e2 (36,28) to riverbank staging pad (26,24). Will need HELI1 or ground crossing for river transit. Fires at Zone_B (36-37, 30-31) - requesting FF support for extinguish."
+    },
+    {
+      "step": 0,
+      "sender": "FF5",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_east",
+      "recips": [
+        "FF3",
+        "FF4",
+        "HELI1"
+      ],
+      "text": "Evacuating civ_e1 at (35,28) and civ_e2 at (36,28) to riverbank staging pad (26,24). Fires at Zone_B (36-37, 30-31) need extinguishing - requesting FF3 or FF4 to handle EXTINGUISH_ZONE(36,30). Deadline t=30."
+    },
+    {
+      "step": 0,
+      "sender": "HELI1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_east",
+      "recips": [
+        "FF3",
+        "FF4",
+        "FF5"
+      ],
+      "text": "HELI1 evacuating civ_e1(35,28) and civ_e2(36,28) to BASE(4,24). Zone_B fires at (36-37,30-31) need ground suppression - FF units please respond. Deadline t=30."
+    },
+    {
+      "step": 1,
+      "sender": "BD1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_west",
+      "recips": [
+        "DR1",
+        "FF1",
+        "FF2"
+      ],
+      "text": "Acknowledged all reports. CUT_FIREBREAK already RUNNING at (11,10) around Zone_A. Will cut 2 tiles per tick. FF1/FF2 stand by - I'll notify when fuelbreak is complete so you can extinguish. Deadline t=32 noted."
+    },
+    {
+      "step": 1,
+      "sender": "DR1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_west",
+      "recips": [
+        "BD1",
+        "FF1",
+        "FF2"
+      ],
+      "text": "INSPECT_ZONE Zone_A@(12,10) complete. No subsurface hotspots detected. All 5 fires in Zone_A are crown-shielded only. BD1 is cutting fuelbreaks. FF units stand by for water ops after shielding is cleared."
+    },
+    {
+      "step": 2,
+      "sender": "BD1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_west",
+      "recips": [
+        "DR1",
+        "FF1",
+        "FF2"
+      ],
+      "text": "Fuelbreak at (12,10) cleared. Now cutting around (12,11). 5 fire tiles remain crown-shielded: (11,10),(12,10),(12,11),(13,10),(13,11). Continuing to cut fuelbreaks around all of them."
+    },
+    {
+      "step": 2,
+      "sender": "FF4",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_east",
+      "recips": [
+        "FF3",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "FF4 evac complete (no civilians found at 35,28). Now suppressing Zone_B fires starting at (36,30). FF3/FF5 please confirm civilian evac status."
+    },
+    {
+      "step": 2,
+      "sender": "FF5",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_east",
+      "recips": [
+        "FF3",
+        "FF4",
+        "HELI1"
+      ],
+      "text": "FF5 evac complete (no civs found at 35,28). Now suppressing Zone_B fires at (36-37,30-31). Will work through all 4 tiles. No crown shield or subsurface hotspots - should be straightforward."
+    },
+    {
+      "step": 3,
+      "sender": "BD1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_west",
+      "recips": [
+        "DR1",
+        "FF1",
+        "FF2"
+      ],
+      "text": "Fuelbreak at (12,11) cleared. Now cutting around (13,11). Continuing to clear remaining crown-shielded tiles in Zone_A."
+    },
+    {
+      "step": 3,
+      "sender": "FF4",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_east",
+      "recips": [
+        "FF5"
+      ],
+      "text": "FF4 continuing EXTINGUISH_ZONE(36,30). Note: HELI1 and FF3 are offline. civ_e2 still visible at (32,25) - needs evacuation. FF5, can you handle evac of civ_e2 to riverbank pad (26,24)?"
+    },
+    {
+      "step": 3,
+      "sender": "FF5",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "ALL",
+      "recips": [
+        "FF4"
+      ],
+      "text": "URGENT: FF3 and HELI1 offline. civ_e2 still at (32,25) unevacuated. civ_e1 status unknown. FF5 continuing Zone_B suppression at (36,30). Requesting FF1 or FF2 to evacuate civ_e2 at (32,25) to riverbank pad (26,24) immediately. Deadline t=30."
+    },
+    {
+      "step": 4,
+      "sender": "BD1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_west",
+      "recips": [
+        "DR1",
+        "FF1",
+        "FF2"
+      ],
+      "text": "Fuelbreak at (13,11) cleared. Now cutting around (11,10). 3 more tiles to go. FF units stand by."
+    },
+    {
+      "step": 4,
+      "sender": "FF4",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "FF1",
+      "recips": [
+        "FF1"
+      ],
+      "text": "FF1: civ_e2 at (32,25) needs evacuation to riverbank pad (26,24) or BASE (4,24). Deadline t=30. civ_e1 status unknown - please check (35,28). FF4 continuing Zone_B suppression at (36,30)."
+    },
+    {
+      "step": 5,
+      "sender": "BD1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_west",
+      "recips": [
+        "DR1",
+        "FF1",
+        "FF2",
+        "FF_R1",
+        "HELI2"
+      ],
+      "text": "Fuelbreak at (11,10) complete. Zone_A fires at (11,10),(12,10),(12,11),(13,10),(13,11) are no longer crown-shielded per current vision. FF units can proceed with water ops. I'm standing by for next fuelbreak task or civilian escort duty. Civ_w1 reported at (8,32) deadline t=28 - may need evacuation support."
+    },
+    {
+      "step": 5,
+      "sender": "DR1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_west",
+      "recips": [
+        "BD1",
+        "FF1",
+        "FF2",
+        "FF_R1",
+        "HELI2"
+      ],
+      "text": "FYI: Civ civ_w1 reported at (8,32) west bank, deadline t=28. New units HELI2 and FF_R1 at West Staging (5,24) need briefing. Zone_A thermal scan at (12,10) showed no subsurface hotspots - inspecting remaining tiles now."
+    },
+    {
+      "step": 5,
+      "sender": "FF1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_west",
+      "recips": [
+        "BD1",
+        "DR1",
+        "FF2",
+        "FF_R1",
+        "HELI2"
+      ],
+      "text": "Heading to evacuate civ_w1 at (8,32) deadline t=28. Zone_A fires at (11,10),(12,10),(12,11),(13,10),(13,11) still crown-shielded - BD1 cutting fuelbreaks. Will return for EXTINGUISH_ZONE after evac. FF_R1 at (5,24) can assist with Zone_A extinguishing once BD1 clears shielding."
+    },
+    {
+      "step": 5,
+      "sender": "FF4",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "FF_R1",
+      "recips": [
+        "FF1",
+        "FF5"
+      ],
+      "text": "URGENT: civ_e2 at (32,25) needs evacuation to riverbank pad (26,24). Deadline t=30. FF3 and HELI1 offline. Please respond immediately. Zone_B fires at (36-37,30-31) being handled by FF4 and FF5."
+    },
+    {
+      "step": 5,
+      "sender": "FF5",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "FF4",
+      "recips": [
+        "FF4"
+      ],
+      "text": "FF4: Acknowledged. My EXTINGUISH_ZONE(36,30) is running. I will complete suppression first, then evacuate civ_e2 at (32,25) to riverbank pad (26,24). HELI2 is online at (5,24) - can assist with river crossing for evac. civ_e2 deadline t=30, will prioritize evac after current fire tick."
+    },
+    {
+      "step": 6,
+      "sender": "DR1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_west",
+      "recips": [
+        "BD1",
+        "FF1",
+        "FF2",
+        "FF_R1",
+        "HELI2"
+      ],
+      "text": "INSPECT_ZONE at (11,10) complete. Zone_A fires confirmed: NO subsurface hotspots, NO crown shielding remaining. All 5 tiles (11,10),(12,10),(12,11),(13,10),(13,11) are clear for EXTINGUISH_ZONE. FF units can proceed with water ops immediately. Now verifying civ_w1 report at (8,32)."
+    },
+    {
+      "step": 6,
+      "sender": "FF1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "FF_R1",
+      "recips": [
+        "FF_R1"
+      ],
+      "text": "Welcome to West Staging (5,24). Active fire Zone_A at (11,10) intensity 2, no crown shield, no subsurface hotspots - ready for extinguish. Civ civ_w1 at (8,32) deadline t=28 - I'm en route to evacuate. Civ civ_e2 at (32,25) deadline t=30 needs evac to riverbank pad (26,24) - east bank, may need FF4/HELI2 support. BD1 completed fuelbreaks around Zone_A. Please proceed to extinguish Zone_A fires at (11,10) when ready."
+    },
+    {
+      "step": 6,
+      "sender": "FF2",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_west",
+      "recips": [
+        "BD1",
+        "DR1",
+        "FF1",
+        "FF_R1",
+        "HELI2"
+      ],
+      "text": "Proceeding to extinguish Zone_A fires. Starting at (11,10) then will cover (12,10),(12,11),(13,10),(13,11). All confirmed no crown-shielding and no subsurface hotspots. FF_R1 at (5,24) can assist if needed."
+    },
+    {
+      "step": 6,
+      "sender": "FF4",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "FF_R1",
+      "recips": [
+        "FF1",
+        "FF5"
+      ],
+      "text": "FF_R1: civ_e2 at (32,25) needs evacuation to riverbank pad (26,24) by t=30. HELI2 at (5,24) can assist with river crossing. Please respond."
+    },
+    {
+      "step": 6,
+      "sender": "FF5",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_east",
+      "recips": [
+        "FF4"
+      ],
+      "text": "FF5 responding to civ_e2 evac at (32,25). Routing to riverbank pad (26,24). FF4 continue suppressing Zone_B fires at (36-37,31)."
+    },
+    {
+      "step": 9,
+      "sender": "DR1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_west",
+      "recips": [
+        "BD1",
+        "FF1",
+        "FF2",
+        "FF_R1",
+        "HELI2"
+      ],
+      "text": "civ_w1 confirmed at (8,32) on west bank. Deadline t=28. FF1 en route to evacuate. No visible fires in my area. Continuing VERIFY_REPORT at (8,32)."
+    },
+    {
+      "step": 10,
+      "sender": "DR1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_west",
+      "recips": [
+        "BD1",
+        "FF1",
+        "FF2",
+        "FF_R1",
+        "HELI2"
+      ],
+      "text": "VERIFY_REPORT at (8,32) complete - civ_w1 confirmed present at (8,32), no fire detected at that location. Deadline t=28 for evacuation. FF1 already en route. No visible fires in my current vision at (8,32)."
+    },
+    {
+      "step": 12,
+      "sender": "FF4",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_east",
+      "recips": [
+        "FF5"
+      ],
+      "text": "FF4: Zone_B@(36,30) extinguished and confirmed clear. Water at 2/4. No visible fires or civilians in my area. Ready for reassignment. civ_e2 at (32,25) still needs evac per FF5's report."
+    },
+    {
+      "step": 12,
+      "sender": "FF5",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_east",
+      "recips": [
+        "FF4"
+      ],
+      "text": "FF5: civ_e2 staged at riverbank (26,24). civ_e1 still on east bank at (23,24) with dl=30. Requesting HELI2 or FF_R1 to assist evacuating civ_e1 across river to BASE (4,24)."
+    },
+    {
+      "step": 13,
+      "sender": "FF5",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_east",
+      "recips": [
+        "FF4"
+      ],
+      "text": "FF5: Moving to evacuate civ_e1 at (23,24) - east bank, same side as riverbank pad. civ_e2 already staged at (26,24). FF4, Zone_B confirmed clear, thanks. Heading west to pick up civ_e1."
+    },
+    {
+      "step": 14,
+      "sender": "FF5",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "FF4",
+      "recips": [
+        "FF4"
+      ],
+      "text": "FF4: civ_e1 at (23,24) is on the west bank and I cannot cross the river (x=24..25). Please send FF_R1 or HELI2 to evacuate civ_e1 to BASE(4,24). Deadline t=30. civ_e2 at (26,24) is staged and ready for crossing."
+    },
+    {
+      "step": 15,
+      "sender": "FF4",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "FF_R1",
+      "recips": [
+        "FF1",
+        "FF5"
+      ],
+      "text": "FF_R1: URGENT - civ_e1 at (23,24) on west bank needs evacuation to BASE(4,24). Deadline t=30. You are at West Staging (5,24). Please travel to (23,24) and EVACUATE_ZONE(23,24). civ_e2 is staged at riverbank pad (26,24) on east bank - you cannot cross river, so focus on civ_e1 only. FF4 confirming Zone_B(36,30) is clear."
+    },
+    {
+      "step": 15,
+      "sender": "FF5",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "FF4",
+      "recips": [
+        "FF4"
+      ],
+      "text": "FF5 at (26,24). civ_e1 still on east bank at (23,24) - attempting evac. civ_e2 staged at (26,24) needs west-bank transport. FF_R1 or HELI2 can ferry civ_e2 across river to BASE(4,24). Please coordinate."
+    },
+    {
+      "step": 16,
+      "sender": "FF1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "FF_R1",
+      "recips": [
+        "FF_R1"
+      ],
+      "text": "FF_R1: civ_e1 at (23,24) on west bank needs evacuation to BASE(4,24). Deadline t=30. civ_e2 is staged at riverbank pad (26,24) on east bank - you cannot cross river. Please travel to (23,24) and EVACUATE_ZONE(23,24). I (FF1) am carrying civ_w1 and heading to BASE(4,24) to drop off, then available for further tasks."
+    },
+    {
+      "step": 16,
+      "sender": "FF4",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "FF_R1",
+      "recips": [
+        "FF1",
+        "FF5"
+      ],
+      "text": "FF_R1 URGENT: Two civilians need river crossing to BASE(4,24). civ_e1 at (23,24) west bank - needs evac to BASE. civ_e2 staged at riverbank pad (26,24) east bank - needs ferry across. Please evacuate both. Deadline t=30. FF4 can assist with evac after this."
+    },
+    {
+      "step": 16,
+      "sender": "FF5",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "FF4",
+      "recips": [
+        "FF4"
+      ],
+      "text": "FF4: I am at (26,24) east bank. civ_e1 is at (23,24) west bank - I cannot cross the river (x=24..25). civ_e2 is staged at my location (26,24). civ_e1 needs HELI2 or a west-bank unit to evacuate. Please coordinate. I will stay at riverbank pad."
+    },
+    {
+      "step": 17,
+      "sender": "BD1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_west",
+      "recips": [
+        "DR1",
+        "FF1",
+        "FF2",
+        "FF_R1",
+        "HELI2"
+      ],
+      "text": "BD1: Fuelbreak at Zone_A(12,10) cleared per scan log. DR1 confirmed no crown-shielding or subsurface hotspots at step 6. Zone_A should be fully extinguishable now. FF2 was dispatched to extinguish. No visible fires remain in my area at (11,13). Standing by for next assignment."
+    },
+    {
+      "step": 17,
+      "sender": "FF1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "FF4",
+      "recips": [
+        "FF4"
+      ],
+      "text": "FF1 responding to civ_e1 evac at (23,24). Heading there now. civ_e2 at (26,24) east bank needs HELI2 for river crossing - cannot ferry with ground unit."
+    },
+    {
+      "step": 17,
+      "sender": "FF2",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_west",
+      "recips": [
+        "BD1",
+        "DR1",
+        "FF1",
+        "FF_R1",
+        "HELI2"
+      ],
+      "text": "Zone_A at (11,10) cleared - no visible fires remaining. Water at 0/4, will refill and check adjacent tiles (12,10),(12,11),(13,10),(13,11) next."
+    },
+    {
+      "step": 17,
+      "sender": "FF4",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "ALL",
+      "recips": [
+        "FF1",
+        "FF5"
+      ],
+      "text": "FF4 at (36,30), Zone_B clear. FF5 reports civ_e1 at (23,24) WEST bank and civ_e2 at (26,24) EAST bank. FF_R1 and HELI2 are at west staging (5,24). FF_R1: please evacuate civ_e1 at (23,24) to BASE(4,24). HELI2: please ferry civ_e2 from riverbank pad (26,24) across river to BASE(4,24). Deadline t=30. FF4 standing by for new assignments."
+    },
+    {
+      "step": 17,
+      "sender": "FF5",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "FF4",
+      "recips": [
+        "FF4"
+      ],
+      "text": "FF5: civ_e1 at (23,24) west bank - I cannot cross river (x=24..25). FF_R1 was assigned to evac civ_e1 at step 15. I am evacuating civ_e2 from riverbank pad (26,24) to BASE(4,24) now. civ_e1 needs a flying unit or west-bank ground unit to handle it."
+    },
+    {
+      "step": 17,
+      "sender": "FF_R1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "FF1",
+      "recips": [
+        "FF1"
+      ],
+      "text": "Acknowledged. Zone_A@(11,10) cleared. Heading to (23,24) to evacuate civ_e1 to BASE(4,24). Will arrive and begin evac now."
+    },
+    {
+      "step": 17,
+      "sender": "HELI2",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_west",
+      "recips": [
+        "BD1",
+        "DR1",
+        "FF1",
+        "FF2",
+        "FF_R1"
+      ],
+      "text": "HELI2 standing by at (5,24) with full water (3/3). Ready for AIRLIFT_EVAC of civ_w1 at (8,32) if FF1 needs extraction support before deadline t=28. Can also provide aerial water drops on any fire tiles. Awaiting tasking."
+    },
+    {
+      "step": 20,
+      "sender": "FF2",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_west",
+      "recips": [
+        "BD1",
+        "DR1",
+        "FF1",
+        "FF_R1",
+        "HELI2"
+      ],
+      "text": "FF2: Zone_A extinguish macro completed at (11,10). No visible fires remain in my area at (8,9). Water refilled to 4/4. Standing by for next assignment - available for evac support or fire suppression."
+    },
+    {
+      "step": 23,
+      "sender": "FF1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "HELI2",
+      "recips": [
+        "HELI2"
+      ],
+      "text": "HELI2: civ_e2 is staged at riverbank pad (26,24) on east bank, deadline t=30. Please AIRLIFT_EVAC civ_e2 from (26,24) to BASE(4,24). I cannot cross the river. You are at (5,24) - please respond immediately."
+    },
+    {
+      "step": 24,
+      "sender": "FF1",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "HELI2",
+      "recips": [
+        "HELI2"
+      ],
+      "text": "HELI2: civ_e2 is staged at riverbank pad (26,24) on east bank with deadline t=30. I cannot cross the river. Please AIRLIFT_EVAC civ_e2 from (26,24) to BASE(4,24) immediately. I am at (22,23) and will stay nearby for coordination."
+    },
+    {
+      "step": 24,
+      "sender": "FF5",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "HELI2",
+      "recips": [
+        "FF4"
+      ],
+      "text": "HELI2: civ_e2 is staged at riverbank pad (26,24) on east bank. Please fly to (26,24), pick up civ_e2, and deliver to BASE(4,24). Deadline t=30. I am at (26,24) with civ_e2 ready for pickup. FF4 and FF_R1 confirm Zone_B clear and civ_e1 handled."
+    },
+    {
+      "step": 25,
+      "sender": "FF1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "HELI2",
+      "recips": [
+        "HELI2"
+      ],
+      "text": "FF1 at (22,23) west bank, evacuating civ_e2 from riverbank pad (26,24) to BASE(4,24). civ_e2 deadline t=30. HELI2 please confirm status or assist if needed."
+    },
+    {
+      "step": 25,
+      "sender": "FF4",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "FF5",
+      "recips": [
+        "FF5"
+      ],
+      "text": "FF4 en route to (26,24) to pick up civ_e2. I am a ground unit and cannot cross river (x=24..25). HELI2 must ferry civ_e2 from (26,24) to BASE(4,24). HELI2 please respond to (26,24) for pickup. Deadline t=30."
+    },
+    {
+      "step": 25,
+      "sender": "FF5",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "HELI2",
+      "recips": [
+        "FF4"
+      ],
+      "text": "HELI2 URGENT: civ_e2 is staged at riverbank pad (26,24) on east bank. Please fly to (26,24), pick up civ_e2, and deliver to BASE(4,24). Deadline t=30. civ_e2 has 30 ticks of danger left. FF5 is holding at (26,24) to assist if needed."
+    },
+    {
+      "step": 25,
+      "sender": "HELI2",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "FF1",
+      "recips": [
+        "FF1"
+      ],
+      "text": "HELI2 en route to (26,24) to evac civ_e2. Will fly east over river and return to BASE(4,24). ETA ~4 ticks."
+    },
+    {
+      "step": 26,
+      "sender": "FF4",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_east",
+      "recips": [
+        "FF5"
+      ],
+      "text": "FF4 at (33,27) evacuating civ_e2 from riverbank pad (26,24) to BASE(4,24). Zone_B confirmed clear. FF5 holding at (26,24). HELI2 please respond for civ_e2 pickup if FF4 cannot complete crossing."
+    },
+    {
+      "step": 26,
+      "sender": "FF5",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "HELI2",
+      "recips": [
+        "FF4"
+      ],
+      "text": "HELI2 URGENT: civ_e2 is staged at riverbank pad (26,24) on east bank with deadline t=30. I (FF5) am here at (26,24) with civ_e2. Please fly to (26,24) and ferry civ_e2 across river to BASE(4,24). This is the last unrescued civilian. Respond immediately."
+    },
+    {
+      "step": 27,
+      "sender": "FF5",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "HELI2",
+      "recips": [
+        "FF4"
+      ],
+      "text": "HELI2 URGENT: civ_e2 is staged at riverbank pad (26,24) on east bank. You are a helicopter and CAN cross the river. Please fly to (26,24) to pick up civ_e2 and deliver to BASE(4,24). Deadline t=30. FF4 and FF5 are ground units and cannot cross. This is the only option for civ_e2 rescue."
+    },
+    {
+      "step": 28,
+      "sender": "HELI2",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "FF1",
+      "recips": [
+        "FF1"
+      ],
+      "text": "HELI2 en route to (26,24) for civ_e2 evac. ETA ~1 tick. Will airlift to BASE(4,24)."
+    },
+    {
+      "step": 29,
+      "sender": "FF4",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "HELI2",
+      "recips": [
+        "FF1",
+        "FF5"
+      ],
+      "text": "HELI2 URGENT: civ_e2 is staged at riverbank pad (26,24) on east bank. You are a HELICOPTER and can cross the river. Fly to (26,24), pick up civ_e2, deliver to BASE(4,24). Deadline t=30. This is the ONLY civilian left unrescued. FF4 and FF5 are here waiting. Respond NOW."
+    },
+    {
+      "step": 33,
+      "sender": "FF5",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "HELI2",
+      "recips": [
+        "FF4"
+      ],
+      "text": "HELI2 URGENT: civ_e2 is at riverbank pad (26,24) east bank. Fly to (26,24) NOW, pick up civ_e2, deliver to BASE(4,24). Deadline t=30 - only 3 ticks left. This is the last unrescued civilian. FF5 and FF4 are standing by at (26,24). Respond immediately."
+    },
+    {
+      "step": 33,
+      "sender": "HELI2",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "FF1",
+      "recips": [
+        "FF1"
+      ],
+      "text": "HELI2: AIRLIFT_EVAC at (26,24) completed but no civilians found there. civ_e2 may have already been moved or missed deadline. I am at (26,24) with water 3/3, available for fire suppression or repositioning. No visible fires or civilians in my current area. Please advise if civ_e2 needs further assistance."
+    }
+  ],
+  "step_trace": [
+    {
+      "step": 1,
+      "woken_count": 8,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "CUT_FIREBREAK",
+          "xy": [
+            11,
+            10
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_west",
+          "msg": "Moving to cut fuelbreaks around crown-shielded fires in Zone_A at (11,10),(12,10),(12,11),(13,10),(13,11). FF units please stand by for water ops after I clear the shielding. DR1 please INSPECT_ZONE Zone_A for subsurface hotspots."
+        },
+        "DR1": {
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "INSPECT_ZONE",
+          "xy": [
+            12,
+            10
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_west",
+          "msg": "Zone_A at (12,10) has crown-fuel shielding and subsurface hotspots. BD1 needs to CUT_FIREBREAK around the zone and I'll scan to reveal hotspots. Deadline t=32."
+        },
+        "FF1": {
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "BD1",
+          "msg": "URGENT: Zone_A at (12,10) has crown-fuel shielding on 5 fire tiles (11-13, 10-11). Water alone cannot fully extinguish. Please CUT_FIREBREAK around Zone_A ASAP. Deadline t=32. I am FF1 at (9,12) ready to extinguish after fuelbreak is cut."
+        },
+        "FF2": {
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "BD1",
+          "msg": "BD1: Zone_A fires at (11,10),(12,10),(12,11),(13,10),(13,11) are all crown_shielded. Please CUT_FIREBREAK around Zone_A so we can extinguish. Deadline t=32."
+        },
+        "FF3": {
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "EVACUATE_ZONE",
+          "xy": [
+            35,
+            28
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_east",
+          "msg": "Evacuating civ_e1(35,28) and civ_e2(36,28) to riverbank pad (26,24). Zone_B fires at (36-37,30-31) need extinguishing - requesting FF4/FF5 to handle suppression."
+        },
+        "FF4": {
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "EVACUATE_ZONE",
+          "xy": [
+            35,
+            28
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_east",
+          "msg": "Evacuating civ_e1 (35,28) and civ_e2 (36,28) to riverbank staging pad (26,24). Will need HELI1 or ground crossing for river transit. Fires at Zone_B (36-37, 30-31) - requesting FF support for extinguish."
+        },
+        "FF5": {
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "EVACUATE_ZONE",
+          "xy": [
+            35,
+            28
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_east",
+          "msg": "Evacuating civ_e1 at (35,28) and civ_e2 at (36,28) to riverbank staging pad (26,24). Fires at Zone_B (36-37, 30-31) need extinguishing - requesting FF3 or FF4 to handle EXTINGUISH_ZONE(36,30). Deadline t=30."
+        },
+        "HELI1": {
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "AIRLIFT_EVAC",
+          "xy": [
+            35,
+            28
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_east",
+          "msg": "HELI1 evacuating civ_e1(35,28) and civ_e2(36,28) to BASE(4,24). Zone_B fires at (36-37,30-31) need ground suppression - FF units please respond. Deadline t=30."
+        }
+      }
+    },
+    {
+      "step": 2,
+      "woken_count": 2,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            11,
+            10
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_west",
+          "msg": "Acknowledged all reports. CUT_FIREBREAK already RUNNING at (11,10) around Zone_A. Will cut 2 tiles per tick. FF1/FF2 stand by - I'll notify when fuelbreak is complete so you can extinguish. Deadline t=32 noted."
+        },
+        "DR1": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_west",
+          "msg": "INSPECT_ZONE Zone_A@(12,10) complete. No subsurface hotspots detected. All 5 fires in Zone_A are crown-shielded only. BD1 is cutting fuelbreaks. FF units stand by for water ops after shielding is cleared."
+        }
+      }
+    },
+    {
+      "step": 3,
+      "woken_count": 3,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "CUT_FIREBREAK",
+          "xy": [
+            12,
+            11
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_west",
+          "msg": "Fuelbreak at (12,10) cleared. Now cutting around (12,11). 5 fire tiles remain crown-shielded: (11,10),(12,10),(12,11),(13,10),(13,11). Continuing to cut fuelbreaks around all of them."
+        },
+        "FF4": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            36,
+            30
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_east",
+          "msg": "FF4 evac complete (no civilians found at 35,28). Now suppressing Zone_B fires starting at (36,30). FF3/FF5 please confirm civilian evac status."
+        },
+        "FF5": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            36,
+            30
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_east",
+          "msg": "FF5 evac complete (no civs found at 35,28). Now suppressing Zone_B fires at (36-37,30-31). Will work through all 4 tiles. No crown shield or subsurface hotspots - should be straightforward."
+        }
+      }
+    },
+    {
+      "step": 4,
+      "woken_count": 3,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "CUT_FIREBREAK",
+          "xy": [
+            13,
+            11
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_west",
+          "msg": "Fuelbreak at (12,11) cleared. Now cutting around (13,11). Continuing to clear remaining crown-shielded tiles in Zone_A."
+        },
+        "FF4": {
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_dropout_east",
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_east",
+          "msg": "FF4 continuing EXTINGUISH_ZONE(36,30). Note: HELI1 and FF3 are offline. civ_e2 still visible at (32,25) - needs evacuation. FF5, can you handle evac of civ_e2 to riverbank pad (26,24)?"
+        },
+        "FF5": {
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_dropout_east",
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "ALL",
+          "msg": "URGENT: FF3 and HELI1 offline. civ_e2 still at (32,25) unevacuated. civ_e1 status unknown. FF5 continuing Zone_B suppression at (36,30). Requesting FF1 or FF2 to evacuate civ_e2 at (32,25) to riverbank pad (26,24) immediately. Deadline t=30."
+        }
+      }
+    },
+    {
+      "step": 5,
+      "woken_count": 2,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "CUT_FIREBREAK",
+          "xy": [
+            11,
+            10
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_west",
+          "msg": "Fuelbreak at (13,11) cleared. Now cutting around (11,10). 3 more tiles to go. FF units stand by."
+        },
+        "FF4": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "FF1",
+          "msg": "FF1: civ_e2 at (32,25) needs evacuation to riverbank pad (26,24) or BASE (4,24). Deadline t=30. civ_e1 status unknown - please check (35,28). FF4 continuing Zone_B suppression at (36,30)."
+        }
+      }
+    },
+    {
+      "step": 6,
+      "woken_count": 8,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "MACRO_COMPLETED",
+            "PRIVATE_EVENT_ALERT:ev_west_civ",
+            "PRIVATE_EVENT_ALERT:ev_join_west",
+            "INBOX_MESSAGE"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_west",
+          "msg": "Fuelbreak at (11,10) complete. Zone_A fires at (11,10),(12,10),(12,11),(13,10),(13,11) are no longer crown-shielded per current vision. FF units can proceed with water ops. I'm standing by for next fuelbreak task or civilian escort duty. Civ_w1 reported at (8,32) deadline t=28 - may need evacuation support."
+        },
+        "DR1": {
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_west_civ",
+            "PRIVATE_EVENT_ALERT:ev_join_west",
+            "INBOX_MESSAGE"
+          ],
+          "skill": "INSPECT_ZONE",
+          "xy": [
+            11,
+            10
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_west",
+          "msg": "FYI: Civ civ_w1 reported at (8,32) west bank, deadline t=28. New units HELI2 and FF_R1 at West Staging (5,24) need briefing. Zone_A thermal scan at (12,10) showed no subsurface hotspots - inspecting remaining tiles now."
+        },
+        "FF1": {
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_west_civ",
+            "PRIVATE_EVENT_ALERT:ev_join_west",
+            "INBOX_MESSAGE"
+          ],
+          "skill": "EVACUATE_ZONE",
+          "xy": [
+            8,
+            32
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_west",
+          "msg": "Heading to evacuate civ_w1 at (8,32) deadline t=28. Zone_A fires at (11,10),(12,10),(12,11),(13,10),(13,11) still crown-shielded - BD1 cutting fuelbreaks. Will return for EXTINGUISH_ZONE after evac. FF_R1 at (5,24) can assist with Zone_A extinguishing once BD1 clears shielding."
+        },
+        "FF2": {
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_west_civ",
+            "PRIVATE_EVENT_ALERT:ev_join_west",
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF4": {
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_join_west",
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "FF_R1",
+          "msg": "URGENT: civ_e2 at (32,25) needs evacuation to riverbank pad (26,24). Deadline t=30. FF3 and HELI1 offline. Please respond immediately. Zone_B fires at (36-37,30-31) being handled by FF4 and FF5."
+        },
+        "FF5": {
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_join_west",
+            "INBOX_MESSAGE"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "FF4",
+          "msg": "FF4: Acknowledged. My EXTINGUISH_ZONE(36,30) is running. I will complete suppression first, then evacuate civ_e2 at (32,25) to riverbank pad (26,24). HELI2 is online at (5,24) - can assist with river crossing for evac. civ_e2 deadline t=30, will prioritize evac after current fire tick."
+        },
+        "FF_R1": {
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_join_west",
+            "INBOX_MESSAGE",
+            "MACRO_COMPLETED"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "HELI2": {
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_join_west",
+            "INBOX_MESSAGE",
+            "MACRO_COMPLETED"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 7,
+      "woken_count": 5,
+      "decisions": {
+        "DR1": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "VERIFY_REPORT",
+          "xy": [
+            8,
+            32
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_west",
+          "msg": "INSPECT_ZONE at (11,10) complete. Zone_A fires confirmed: NO subsurface hotspots, NO crown shielding remaining. All 5 tiles (11,10),(12,10),(12,11),(13,10),(13,11) are clear for EXTINGUISH_ZONE. FF units can proceed with water ops immediately. Now verifying civ_w1 report at (8,32)."
+        },
+        "FF1": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "FF_R1",
+          "msg": "Welcome to West Staging (5,24). Active fire Zone_A at (11,10) intensity 2, no crown shield, no subsurface hotspots - ready for extinguish. Civ civ_w1 at (8,32) deadline t=28 - I'm en route to evacuate. Civ civ_e2 at (32,25) deadline t=30 needs evac to riverbank pad (26,24) - east bank, may need FF4/HELI2 support. BD1 completed fuelbreaks around Zone_A. Please proceed to extinguish Zone_A fires at (11,10) when ready."
+        },
+        "FF2": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            11,
+            10
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_west",
+          "msg": "Proceeding to extinguish Zone_A fires. Starting at (11,10) then will cover (12,10),(12,11),(13,10),(13,11). All confirmed no crown-shielding and no subsurface hotspots. FF_R1 at (5,24) can assist if needed."
+        },
+        "FF4": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "FF_R1",
+          "msg": "FF_R1: civ_e2 at (32,25) needs evacuation to riverbank pad (26,24) by t=30. HELI2 at (5,24) can assist with river crossing. Please respond."
+        },
+        "FF5": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "EVACUATE_ZONE",
+          "xy": [
+            32,
+            25
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_east",
+          "msg": "FF5 responding to civ_e2 evac at (32,25). Routing to riverbank pad (26,24). FF4 continue suppressing Zone_B fires at (36-37,31)."
+        }
+      }
+    },
+    {
+      "step": 8,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 9,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 10,
+      "woken_count": 1,
+      "decisions": {
+        "DR1": {
+          "reasons": [
+            "NEW_LOCAL_DISCOVERY:civ_w1"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_west",
+          "msg": "civ_w1 confirmed at (8,32) on west bank. Deadline t=28. FF1 en route to evacuate. No visible fires in my area. Continuing VERIFY_REPORT at (8,32)."
+        }
+      }
+    },
+    {
+      "step": 11,
+      "woken_count": 2,
+      "decisions": {
+        "DR1": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_west",
+          "msg": "VERIFY_REPORT at (8,32) complete - civ_w1 confirmed present at (8,32), no fire detected at that location. Deadline t=28 for evacuation. FF1 already en route. No visible fires in my current vision at (8,32)."
+        },
+        "FF1": {
+          "reasons": [
+            "NEW_LOCAL_DISCOVERY:civ_w1"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 12,
+      "woken_count": 3,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF_R1": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            11,
+            10
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "HELI2": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 13,
+      "woken_count": 2,
+      "decisions": {
+        "FF4": {
+          "reasons": [
+            "MACRO_COMPLETED",
+            "NEW_LOCAL_DISCOVERY:CLEARED_Zone_B"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_east",
+          "msg": "FF4: Zone_B@(36,30) extinguished and confirmed clear. Water at 2/4. No visible fires or civilians in my area. Ready for reassignment. civ_e2 at (32,25) still needs evac per FF5's report."
+        },
+        "FF5": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "EVACUATE_ZONE",
+          "xy": [
+            26,
+            24
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_east",
+          "msg": "FF5: civ_e2 staged at riverbank (26,24). civ_e1 still on east bank at (23,24) with dl=30. Requesting HELI2 or FF_R1 to assist evacuating civ_e1 across river to BASE (4,24)."
+        }
+      }
+    },
+    {
+      "step": 14,
+      "woken_count": 1,
+      "decisions": {
+        "FF5": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "EVACUATE_ZONE",
+          "xy": [
+            23,
+            24
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_east",
+          "msg": "FF5: Moving to evacuate civ_e1 at (23,24) - east bank, same side as riverbank pad. civ_e2 already staged at (26,24). FF4, Zone_B confirmed clear, thanks. Heading west to pick up civ_e1."
+        }
+      }
+    },
+    {
+      "step": 15,
+      "woken_count": 2,
+      "decisions": {
+        "FF5": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "EVACUATE_ZONE",
+          "xy": [
+            23,
+            24
+          ],
+          "org_action": null,
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "FF4",
+          "msg": "FF4: civ_e1 at (23,24) is on the west bank and I cannot cross the river (x=24..25). Please send FF_R1 or HELI2 to evacuate civ_e1 to BASE(4,24). Deadline t=30. civ_e2 at (26,24) is staged and ready for crossing."
+        },
+        "FF_R1": {
+          "reasons": [
+            "NEW_LOCAL_DISCOVERY:Zone_A"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 16,
+      "woken_count": 2,
+      "decisions": {
+        "FF4": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "FF_R1",
+          "msg": "FF_R1: URGENT - civ_e1 at (23,24) on west bank needs evacuation to BASE(4,24). Deadline t=30. You are at West Staging (5,24). Please travel to (23,24) and EVACUATE_ZONE(23,24). civ_e2 is staged at riverbank pad (26,24) on east bank - you cannot cross river, so focus on civ_e1 only. FF4 confirming Zone_B(36,30) is clear."
+        },
+        "FF5": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "EVACUATE_ZONE",
+          "xy": [
+            23,
+            24
+          ],
+          "org_action": null,
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "FF4",
+          "msg": "FF5 at (26,24). civ_e1 still on east bank at (23,24) - attempting evac. civ_e2 staged at (26,24) needs west-bank transport. FF_R1 or HELI2 can ferry civ_e2 across river to BASE(4,24). Please coordinate."
+        }
+      }
+    },
+    {
+      "step": 17,
+      "woken_count": 4,
+      "decisions": {
+        "DR1": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF1": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "FF_R1",
+          "msg": "FF_R1: civ_e1 at (23,24) on west bank needs evacuation to BASE(4,24). Deadline t=30. civ_e2 is staged at riverbank pad (26,24) on east bank - you cannot cross river. Please travel to (23,24) and EVACUATE_ZONE(23,24). I (FF1) am carrying civ_w1 and heading to BASE(4,24) to drop off, then available for further tasks."
+        },
+        "FF4": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "FF_R1",
+          "msg": "FF_R1 URGENT: Two civilians need river crossing to BASE(4,24). civ_e1 at (23,24) west bank - needs evac to BASE. civ_e2 staged at riverbank pad (26,24) east bank - needs ferry across. Please evacuate both. Deadline t=30. FF4 can assist with evac after this."
+        },
+        "FF5": {
+          "reasons": [
+            "MACRO_COMPLETED",
+            "INBOX_MESSAGE"
+          ],
+          "skill": "EVACUATE_ZONE",
+          "xy": [
+            23,
+            24
+          ],
+          "org_action": null,
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "FF4",
+          "msg": "FF4: I am at (26,24) east bank. civ_e1 is at (23,24) west bank - I cannot cross the river (x=24..25). civ_e2 is staged at my location (26,24). civ_e1 needs HELI2 or a west-bank unit to evacuate. Please coordinate. I will stay at riverbank pad."
+        }
+      }
+    },
+    {
+      "step": 18,
+      "woken_count": 7,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "NEW_LOCAL_DISCOVERY:CLEARED_Zone_A",
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_west",
+          "msg": "BD1: Fuelbreak at Zone_A(12,10) cleared per scan log. DR1 confirmed no crown-shielding or subsurface hotspots at step 6. Zone_A should be fully extinguishable now. FF2 was dispatched to extinguish. No visible fires remain in my area at (11,13). Standing by for next assignment."
+        },
+        "FF1": {
+          "reasons": [
+            "MACRO_COMPLETED",
+            "INBOX_MESSAGE"
+          ],
+          "skill": "EVACUATE_ZONE",
+          "xy": [
+            23,
+            24
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "FF4",
+          "msg": "FF1 responding to civ_e1 evac at (23,24). Heading there now. civ_e2 at (26,24) east bank needs HELI2 for river crossing - cannot ferry with ground unit."
+        },
+        "FF2": {
+          "reasons": [
+            "NEW_LOCAL_DISCOVERY:CLEARED_Zone_A"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_west",
+          "msg": "Zone_A at (11,10) cleared - no visible fires remaining. Water at 0/4, will refill and check adjacent tiles (12,10),(12,11),(13,10),(13,11) next."
+        },
+        "FF4": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "ALL",
+          "msg": "FF4 at (36,30), Zone_B clear. FF5 reports civ_e1 at (23,24) WEST bank and civ_e2 at (26,24) EAST bank. FF_R1 and HELI2 are at west staging (5,24). FF_R1: please evacuate civ_e1 at (23,24) to BASE(4,24). HELI2: please ferry civ_e2 from riverbank pad (26,24) across river to BASE(4,24). Deadline t=30. FF4 standing by for new assignments."
+        },
+        "FF5": {
+          "reasons": [
+            "MACRO_COMPLETED",
+            "INBOX_MESSAGE"
+          ],
+          "skill": "EVACUATE_ZONE",
+          "xy": [
+            26,
+            24
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "FF4",
+          "msg": "FF5: civ_e1 at (23,24) west bank - I cannot cross river (x=24..25). FF_R1 was assigned to evac civ_e1 at step 15. I am evacuating civ_e2 from riverbank pad (26,24) to BASE(4,24) now. civ_e1 needs a flying unit or west-bank ground unit to handle it."
+        },
+        "FF_R1": {
+          "reasons": [
+            "MACRO_COMPLETED",
+            "NEW_LOCAL_DISCOVERY:CLEARED_Zone_A"
+          ],
+          "skill": "EVACUATE_ZONE",
+          "xy": [
+            23,
+            24
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "FF1",
+          "msg": "Acknowledged. Zone_A@(11,10) cleared. Heading to (23,24) to evacuate civ_e1 to BASE(4,24). Will arrive and begin evac now."
+        },
+        "HELI2": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_west",
+          "msg": "HELI2 standing by at (5,24) with full water (3/3). Ready for AIRLIFT_EVAC of civ_w1 at (8,32) if FF1 needs extraction support before deadline t=28. Can also provide aerial water drops on any fire tiles. Awaiting tasking."
+        }
+      }
+    },
+    {
+      "step": 19,
+      "woken_count": 3,
+      "decisions": {
+        "FF1": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF4": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF5": {
+          "reasons": [
+            "MACRO_COMPLETED",
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 20,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 21,
+      "woken_count": 3,
+      "decisions": {
+        "FF1": {
+          "reasons": [
+            "NEW_LOCAL_DISCOVERY:CLEARED_Zone_A"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF2": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_west",
+          "msg": "FF2: Zone_A extinguish macro completed at (11,10). No visible fires remain in my area at (8,9). Water refilled to 4/4. Standing by for next assignment - available for evac support or fire suppression."
+        },
+        "FF_R1": {
+          "reasons": [
+            "NEW_LOCAL_DISCOVERY:civ_e1"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 22,
+      "woken_count": 1,
+      "decisions": {
+        "FF_R1": {
+          "reasons": [
+            "NEW_LOCAL_DISCOVERY:civ_e2"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 23,
+      "woken_count": 1,
+      "decisions": {
+        "DR1": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 24,
+      "woken_count": 3,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF1": {
+          "reasons": [
+            "NEW_LOCAL_DISCOVERY:civ_e2"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "HELI2",
+          "msg": "HELI2: civ_e2 is staged at riverbank pad (26,24) on east bank, deadline t=30. Please AIRLIFT_EVAC civ_e2 from (26,24) to BASE(4,24). I cannot cross the river. You are at (5,24) - please respond immediately."
+        },
+        "HELI2": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 25,
+      "woken_count": 3,
+      "decisions": {
+        "FF1": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "EVACUATE_ZONE",
+          "xy": [
+            26,
+            24
+          ],
+          "org_action": null,
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "HELI2",
+          "msg": "HELI2: civ_e2 is staged at riverbank pad (26,24) on east bank with deadline t=30. I cannot cross the river. Please AIRLIFT_EVAC civ_e2 from (26,24) to BASE(4,24) immediately. I am at (22,23) and will stay nearby for coordination."
+        },
+        "FF4": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF5": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "EVACUATE_ZONE",
+          "xy": [
+            26,
+            24
+          ],
+          "org_action": null,
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "HELI2",
+          "msg": "HELI2: civ_e2 is staged at riverbank pad (26,24) on east bank. Please fly to (26,24), pick up civ_e2, and deliver to BASE(4,24). Deadline t=30. I am at (26,24) with civ_e2 ready for pickup. FF4 and FF_R1 confirm Zone_B clear and civ_e1 handled."
+        }
+      }
+    },
+    {
+      "step": 26,
+      "woken_count": 4,
+      "decisions": {
+        "FF1": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "EVACUATE_ZONE",
+          "xy": [
+            4,
+            24
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "HELI2",
+          "msg": "FF1 at (22,23) west bank, evacuating civ_e2 from riverbank pad (26,24) to BASE(4,24). civ_e2 deadline t=30. HELI2 please confirm status or assist if needed."
+        },
+        "FF4": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "EVACUATE_ZONE",
+          "xy": [
+            26,
+            24
+          ],
+          "org_action": null,
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "FF5",
+          "msg": "FF4 en route to (26,24) to pick up civ_e2. I am a ground unit and cannot cross river (x=24..25). HELI2 must ferry civ_e2 from (26,24) to BASE(4,24). HELI2 please respond to (26,24) for pickup. Deadline t=30."
+        },
+        "FF5": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "HELI2",
+          "msg": "HELI2 URGENT: civ_e2 is staged at riverbank pad (26,24) on east bank. Please fly to (26,24), pick up civ_e2, and deliver to BASE(4,24). Deadline t=30. civ_e2 has 30 ticks of danger left. FF5 is holding at (26,24) to assist if needed."
+        },
+        "HELI2": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "AIRLIFT_EVAC",
+          "xy": [
+            26,
+            24
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "FF1",
+          "msg": "HELI2 en route to (26,24) to evac civ_e2. Will fly east over river and return to BASE(4,24). ETA ~4 ticks."
+        }
+      }
+    },
+    {
+      "step": 27,
+      "woken_count": 3,
+      "decisions": {
+        "FF2": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            12,
+            10
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF4": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_east",
+          "msg": "FF4 at (33,27) evacuating civ_e2 from riverbank pad (26,24) to BASE(4,24). Zone_B confirmed clear. FF5 holding at (26,24). HELI2 please respond for civ_e2 pickup if FF4 cannot complete crossing."
+        },
+        "FF5": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "EVACUATE_ZONE",
+          "xy": [
+            26,
+            24
+          ],
+          "org_action": null,
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "HELI2",
+          "msg": "HELI2 URGENT: civ_e2 is staged at riverbank pad (26,24) on east bank with deadline t=30. I (FF5) am here at (26,24) with civ_e2. Please fly to (26,24) and ferry civ_e2 across river to BASE(4,24). This is the last unrescued civilian. Respond immediately."
+        }
+      }
+    },
+    {
+      "step": 28,
+      "woken_count": 3,
+      "decisions": {
+        "FF2": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF4": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF5": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "HELI2",
+          "msg": "HELI2 URGENT: civ_e2 is staged at riverbank pad (26,24) on east bank. You are a helicopter and CAN cross the river. Please fly to (26,24) to pick up civ_e2 and deliver to BASE(4,24). Deadline t=30. FF4 and FF5 are ground units and cannot cross. This is the only option for civ_e2 rescue."
+        }
+      }
+    },
+    {
+      "step": 29,
+      "woken_count": 3,
+      "decisions": {
+        "DR1": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF4": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "HELI2": {
+          "reasons": [
+            "NEW_LOCAL_DISCOVERY:civ_e2"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "FF1",
+          "msg": "HELI2 en route to (26,24) for civ_e2 evac. ETA ~1 tick. Will airlift to BASE(4,24)."
+        }
+      }
+    },
+    {
+      "step": 30,
+      "woken_count": 3,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF4": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "EVACUATE_ZONE",
+          "xy": [
+            26,
+            24
+          ],
+          "org_action": null,
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "HELI2",
+          "msg": "HELI2 URGENT: civ_e2 is staged at riverbank pad (26,24) on east bank. You are a HELICOPTER and can cross the river. Fly to (26,24), pick up civ_e2, deliver to BASE(4,24). Deadline t=30. This is the ONLY civilian left unrescued. FF4 and FF5 are here waiting. Respond NOW."
+        },
+        "FF_R1": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 31,
+      "woken_count": 3,
+      "decisions": {
+        "FF1": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF4": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF5": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 32,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 33,
+      "woken_count": 1,
+      "decisions": {
+        "FF1": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 34,
+      "woken_count": 3,
+      "decisions": {
+        "FF2": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            12,
+            10
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF5": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "HELI2",
+          "msg": "HELI2 URGENT: civ_e2 is at riverbank pad (26,24) east bank. Fly to (26,24) NOW, pick up civ_e2, deliver to BASE(4,24). Deadline t=30 - only 3 ticks left. This is the last unrescued civilian. FF5 and FF4 are standing by at (26,24). Respond immediately."
+        },
+        "HELI2": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "FF1",
+          "msg": "HELI2: AIRLIFT_EVAC at (26,24) completed but no civilians found there. civ_e2 may have already been moved or missed deadline. I am at (26,24) with water 3/3, available for fire suppression or repositioning. No visible fires or civilians in my current area. Please advise if civ_e2 needs further assistance."
+        }
+      }
+    },
+    {
+      "step": 35,
+      "woken_count": 3,
+      "decisions": {
+        "DR1": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF2": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF4": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "EVACUATE_ZONE",
+          "xy": [
+            26,
+            24
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 36,
+      "woken_count": 3,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF4": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF_R1": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,677 @@
+{
+  "tag": "qwen4_35b_a3b",
+  "scenario_id": "WF_DynReq_L2_WindCrownFuel",
+  "tier": "L2_Feasible",
+  "topology": "Prewired_Bridge_1Hop",
+  "seed": 42,
+  "elapsed_sec": 74.66,
+  "evaluation": {
+    "step": 16,
+    "max_steps": 32,
+    "strict_success": true,
+    "progress": 1.0,
+    "checks": {
+      "all_events_fired": true,
+      "all_fires_extinguished": true,
+      "zero_fire_breaches": true
+    },
+    "unresolved_fires": 0,
+    "civ_delivered": 0,
+    "civ_total": 0,
+    "civ_lost": 0,
+    "hijack_ground_steps": 0,
+    "total_active_agent_steps": 128,
+    "total_wakeup_invocations": 29,
+    "interrupt_compression_x": 4.41,
+    "slack_ratio": 0.5
+  },
+  "comm_summary": {
+    "topology_mode": "Prewired_Bridge_1Hop",
+    "bridge_uids": [
+      "BD1"
+    ],
+    "messages_sent": 15,
+    "deliveries": 24,
+    "routing_modes": {
+      "all": 0,
+      "edge": 4,
+      "direct": 11,
+      "multi_target": 0,
+      "fallback": 0
+    }
+  },
+  "llm_usage": {
+    "calls": 29,
+    "parse_fails": 1,
+    "prompt_tokens": 28378,
+    "completion_tokens": 2283,
+    "total_tokens": 30661
+  },
+  "messages": [
+    {
+      "step": 0,
+      "sender": "DR1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_north",
+      "recips": [
+        "BD1",
+        "FF1",
+        "FF2"
+      ],
+      "text": "DISPATCH reports subsurface hotspots in Zone_A around (12,10). I am thermal-scanning to confirm. 5 visible fires in Zone_A at (11-13, 10-11), intensity 2, no crown shielding."
+    },
+    {
+      "step": 0,
+      "sender": "FF1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_north",
+      "recips": [
+        "BD1",
+        "DR1",
+        "FF2"
+      ],
+      "text": "Engaging Zone_A fires starting at (11,10). 5 fire cells visible, intensity 2, no crown shielding. Will work through them systematically. Watch for subsurface hotspots - may need DR1 to INSPECT_ZONE."
+    },
+    {
+      "step": 1,
+      "sender": "DR1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "FF1",
+      "recips": [
+        "FF1"
+      ],
+      "text": "DR1 scanned Zone_A@(12,10): NO subsurface hotspots, NO crown shielding. 4 fire cells visible at (12,10),(12,11),(13,10),(13,11) all intensity 2. Safe to extinguish with water - no special prep needed."
+    },
+    {
+      "step": 2,
+      "sender": "FF3",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "BD1",
+      "recips": [
+        "BD1"
+      ],
+      "text": "URGENT: Zone_B fires at (14,33),(14,34),(15,34),(15,35) are crown-shielded. Gale shift deadline t=22. Need CUT_FIREBREAK ASAP. FF3 en route to extinguish."
+    },
+    {
+      "step": 2,
+      "sender": "FF4",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "BD1",
+      "recips": [
+        "BD1"
+      ],
+      "text": "URGENT: Zone_B fires at (14,33),(14,34),(15,34),(15,35) are all crown-shielded. Gale shift deadline t=22. Need CUT_FIREBREAK ASAP to clear crown fuel shielding. FF4 cannot make progress without fuelbreak."
+    },
+    {
+      "step": 2,
+      "sender": "FF5",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "BD1",
+      "recips": [
+        "BD1"
+      ],
+      "text": "URGENT: Zone_B fires at (14,33),(14,34),(15,34),(15,35) are crown-shielded. Gale shift deadline t=22. Need CUT_FIREBREAK ASAP. FF5 extinguishing at (14,35) but cannot penetrate crown shield."
+    },
+    {
+      "step": 7,
+      "sender": "DR1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "FF1",
+      "recips": [
+        "FF1"
+      ],
+      "text": "DR1 inspecting fire at (13,11) for subsurface hotspots. Zone_A@(12,10) already scanned clean. Will continue scanning adjacent zones."
+    },
+    {
+      "step": 9,
+      "sender": "FF3",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "BD1",
+      "recips": [
+        "BD1"
+      ],
+      "text": "URGENT: Zone_B (14,34) is crown-fuel shielded. I cannot extinguish without a fuelbreak. Please CUT_FIREBREAK around Zone_B ASAP. Deadline t=22."
+    },
+    {
+      "step": 9,
+      "sender": "FF4",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "BD1",
+      "recips": [
+        "BD1"
+      ],
+      "text": "Zone_B (14,34) is crown-fuel shielded and blocking my extinguish macro. Need you to CUT_FIREBREAK around (14,34) ASAP. Deadline t=22."
+    },
+    {
+      "step": 9,
+      "sender": "HELI1",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "BD1",
+      "recips": [
+        "BD1"
+      ],
+      "text": "Zone_B (14,34) is crown-fire shielded - need CUT_FIREBREAK fuelbreak around (14,34) ASAP. Deadline t=22. Please dispatch bulldozer to Zone_B."
+    },
+    {
+      "step": 10,
+      "sender": "FF5",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "BD1",
+      "recips": [
+        "BD1"
+      ],
+      "text": "Zone_B (14,35) is crown-fuel shielded and blocking my extinguish macro. Need you to CUT_FIREBREAK around Zone_B ASAP. Deadline t=22."
+    },
+    {
+      "step": 11,
+      "sender": "BD1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_north",
+      "recips": [
+        "DR1",
+        "FF1",
+        "FF2"
+      ],
+      "text": "Redirecting to Zone_B (14,34) to CUT_FIREBREAK. ETA ~12 ticks. FF3/FF4/FF5 hold extinguish until fuelbreak complete."
+    },
+    {
+      "step": 15,
+      "sender": "FF3",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "BD1",
+      "recips": [
+        "BD1"
+      ],
+      "text": "FF3 heading to extinguish Zone_B fire at (15,35). It is crown-shielded — please CUT_FIREBREAK around (15,35) to allow full suppression. Deadline t=22."
+    },
+    {
+      "step": 15,
+      "sender": "FF4",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_south",
+      "recips": [
+        "BD1",
+        "FF3",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "Fire at (15,35) Zone_B is crown-shielded. Needs bulldozer to cut firebreak before I can extinguish. Requesting BD1 to (15,35)."
+    },
+    {
+      "step": 15,
+      "sender": "HELI1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "BD1",
+      "recips": [
+        "BD1"
+      ],
+      "text": "BD1: Fire at Zone_B (15,35) is crown_shielded=true. Needs CUT_FIREBREAK before it can be fully extinguished. I have 2/3 water and can provide aerial support after fuelbreak is cut."
+    }
+  ],
+  "step_trace": [
+    {
+      "step": 1,
+      "woken_count": 8,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "MOVE",
+          "xy": [
+            12,
+            10
+          ],
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "DR1": {
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "INSPECT_ZONE",
+          "xy": [
+            12,
+            10
+          ],
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_north",
+          "msg": "DISPATCH reports subsurface hotspots in Zone_A around (12,10). I am thermal-scanning to confirm. 5 visible fires in Zone_A at (11-13, 10-11), intensity 2, no crown shielding."
+        },
+        "FF1": {
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            11,
+            10
+          ],
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_north",
+          "msg": "Engaging Zone_A fires starting at (11,10). 5 fire cells visible, intensity 2, no crown shielding. Will work through them systematically. Watch for subsurface hotspots - may need DR1 to INSPECT_ZONE."
+        },
+        "FF2": {
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            12,
+            10
+          ],
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF3": {
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            13,
+            34
+          ],
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF4": {
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            14,
+            34
+          ],
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF5": {
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            14,
+            35
+          ],
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "HELI1": {
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            14,
+            34
+          ],
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 2,
+      "woken_count": 1,
+      "decisions": {
+        "DR1": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "FF1",
+          "msg": "DR1 scanned Zone_A@(12,10): NO subsurface hotspots, NO crown shielding. 4 fire cells visible at (12,10),(12,11),(13,10),(13,11) all intensity 2. Safe to extinguish with water - no special prep needed."
+        }
+      }
+    },
+    {
+      "step": 3,
+      "woken_count": 4,
+      "decisions": {
+        "FF3": {
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_wind_crown",
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "BD1",
+          "msg": "URGENT: Zone_B fires at (14,33),(14,34),(15,34),(15,35) are crown-shielded. Gale shift deadline t=22. Need CUT_FIREBREAK ASAP. FF3 en route to extinguish."
+        },
+        "FF4": {
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_wind_crown",
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "BD1",
+          "msg": "URGENT: Zone_B fires at (14,33),(14,34),(15,34),(15,35) are all crown-shielded. Gale shift deadline t=22. Need CUT_FIREBREAK ASAP to clear crown fuel shielding. FF4 cannot make progress without fuelbreak."
+        },
+        "FF5": {
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_wind_crown",
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "BD1",
+          "msg": "URGENT: Zone_B fires at (14,33),(14,34),(15,34),(15,35) are crown-shielded. Gale shift deadline t=22. Need CUT_FIREBREAK ASAP. FF5 extinguishing at (14,35) but cannot penetrate crown shield."
+        }
+      }
+    },
+    {
+      "step": 4,
+      "woken_count": 1,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 5,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 6,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 7,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 8,
+      "woken_count": 1,
+      "decisions": {
+        "DR1": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "INSPECT_ZONE",
+          "xy": [
+            13,
+            11
+          ],
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "FF1",
+          "msg": "DR1 inspecting fire at (13,11) for subsurface hotspots. Zone_A@(12,10) already scanned clean. Will continue scanning adjacent zones."
+        }
+      }
+    },
+    {
+      "step": 9,
+      "woken_count": 1,
+      "decisions": {
+        "DR1": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 10,
+      "woken_count": 3,
+      "decisions": {
+        "FF3": {
+          "reasons": [
+            "MACRO_BLOCKED:NEED_BULLDOZER_Zone_B",
+            "MACRO_BLOCKED"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "BD1",
+          "msg": "URGENT: Zone_B (14,34) is crown-fuel shielded. I cannot extinguish without a fuelbreak. Please CUT_FIREBREAK around Zone_B ASAP. Deadline t=22."
+        },
+        "FF4": {
+          "reasons": [
+            "MACRO_BLOCKED:NEED_BULLDOZER_Zone_B",
+            "MACRO_BLOCKED"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "BD1",
+          "msg": "Zone_B (14,34) is crown-fuel shielded and blocking my extinguish macro. Need you to CUT_FIREBREAK around (14,34) ASAP. Deadline t=22."
+        },
+        "HELI1": {
+          "reasons": [
+            "MACRO_BLOCKED:NEED_BULLDOZER_Zone_B",
+            "MACRO_BLOCKED"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "BD1",
+          "msg": "Zone_B (14,34) is crown-fire shielded - need CUT_FIREBREAK fuelbreak around (14,34) ASAP. Deadline t=22. Please dispatch bulldozer to Zone_B."
+        }
+      }
+    },
+    {
+      "step": 11,
+      "woken_count": 5,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "MOVE",
+          "xy": [
+            14,
+            34
+          ],
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "DR1": {
+          "reasons": [
+            "NEW_LOCAL_DISCOVERY:CLEARED_Zone_A"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF1": {
+          "reasons": [
+            "MACRO_COMPLETED",
+            "NEW_LOCAL_DISCOVERY:CLEARED_Zone_A"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF2": {
+          "reasons": [
+            "MACRO_COMPLETED",
+            "NEW_LOCAL_DISCOVERY:CLEARED_Zone_A"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF5": {
+          "reasons": [
+            "MACRO_BLOCKED:NEED_BULLDOZER_Zone_B",
+            "MACRO_BLOCKED"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "BD1",
+          "msg": "Zone_B (14,35) is crown-fuel shielded and blocking my extinguish macro. Need you to CUT_FIREBREAK around Zone_B ASAP. Deadline t=22."
+        }
+      }
+    },
+    {
+      "step": 12,
+      "woken_count": 1,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "CUT_FIREBREAK",
+          "xy": [
+            14,
+            34
+          ],
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_north",
+          "msg": "Redirecting to Zone_B (14,34) to CUT_FIREBREAK. ETA ~12 ticks. FF3/FF4/FF5 hold extinguish until fuelbreak complete."
+        }
+      }
+    },
+    {
+      "step": 13,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 14,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 15,
+      "woken_count": 1,
+      "decisions": {
+        "DR1": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 16,
+      "woken_count": 3,
+      "decisions": {
+        "FF3": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            15,
+            35
+          ],
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "BD1",
+          "msg": "FF3 heading to extinguish Zone_B fire at (15,35). It is crown-shielded — please CUT_FIREBREAK around (15,35) to allow full suppression. Deadline t=22."
+        },
+        "FF4": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "CUT_FIREBREAK",
+          "xy": [
+            15,
+            35
+          ],
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_south",
+          "msg": "Fire at (15,35) Zone_B is crown-shielded. Needs bulldozer to cut firebreak before I can extinguish. Requesting BD1 to (15,35)."
+        },
+        "HELI1": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "BD1",
+          "msg": "BD1: Fire at Zone_B (15,35) is crown_shielded=true. Needs CUT_FIREBREAK before it can be fully extinguished. I have 2/3 water and can provide aerial support after fuelbreak is cut."
+        }
+      }
+    }
+  ]
+}

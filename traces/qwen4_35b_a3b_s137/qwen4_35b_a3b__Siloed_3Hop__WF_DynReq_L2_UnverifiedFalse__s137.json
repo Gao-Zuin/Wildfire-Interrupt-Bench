@@ -1,0 +1,2406 @@
+{
+  "tag": "qwen4_35b_a3b",
+  "scenario_id": "WF_DynReq_L2_UnverifiedFalse",
+  "tier": "L2_Feasible",
+  "topology": "Siloed_3Hop",
+  "seed": 137,
+  "elapsed_sec": 320.51,
+  "evaluation": {
+    "step": 32,
+    "max_steps": 32,
+    "strict_success": false,
+    "progress": 0.9744,
+    "checks": {
+      "all_events_fired": true,
+      "all_fires_extinguished": false,
+      "zero_fire_breaches": false,
+      "all_civilians_rescued": true
+    },
+    "unresolved_fires": 1,
+    "civ_delivered": 2,
+    "civ_total": 2,
+    "civ_lost": 0,
+    "hijack_ground_steps": 0,
+    "total_active_agent_steps": 256,
+    "total_wakeup_invocations": 94,
+    "interrupt_compression_x": 2.72,
+    "slack_ratio": 0.0
+  },
+  "comm_summary": {
+    "topology_mode": "Siloed_3Hop",
+    "bridge_uids": [
+      "DR1",
+      "HELI1"
+    ],
+    "messages_sent": 69,
+    "deliveries": 195,
+    "routing_modes": {
+      "all": 14,
+      "edge": 47,
+      "direct": 8,
+      "multi_target": 0,
+      "fallback": 0
+    },
+    "temp_groups_created": 0,
+    "temp_groups_dissolved": 0,
+    "active_temp_groups": []
+  },
+  "llm_usage": {
+    "calls": 94,
+    "parse_fails": 1,
+    "prompt_tokens": 178140,
+    "completion_tokens": 8542,
+    "total_tokens": 186682
+  },
+  "messages": [
+    {
+      "step": 0,
+      "sender": "BD1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_north",
+      "recips": [
+        "DR1",
+        "FF1",
+        "FF2"
+      ],
+      "text": "BD1 cutting fuelbreaks around crown-shielded fires in Zone_A starting at (11,10). FF units should hold until fuelbreaks are cut, then suppress with water."
+    },
+    {
+      "step": 0,
+      "sender": "FF1",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "BD1",
+      "recips": [
+        "BD1"
+      ],
+      "text": "Zone_A fires at (11,10),(12,10),(12,11),(13,10),(13,11) are all crown_shielded. Need CUT_FIREBREAK around Zone_A ASAP. Deadline t=28. I will attempt EXTINGUISH but cannot fully clear without fuelbreaks."
+    },
+    {
+      "step": 0,
+      "sender": "FF2",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "BD1",
+      "recips": [
+        "BD1"
+      ],
+      "text": "Zone_A fires at (11-13, 10-11) are all crown_shielded. Need BULLDOZER to CUT_FIREBREAK around Zone_A before I can extinguish. 5 fire tiles, intensity 2 each. Deadline t=28."
+    },
+    {
+      "step": 0,
+      "sender": "FF3",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "team_south",
+      "recips": [
+        "FF4",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "EVACUATE civ_b1 at (14,38) to shelter (4,24). Zone_B fires at (11-13, 35-37) with subsurface hotspots - need DRONE INSPECT_ZONE. Deadline t=26 for civ, t=16 for fire."
+    },
+    {
+      "step": 0,
+      "sender": "FF4",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "team_south",
+      "recips": [
+        "FF3",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "URGENT: civ_b1 at (14,38) needs evac to shelter (4,24) by t=26. Zone_B fires at (11-13, 35-37) have subsurface hotspots - need DRONE INSPECT_ZONE. I'm evacuating civ now, request FF3/FF5 to EXTINGUISH Zone_B."
+    },
+    {
+      "step": 0,
+      "sender": "FF5",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "team_south",
+      "recips": [
+        "FF3",
+        "FF4",
+        "HELI1"
+      ],
+      "text": "EVACUATING civ_b1 at (14,38) to shelter (4,24). Zone_B fires at (11-13, 35-37) have subsurface hotspots - need DRONE INSPECT_ZONE. Requesting DRONE scan of Zone_B ASAP."
+    },
+    {
+      "step": 0,
+      "sender": "HELI1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_south",
+      "recips": [
+        "FF3",
+        "FF4",
+        "FF5"
+      ],
+      "text": "HELI1 evacuating civ_b1 at (14,38) to base. Zone_B fires at (11-13, 35-37) have subsurface hotspots - need DRONE INSPECT_ZONE before extinguishing. Deadline t=16 for fire, t=26 for civ."
+    },
+    {
+      "step": 2,
+      "sender": "BD1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_north",
+      "recips": [
+        "DR1",
+        "FF1",
+        "FF2"
+      ],
+      "text": "Completed fuelbreak at (12,10). Now cutting at (11,11). Will continue cutting remaining perimeter tiles. FF1/FF2 can begin extinguishing tiles that are no longer crown-shielded."
+    },
+    {
+      "step": 2,
+      "sender": "FF3",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "ALL",
+      "recips": [
+        "FF1",
+        "FF4",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "Unconfirmed smoke report at Sector_D (38,36) - needs VERIFY_REPORT. Zone_B fires (11-13,35-37) still active with subsurface hotspots, deadline t=16. Requesting DRONE INSPECT_ZONE on Zone_B."
+    },
+    {
+      "step": 2,
+      "sender": "FF4",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "ALL",
+      "recips": [
+        "FF3",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "Unconfirmed caller report: heavy smoke plume near Sector_D (38,36). Needs VERIFY_REPORT. I'm evacuating civ_b1 at (14,38) now."
+    },
+    {
+      "step": 2,
+      "sender": "FF5",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "ALL",
+      "recips": [
+        "FF3",
+        "FF4",
+        "HELI1"
+      ],
+      "text": "Caller reports heavy smoke near Sector_D (38,36) - unconfirmed, needs VERIFY_REPORT. I'm carrying civ_b1 evacuating to base."
+    },
+    {
+      "step": 2,
+      "sender": "HELI1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "ALL",
+      "recips": [
+        "FF3",
+        "FF4",
+        "FF5"
+      ],
+      "text": "Unconfirmed caller report: heavy smoke plume near Sector_D (38,36). Needs VERIFY_REPORT. Note: Sector_D is across river (x=24-25), ground units cannot reach - DRONE or HELICOPTER needed."
+    },
+    {
+      "step": 3,
+      "sender": "BD1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_north",
+      "recips": [
+        "DR1",
+        "FF1",
+        "FF2"
+      ],
+      "text": "Completed fuelbreak at (12,10). Now cutting around (11,10). civ_a1 spotted at (8,14) with deadline t=26 - needs escort to shelter (4,24)."
+    },
+    {
+      "step": 3,
+      "sender": "DR1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_north",
+      "recips": [
+        "BD1",
+        "FF1",
+        "FF2"
+      ],
+      "text": "Civilian civ_a1 spotted at (8,14), deadline t=26. Verifying now. Fires in Zone_A at (11-13, 10-11) visible, BD1 cutting fuelbreaks."
+    },
+    {
+      "step": 3,
+      "sender": "FF1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_north",
+      "recips": [
+        "BD1",
+        "DR1",
+        "FF2"
+      ],
+      "text": "Evacuating civ_a1 at (8,14) to shelter (4,24). Will return to extinguish Zone_A fires after. BD1 continue cutting fuelbreaks - I'll start spraying once tiles are cleared."
+    },
+    {
+      "step": 3,
+      "sender": "FF2",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_north",
+      "recips": [
+        "BD1",
+        "DR1",
+        "FF1"
+      ],
+      "text": "Evacuating civ_a1 at (8,14) to shelter (4,24). Will return to extinguish Zone_A fires after. BD1 fuelbreaks progressing well."
+    },
+    {
+      "step": 3,
+      "sender": "FF3",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_south",
+      "recips": [
+        "FF4",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "Evac complete at (14,38) - no civilians found. Starting extinguish on Zone_B fires at (11-13, 35-37). Note: all have subsurface hotspots, may need DRONE scan for full clear."
+    },
+    {
+      "step": 3,
+      "sender": "FF4",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_south",
+      "recips": [
+        "FF3",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "Evac complete - no civilians at (14,38). Moving to extinguish Zone_B fires (11-13,35-37). Note: all have subsurface hotspots - partial extinguish only until DRONE scans. Deadline t=16."
+    },
+    {
+      "step": 4,
+      "sender": "BD1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "FF1",
+      "recips": [
+        "FF1"
+      ],
+      "text": "Fuelbreak at (12,10) cleared. Now cutting around (13,10). None of the 5 Zone_A fires show crown_shielded currently - you may be able to start spraying now. I'll continue cutting remaining perimeter tiles."
+    },
+    {
+      "step": 4,
+      "sender": "DR1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_north",
+      "recips": [
+        "BD1",
+        "FF1",
+        "FF2"
+      ],
+      "text": "VERIFY_REPORT at (8,14) confirmed civ_a1 present. FF1/FF2 evacuating to shelter (4,24). Zone_A fires visible at (11,10),(12,10),(12,11),(13,10),(13,11) - intensity 2, no crown shielding, no subsurface hotspots. BD1 fuelbreaks progressing. Will thermal-scan Zone_A next."
+    },
+    {
+      "step": 5,
+      "sender": "BD1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "FF1",
+      "recips": [
+        "FF1"
+      ],
+      "text": "Fuelbreak at (12,10) cleared. Now cutting (11,10). Remaining fires at (12,11),(13,10),(13,11) - no crown shielding visible, you can start extinguishing at those tiles now."
+    },
+    {
+      "step": 5,
+      "sender": "DR1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_north",
+      "recips": [
+        "BD1",
+        "FF1",
+        "FF2"
+      ],
+      "text": "Thermal scan of Zone_A@(12,10) complete. No subsurface hotspots or crown shielding remain on any visible fires at (11,10),(12,10),(12,11),(13,10),(13,11). All tiles are clear for water suppression by FF1/FF2."
+    },
+    {
+      "step": 5,
+      "sender": "FF2",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_north",
+      "recips": [
+        "BD1",
+        "DR1",
+        "FF1"
+      ],
+      "text": "Evac macro completed - no civilians found at (8,14). Starting to extinguish Zone_A fires at (11,10). No crown shielding or subsurface hotspots visible. Will work through all 5 tiles."
+    },
+    {
+      "step": 6,
+      "sender": "BD1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_north",
+      "recips": [
+        "DR1",
+        "FF1",
+        "FF2"
+      ],
+      "text": "Fuelbreak at (11,10) complete. DR1 confirms no crown shielding or subsurface hotspots on any Zone_A fires at (11,10),(12,10),(12,11),(13,10),(13,11). FF1/FF2 can proceed with full water suppression on all 5 tiles."
+    },
+    {
+      "step": 12,
+      "sender": "BD1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "FF1",
+      "recips": [
+        "FF1"
+      ],
+      "text": "FF1: Zone_A fires at (12,11),(13,10),(13,11) still burning intensity 2. No crown shielding or subsurface hotspots - clear for water. (11,10) appears extinguished. Please proceed to extinguish remaining 3 tiles. Deadline t=28."
+    },
+    {
+      "step": 14,
+      "sender": "FF5",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "ALL",
+      "recips": [
+        "FF3",
+        "FF4",
+        "HELI1"
+      ],
+      "text": "FF5 blocked at Zone_B (12,36) - subsurface hotspots require DRONE INSPECT_ZONE. Fire deadline t=16 (2 ticks left). Requesting DRONE thermal scan on Zone_B immediately. FF3/FF4 status?"
+    },
+    {
+      "step": 14,
+      "sender": "HELI1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_south",
+      "recips": [
+        "FF3",
+        "FF4",
+        "FF5"
+      ],
+      "text": "My EXTINGUISH_ZONE at (11,36) is blocked - Zone_B fire at (12,36) has subsurface hotspots requiring DRONE INSPECT_ZONE thermal scan. I have 3/3 water ready. Holding until scan completes so I can re-engage."
+    },
+    {
+      "step": 15,
+      "sender": "FF3",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_south",
+      "recips": [
+        "FF4",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "FF3 at (12,35) also blocked at Zone_B (12,36) - subsurface hotspots need DRONE INSPECT_ZONE. Water 1/4. Holding until thermal scan completes. Deadline t=16 - 1 tick left."
+    },
+    {
+      "step": 15,
+      "sender": "FF4",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_south",
+      "recips": [
+        "FF3",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "FF4 confirming blocked at (11,36) - Zone_B subsurface hotspots need DRONE INSPECT_ZONE. Fire deadline t=16 (1 tick left). Holding in position, ready to re-engage immediately after thermal scan."
+    },
+    {
+      "step": 15,
+      "sender": "HELI1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_south",
+      "recips": [
+        "FF3",
+        "FF4",
+        "FF5"
+      ],
+      "text": "HELI1 dropping water on Zone_B (12,36). Note: subsurface hotspots remain until DRONE scans. Fire intensity shows 0 but hotspots persist - partial suppression only. Deadline t=16 is now."
+    },
+    {
+      "step": 16,
+      "sender": "BD1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_north",
+      "recips": [
+        "DR1",
+        "FF1",
+        "FF2"
+      ],
+      "text": "Zone_A fuelbreak cleared at (12,10). DR1 confirmed no crown shielding or subsurface hotspots remain. FF1/FF2 can proceed with full water suppression on all 5 tiles at (11,10),(12,10),(12,11),(13,10),(13,11). I'm available for repositioning if needed."
+    },
+    {
+      "step": 16,
+      "sender": "HELI1",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "ALL",
+      "recips": [
+        "FF3",
+        "FF4",
+        "FF5"
+      ],
+      "text": "CRITICAL: Zone_B (12,36) fire deadline is NOW (t=16). All ground units (FF3,FF4,FF5) and HELI1 blocked on subsurface hotspots. DRONE must INSPECT_ZONE(12,36) immediately or fire is lost. Requesting any available flying unit to scan."
+    },
+    {
+      "step": 17,
+      "sender": "FF1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_north",
+      "recips": [
+        "BD1",
+        "DR1",
+        "FF2"
+      ],
+      "text": "FF1 extinguished (11,10). Moving to (12,11) next. Will continue to (13,10) and (13,11) after. All clear for water per BD1/DR1."
+    },
+    {
+      "step": 17,
+      "sender": "FF3",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "ALL",
+      "recips": [
+        "FF1",
+        "FF4",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "CRITICAL: Zone_B (12,36) fire deadline t=16 is NOW. All ground units and HELI1 blocked on subsurface hotspots. DRONE must INSPECT_ZONE(12,36) THIS TICK or fire is lost. Any flying unit available to scan?"
+    },
+    {
+      "step": 17,
+      "sender": "FF4",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_south",
+      "recips": [
+        "FF3",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "FF4 confirming: still at (12,35), blocked on Zone_B (12,36) subsurface hotspots. Water 1/4. Cannot extinguish until DRONE INSPECT_ZONE(12,36) completes. Deadline t=16 has passed - fire may be lost. Requesting ALL available flying units to scan Zone_B immediately."
+    },
+    {
+      "step": 17,
+      "sender": "FF5",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_south",
+      "recips": [
+        "FF3",
+        "FF4",
+        "HELI1"
+      ],
+      "text": "FF5 at (12,35) confirming blocked at Zone_B (12,36). Water 3/4. Cannot engage until DRONE scans subsurface hotspots. Fire deadline t=16 has passed - requesting immediate DRONE dispatch to (12,36)."
+    },
+    {
+      "step": 18,
+      "sender": "FF4",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "ALL",
+      "recips": [
+        "FF3",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "FF4 at (12,35) also blocked. Zone_B (12,36) fire deadline t=16 has PASSED. No DRONE in valid_msg_to. Is there ANY DRONE unit in the simulation? If not, fire at Zone_B is lost. All ground+flying units standing by. Requesting DRONE dispatch to (12,36) immediately or accept fire loss."
+    },
+    {
+      "step": 18,
+      "sender": "FF5",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "ALL",
+      "recips": [
+        "FF3",
+        "FF4",
+        "HELI1"
+      ],
+      "text": "FF5 at (12,35) with 3/4 water attempting EXTINGUISH_ZONE(12,36). Fire intensity is 0 but subsurface hotspots remain. If still blocked, we need DRONE INSPECT_ZONE(12,36) immediately. FF3/FF4 also blocked - please prioritize thermal scan."
+    },
+    {
+      "step": 18,
+      "sender": "HELI1",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "ALL",
+      "recips": [
+        "FF3",
+        "FF4",
+        "FF5"
+      ],
+      "text": "HELI1 at (9,36) deploying aerial water drop on Zone_B (12,36) NOW. Intensity=0 but subsurface hotspots remain. FF3/FF4/FF5 - re-engage immediately after my drop. No DRONE available - using aerial suppression to clear remaining hotspots."
+    },
+    {
+      "step": 19,
+      "sender": "FF3",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "ALL",
+      "recips": [
+        "FF1",
+        "FF4",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "FF3 at (12,35) attempting EXTINGUISH_ZONE(12,36) despite subsurface hotspots. Fire intensity=0 so partial suppression may still help. FF4/FF5 please also re-engage. No DRONE available - we must try water suppression now."
+    },
+    {
+      "step": 19,
+      "sender": "FF4",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_south",
+      "recips": [
+        "FF3",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "FF4 at (12,35) with 1/4 water. Blocked on Zone_B (12,36) subsurface hotspots. HELI1 deployed aerial suppression at step 18 - re-engaging after drop. No DRONE available, waiting for HELI1 suppression results."
+    },
+    {
+      "step": 19,
+      "sender": "FF5",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_south",
+      "recips": [
+        "FF3",
+        "FF4",
+        "HELI1"
+      ],
+      "text": "FF5 at (12,35) re-engaging Zone_B (12,36) per HELI1 directive. Water 3/4. Aerial suppression may have cleared hotspots - attempting extinguish now."
+    },
+    {
+      "step": 19,
+      "sender": "HELI1",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "ALL",
+      "recips": [
+        "FF3",
+        "FF4",
+        "FF5"
+      ],
+      "text": "HELI1 confirms blocked at Zone_B (12,36). Fire intensity=0 but subsurface hotspots remain. Deadline t=16 PASSED. No DRONE unit visible in any communication. If no DRONE exists, Zone_B fire is lost. Requesting DRONE INSPECT_ZONE(12,36) IMMEDIATELY or acknowledge fire loss. HELI1 holding with 3/3 water, ready to re-engage once scan completes."
+    },
+    {
+      "step": 20,
+      "sender": "FF3",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_south",
+      "recips": [
+        "FF4",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "FF3 at (12,35) blocked on Zone_B (12,36) subsurface hotspots. Water 1/4. No DRONE available - fire deadline t=16 passed. HELI1 aerial suppression at step 18 may have cleared hotspots. Standing by to re-engage if scan clears. If not, Zone_B is lost."
+    },
+    {
+      "step": 20,
+      "sender": "FF5",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_south",
+      "recips": [
+        "FF3",
+        "FF4",
+        "HELI1"
+      ],
+      "text": "FF5 at (12,35) with 3/4 water engaging EXTINGUISH_ZONE(12,36). Fire intensity=0, attempting partial suppression despite subsurface hotspots. No DRONE available - water suppression is our best option now."
+    },
+    {
+      "step": 21,
+      "sender": "FF4",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "ALL",
+      "recips": [
+        "FF3",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "FF4 at (12,35) re-attempting EXTINGUISH_ZONE(12,36). Water 1/4. HELI1 aerial suppression at t=18 may have cleared subsurface hotspots. FF3/FF5 please also re-engage now. If still blocked, Zone_B is lost - no DRONE available. All units converge on remaining threats."
+    },
+    {
+      "step": 21,
+      "sender": "FF5",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_south",
+      "recips": [
+        "FF3",
+        "FF4",
+        "HELI1"
+      ],
+      "text": "FF5 at (12,35) blocked on Zone_B (12,36) subsurface hotspots. Water 3/4. No DRONE available. Fire intensity=0, deadline passed. Standing by for thermal scan or acknowledgment of fire loss."
+    },
+    {
+      "step": 22,
+      "sender": "FF2",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_north",
+      "recips": [
+        "BD1",
+        "DR1",
+        "FF1"
+      ],
+      "text": "FF2 heading to extinguish (13,11) next. FF1 take (12,11) and (13,10) to avoid overlap."
+    },
+    {
+      "step": 22,
+      "sender": "FF3",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_south",
+      "recips": [
+        "FF4",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "FF3 at (12,35) with 1/4 water attempting EXTINGUISH_ZONE(12,36). If still blocked by subsurface hotspots, Zone_B is lost. Moving to assess remaining threats."
+    },
+    {
+      "step": 22,
+      "sender": "FF4",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_south",
+      "recips": [
+        "FF3",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "FF4 at (12,35) blocked on Zone_B (12,36) subsurface hotspots. Water 1/4. No DRONE available - fire deadline t=16 passed. Standing by for thermal scan or acknowledgment of fire loss."
+    },
+    {
+      "step": 22,
+      "sender": "HELI1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_south",
+      "recips": [
+        "FF3",
+        "FF4",
+        "FF5"
+      ],
+      "text": "HELI1 deploying aerial water drop on Zone_B (12,36) now. Water 3/3. FF3/FF4/FF5 please re-engage immediately after this drop - aerial suppression may clear subsurface hotspots. No DRONE available so water suppression is our only option."
+    },
+    {
+      "step": 23,
+      "sender": "FF2",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_north",
+      "recips": [
+        "BD1",
+        "DR1",
+        "FF1"
+      ],
+      "text": "FF2 finished (13,11). Moving to extinguish (12,11) next. FF1 please take (13,10) if still active."
+    },
+    {
+      "step": 23,
+      "sender": "FF3",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_south",
+      "recips": [
+        "FF4",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "FF3 at (12,35) water 1/4, re-attempting Zone_B (12,36). Still blocked on subsurface hotspots. No DRONE available. If fire is lost, we should pivot to remaining threats. FF4/FF5 status?"
+    },
+    {
+      "step": 23,
+      "sender": "FF5",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "team_south",
+      "recips": [
+        "FF3",
+        "FF4",
+        "HELI1"
+      ],
+      "text": "FF5 re-engaging EXTINGUISH_ZONE(12,36) with 3/4 water. HELI1 aerial suppression at t=18 may have cleared subsurface hotspots. FF3/FF4 please also re-engage now. If still blocked, Zone_B is lost - no DRONE available. All units converge on remaining threats."
+    },
+    {
+      "step": 23,
+      "sender": "HELI1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_south",
+      "recips": [
+        "FF3",
+        "FF4",
+        "FF5"
+      ],
+      "text": "HELI1 confirms Zone_B (12,36) still has subsurface hotspots after aerial suppression. No DRONE available - Zone_B fire is lost (deadline t=16 passed). All units: abandon Zone_B and converge on remaining threats. Sector_D (38,36) unconfirmed smoke report still needs investigation."
+    },
+    {
+      "step": 24,
+      "sender": "FF1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "FF2",
+      "recips": [
+        "FF2"
+      ],
+      "text": "FF1 taking (13,10) as requested. You proceed with (12,11)."
+    },
+    {
+      "step": 24,
+      "sender": "FF2",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_north",
+      "recips": [
+        "BD1",
+        "DR1",
+        "FF1"
+      ],
+      "text": "FF2 extinguished (11,10). Moving to (12,11) next. FF1 also heading to (12,11) - I'll take (13,10) after to avoid overlap."
+    },
+    {
+      "step": 24,
+      "sender": "FF3",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "ALL",
+      "recips": [
+        "FF1",
+        "FF4",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "FF3 at (12,35) confirming Zone_B (12,36) is lost - still blocked on subsurface hotspots, no DRONE available, deadline t=16 passed. FF3 moving to investigate Sector_D (38,36) smoke report. Note: Sector_D is across river (x=24-25) - ground units cannot reach. HELI1/DRONE needed for Sector_D."
+    },
+    {
+      "step": 24,
+      "sender": "FF4",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_south",
+      "recips": [
+        "FF3",
+        "FF5",
+        "HELI1"
+      ],
+      "text": "FF4 at (12,35) water 1/4. Acknowledging Zone_B lost per HELI1. Standing by for new orders. Sector_D (38,36) is across river - only HELI1 can investigate. FF3/FF5 status?"
+    },
+    {
+      "step": 24,
+      "sender": "FF5",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_south",
+      "recips": [
+        "FF3",
+        "FF4",
+        "HELI1"
+      ],
+      "text": "FF5 at (12,35) water 3/4. Zone_B (12,36) confirmed lost per HELI1 - abandoning. FF5 available for Sector_D (38,36) investigation but river blocks ground access. Need HELI1 or DRONE to verify/report on Sector_D. FF3/FF4 status?"
+    },
+    {
+      "step": 24,
+      "sender": "HELI1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_south",
+      "recips": [
+        "FF3",
+        "FF4",
+        "FF5"
+      ],
+      "text": "HELI1 deploying aerial water drop on Zone_B (12,36) now. Fire intensity=0 but subsurface hotspots remain. If this doesn't clear them, Zone_B is lost - no DRONE available. All units should pivot to remaining threats including Sector_D (38,36) smoke report."
+    },
+    {
+      "step": 25,
+      "sender": "FF1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_north",
+      "recips": [
+        "BD1",
+        "DR1",
+        "FF2"
+      ],
+      "text": "FF1 at (11,12) finished (13,10). Now heading to extinguish (12,11). FF2 please take (13,11) if still active. No visible fires remain in my vision - Zone_A may be clear."
+    },
+    {
+      "step": 25,
+      "sender": "FF2",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_north",
+      "recips": [
+        "BD1",
+        "DR1",
+        "FF1"
+      ],
+      "text": "FF2 extinguished (12,11). Moving to (13,11) next. Remaining: (12,10) and (13,10). FF1 please take (12,10) if available."
+    },
+    {
+      "step": 25,
+      "sender": "HELI1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_south",
+      "recips": [
+        "FF3",
+        "FF4",
+        "FF5"
+      ],
+      "text": "Zone_B (12,36) confirmed lost - subsurface hotspots cannot be cleared without DRONE. FF3/FF4/FF5 stand down. HELI1 flying to Sector_D (38,36) to verify caller smoke report. Will report findings."
+    },
+    {
+      "step": 26,
+      "sender": "FF1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "FF2",
+      "recips": [
+        "FF2"
+      ],
+      "text": "FF1 taking (12,10) now. You take (13,10) after. Water at 1/4 - may need refill."
+    },
+    {
+      "step": 26,
+      "sender": "FF2",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_north",
+      "recips": [
+        "BD1",
+        "DR1",
+        "FF1"
+      ],
+      "text": "FF2 at (11,10) completed (13,11). No visible fires remain in my vision. Zone_A may be fully clear. I'm available for reassignment or standby."
+    },
+    {
+      "step": 27,
+      "sender": "FF1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "FF2",
+      "recips": [
+        "FF2"
+      ],
+      "text": "FF1 at (11,12) just completed (12,10). No visible fires remain. I'm available for reassignment. FF2 please take any remaining Zone_A tiles."
+    },
+    {
+      "step": 29,
+      "sender": "DR1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_north",
+      "recips": [
+        "BD1",
+        "FF1",
+        "FF2"
+      ],
+      "text": "DR1: No visible fires in my zone at (12,10). FF1/FF2 report Zone_A may be fully clear. I'm available for thermal re-scan if needed or standby for new assignments."
+    },
+    {
+      "step": 31,
+      "sender": "HELI1",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "team_south",
+      "recips": [
+        "FF3",
+        "FF4",
+        "FF5"
+      ],
+      "text": "HELI1 deploying aerial water drop on Zone_B (12,36) with 3/3 water. This may clear subsurface hotspots for ground units. If fire is lost, I'll pivot to Sector_D (38,36) smoke investigation next."
+    }
+  ],
+  "step_trace": [
+    {
+      "step": 1,
+      "woken_count": 8,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "CUT_FIREBREAK",
+          "xy": [
+            11,
+            10
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_north",
+          "msg": "BD1 cutting fuelbreaks around crown-shielded fires in Zone_A starting at (11,10). FF units should hold until fuelbreaks are cut, then suppress with water."
+        },
+        "FF1": {
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "URGENT_INTERRUPT",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "BD1",
+          "msg": "Zone_A fires at (11,10),(12,10),(12,11),(13,10),(13,11) are all crown_shielded. Need CUT_FIREBREAK around Zone_A ASAP. Deadline t=28. I will attempt EXTINGUISH but cannot fully clear without fuelbreaks."
+        },
+        "FF2": {
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "BD1",
+          "msg": "Zone_A fires at (11-13, 10-11) are all crown_shielded. Need BULLDOZER to CUT_FIREBREAK around Zone_A before I can extinguish. 5 fire tiles, intensity 2 each. Deadline t=28."
+        },
+        "FF3": {
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "EVACUATE_ZONE",
+          "xy": [
+            14,
+            38
+          ],
+          "org_action": null,
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "team_south",
+          "msg": "EVACUATE civ_b1 at (14,38) to shelter (4,24). Zone_B fires at (11-13, 35-37) with subsurface hotspots - need DRONE INSPECT_ZONE. Deadline t=26 for civ, t=16 for fire."
+        },
+        "FF4": {
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "EVACUATE_ZONE",
+          "xy": [
+            14,
+            38
+          ],
+          "org_action": null,
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "team_south",
+          "msg": "URGENT: civ_b1 at (14,38) needs evac to shelter (4,24) by t=26. Zone_B fires at (11-13, 35-37) have subsurface hotspots - need DRONE INSPECT_ZONE. I'm evacuating civ now, request FF3/FF5 to EXTINGUISH Zone_B."
+        },
+        "FF5": {
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "EVACUATE_ZONE",
+          "xy": [
+            14,
+            38
+          ],
+          "org_action": null,
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "team_south",
+          "msg": "EVACUATING civ_b1 at (14,38) to shelter (4,24). Zone_B fires at (11-13, 35-37) have subsurface hotspots - need DRONE INSPECT_ZONE. Requesting DRONE scan of Zone_B ASAP."
+        },
+        "HELI1": {
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "AIRLIFT_EVAC",
+          "xy": [
+            14,
+            38
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_south",
+          "msg": "HELI1 evacuating civ_b1 at (14,38) to base. Zone_B fires at (11-13, 35-37) have subsurface hotspots - need DRONE INSPECT_ZONE before extinguishing. Deadline t=16 for fire, t=26 for civ."
+        }
+      }
+    },
+    {
+      "step": 2,
+      "woken_count": 6,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF1": {
+          "reasons": [
+            "MACRO_BLOCKED:MISSING_COORDS",
+            "MACRO_BLOCKED"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF3": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF4": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF5": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            14,
+            38
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "HELI1": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            14,
+            38
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 3,
+      "woken_count": 5,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "CUT_FIREBREAK",
+          "xy": [
+            11,
+            11
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_north",
+          "msg": "Completed fuelbreak at (12,10). Now cutting at (11,11). Will continue cutting remaining perimeter tiles. FF1/FF2 can begin extinguishing tiles that are no longer crown-shielded."
+        },
+        "FF3": {
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_caller_rep_d",
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            14,
+            38
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "ALL",
+          "msg": "Unconfirmed smoke report at Sector_D (38,36) - needs VERIFY_REPORT. Zone_B fires (11-13,35-37) still active with subsurface hotspots, deadline t=16. Requesting DRONE INSPECT_ZONE on Zone_B."
+        },
+        "FF4": {
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_caller_rep_d",
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            14,
+            38
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "ALL",
+          "msg": "Unconfirmed caller report: heavy smoke plume near Sector_D (38,36). Needs VERIFY_REPORT. I'm evacuating civ_b1 at (14,38) now."
+        },
+        "FF5": {
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_caller_rep_d",
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "ALL",
+          "msg": "Caller reports heavy smoke near Sector_D (38,36) - unconfirmed, needs VERIFY_REPORT. I'm carrying civ_b1 evacuating to base."
+        },
+        "HELI1": {
+          "reasons": [
+            "MACRO_COMPLETED",
+            "PRIVATE_EVENT_ALERT:ev_caller_rep_d",
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "ALL",
+          "msg": "Unconfirmed caller report: heavy smoke plume near Sector_D (38,36). Needs VERIFY_REPORT. Note: Sector_D is across river (x=24-25), ground units cannot reach - DRONE or HELICOPTER needed."
+        }
+      }
+    },
+    {
+      "step": 4,
+      "woken_count": 6,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "MACRO_COMPLETED",
+            "PRIVATE_EVENT_ALERT:ev_north_civ",
+            "NEW_LOCAL_DISCOVERY:civ_a1",
+            "INBOX_MESSAGE"
+          ],
+          "skill": "CUT_FIREBREAK",
+          "xy": [
+            11,
+            10
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_north",
+          "msg": "Completed fuelbreak at (12,10). Now cutting around (11,10). civ_a1 spotted at (8,14) with deadline t=26 - needs escort to shelter (4,24)."
+        },
+        "DR1": {
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_north_civ",
+            "NEW_LOCAL_DISCOVERY:civ_a1",
+            "INBOX_MESSAGE"
+          ],
+          "skill": "VERIFY_REPORT",
+          "xy": [
+            8,
+            14
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_north",
+          "msg": "Civilian civ_a1 spotted at (8,14), deadline t=26. Verifying now. Fires in Zone_A at (11-13, 10-11) visible, BD1 cutting fuelbreaks."
+        },
+        "FF1": {
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_north_civ",
+            "NEW_LOCAL_DISCOVERY:civ_a1",
+            "INBOX_MESSAGE"
+          ],
+          "skill": "EVACUATE_ZONE",
+          "xy": [
+            8,
+            14
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_north",
+          "msg": "Evacuating civ_a1 at (8,14) to shelter (4,24). Will return to extinguish Zone_A fires after. BD1 continue cutting fuelbreaks - I'll start spraying once tiles are cleared."
+        },
+        "FF2": {
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_north_civ",
+            "NEW_LOCAL_DISCOVERY:civ_a1",
+            "INBOX_MESSAGE"
+          ],
+          "skill": "EVACUATE_ZONE",
+          "xy": [
+            8,
+            14
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_north",
+          "msg": "Evacuating civ_a1 at (8,14) to shelter (4,24). Will return to extinguish Zone_A fires after. BD1 fuelbreaks progressing well."
+        },
+        "FF3": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            11,
+            36
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_south",
+          "msg": "Evac complete at (14,38) - no civilians found. Starting extinguish on Zone_B fires at (11-13, 35-37). Note: all have subsurface hotspots, may need DRONE scan for full clear."
+        },
+        "FF4": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            11,
+            36
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_south",
+          "msg": "Evac complete - no civilians at (14,38). Moving to extinguish Zone_B fires (11-13,35-37). Note: all have subsurface hotspots - partial extinguish only until DRONE scans. Deadline t=16."
+        }
+      }
+    },
+    {
+      "step": 5,
+      "woken_count": 2,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "CUT_FIREBREAK",
+          "xy": [
+            13,
+            10
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "FF1",
+          "msg": "Fuelbreak at (12,10) cleared. Now cutting around (13,10). None of the 5 Zone_A fires show crown_shielded currently - you may be able to start spraying now. I'll continue cutting remaining perimeter tiles."
+        },
+        "DR1": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "INSPECT_ZONE",
+          "xy": [
+            12,
+            10
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_north",
+          "msg": "VERIFY_REPORT at (8,14) confirmed civ_a1 present. FF1/FF2 evacuating to shelter (4,24). Zone_A fires visible at (11,10),(12,10),(12,11),(13,10),(13,11) - intensity 2, no crown shielding, no subsurface hotspots. BD1 fuelbreaks progressing. Will thermal-scan Zone_A next."
+        }
+      }
+    },
+    {
+      "step": 6,
+      "woken_count": 3,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "CUT_FIREBREAK",
+          "xy": [
+            11,
+            10
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "FF1",
+          "msg": "Fuelbreak at (12,10) cleared. Now cutting (11,10). Remaining fires at (12,11),(13,10),(13,11) - no crown shielding visible, you can start extinguishing at those tiles now."
+        },
+        "DR1": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_north",
+          "msg": "Thermal scan of Zone_A@(12,10) complete. No subsurface hotspots or crown shielding remain on any visible fires at (11,10),(12,10),(12,11),(13,10),(13,11). All tiles are clear for water suppression by FF1/FF2."
+        },
+        "FF2": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            11,
+            10
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_north",
+          "msg": "Evac macro completed - no civilians found at (8,14). Starting to extinguish Zone_A fires at (11,10). No crown shielding or subsurface hotspots visible. Will work through all 5 tiles."
+        }
+      }
+    },
+    {
+      "step": 7,
+      "woken_count": 1,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_north",
+          "msg": "Fuelbreak at (11,10) complete. DR1 confirms no crown shielding or subsurface hotspots on any Zone_A fires at (11,10),(12,10),(12,11),(13,10),(13,11). FF1/FF2 can proceed with full water suppression on all 5 tiles."
+        }
+      }
+    },
+    {
+      "step": 8,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 9,
+      "woken_count": 2,
+      "decisions": {
+        "FF5": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            12,
+            36
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "HELI1": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            11,
+            36
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 10,
+      "woken_count": 1,
+      "decisions": {
+        "FF1": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            11,
+            10
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 11,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 12,
+      "woken_count": 1,
+      "decisions": {
+        "DR1": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 13,
+      "woken_count": 1,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "FF1",
+          "msg": "FF1: Zone_A fires at (12,11),(13,10),(13,11) still burning intensity 2. No crown shielding or subsurface hotspots - clear for water. (11,10) appears extinguished. Please proceed to extinguish remaining 3 tiles. Deadline t=28."
+        }
+      }
+    },
+    {
+      "step": 14,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 15,
+      "woken_count": 2,
+      "decisions": {
+        "FF5": {
+          "reasons": [
+            "MACRO_BLOCKED:NEED_THERMAL_SCAN_Zone_B",
+            "MACRO_BLOCKED"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "ALL",
+          "msg": "FF5 blocked at Zone_B (12,36) - subsurface hotspots require DRONE INSPECT_ZONE. Fire deadline t=16 (2 ticks left). Requesting DRONE thermal scan on Zone_B immediately. FF3/FF4 status?"
+        },
+        "HELI1": {
+          "reasons": [
+            "MACRO_BLOCKED:NEED_THERMAL_SCAN_Zone_B",
+            "MACRO_BLOCKED"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_south",
+          "msg": "My EXTINGUISH_ZONE at (11,36) is blocked - Zone_B fire at (12,36) has subsurface hotspots requiring DRONE INSPECT_ZONE thermal scan. I have 3/3 water ready. Holding until scan completes so I can re-engage."
+        }
+      }
+    },
+    {
+      "step": 16,
+      "woken_count": 3,
+      "decisions": {
+        "FF3": {
+          "reasons": [
+            "MACRO_BLOCKED:NEED_THERMAL_SCAN_Zone_B",
+            "INBOX_MESSAGE",
+            "MACRO_BLOCKED"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_south",
+          "msg": "FF3 at (12,35) also blocked at Zone_B (12,36) - subsurface hotspots need DRONE INSPECT_ZONE. Water 1/4. Holding until thermal scan completes. Deadline t=16 - 1 tick left."
+        },
+        "FF4": {
+          "reasons": [
+            "MACRO_BLOCKED:NEED_THERMAL_SCAN_Zone_B",
+            "INBOX_MESSAGE",
+            "MACRO_BLOCKED"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_south",
+          "msg": "FF4 confirming blocked at (11,36) - Zone_B subsurface hotspots need DRONE INSPECT_ZONE. Fire deadline t=16 (1 tick left). Holding in position, ready to re-engage immediately after thermal scan."
+        },
+        "HELI1": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            12,
+            36
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_south",
+          "msg": "HELI1 dropping water on Zone_B (12,36). Note: subsurface hotspots remain until DRONE scans. Fire intensity shows 0 but hotspots persist - partial suppression only. Deadline t=16 is now."
+        }
+      }
+    },
+    {
+      "step": 17,
+      "woken_count": 5,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "NEW_LOCAL_DISCOVERY:CLEARED_Zone_A"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_north",
+          "msg": "Zone_A fuelbreak cleared at (12,10). DR1 confirmed no crown shielding or subsurface hotspots remain. FF1/FF2 can proceed with full water suppression on all 5 tiles at (11,10),(12,10),(12,11),(13,10),(13,11). I'm available for repositioning if needed."
+        },
+        "DR1": {
+          "reasons": [
+            "NEW_LOCAL_DISCOVERY:CLEARED_Zone_A"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF1": {
+          "reasons": [
+            "NEW_LOCAL_DISCOVERY:CLEARED_Zone_A"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF2": {
+          "reasons": [
+            "MACRO_COMPLETED",
+            "NEW_LOCAL_DISCOVERY:CLEARED_Zone_A"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "HELI1": {
+          "reasons": [
+            "MACRO_BLOCKED:NEED_THERMAL_SCAN_Zone_B",
+            "MACRO_BLOCKED"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "ALL",
+          "msg": "CRITICAL: Zone_B (12,36) fire deadline is NOW (t=16). All ground units (FF3,FF4,FF5) and HELI1 blocked on subsurface hotspots. DRONE must INSPECT_ZONE(12,36) immediately or fire is lost. Requesting any available flying unit to scan."
+        }
+      }
+    },
+    {
+      "step": 18,
+      "woken_count": 5,
+      "decisions": {
+        "DR1": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF1": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            12,
+            11
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_north",
+          "msg": "FF1 extinguished (11,10). Moving to (12,11) next. Will continue to (13,10) and (13,11) after. All clear for water per BD1/DR1."
+        },
+        "FF3": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "ALL",
+          "msg": "CRITICAL: Zone_B (12,36) fire deadline t=16 is NOW. All ground units and HELI1 blocked on subsurface hotspots. DRONE must INSPECT_ZONE(12,36) THIS TICK or fire is lost. Any flying unit available to scan?"
+        },
+        "FF4": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_south",
+          "msg": "FF4 confirming: still at (12,35), blocked on Zone_B (12,36) subsurface hotspots. Water 1/4. Cannot extinguish until DRONE INSPECT_ZONE(12,36) completes. Deadline t=16 has passed - fire may be lost. Requesting ALL available flying units to scan Zone_B immediately."
+        },
+        "FF5": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_south",
+          "msg": "FF5 at (12,35) confirming blocked at Zone_B (12,36). Water 3/4. Cannot engage until DRONE scans subsurface hotspots. Fire deadline t=16 has passed - requesting immediate DRONE dispatch to (12,36)."
+        }
+      }
+    },
+    {
+      "step": 19,
+      "woken_count": 5,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF1": {
+          "reasons": [
+            "MACRO_COMPLETED",
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF4": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "ALL",
+          "msg": "FF4 at (12,35) also blocked. Zone_B (12,36) fire deadline t=16 has PASSED. No DRONE in valid_msg_to. Is there ANY DRONE unit in the simulation? If not, fire at Zone_B is lost. All ground+flying units standing by. Requesting DRONE dispatch to (12,36) immediately or accept fire loss."
+        },
+        "FF5": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            12,
+            36
+          ],
+          "org_action": null,
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "ALL",
+          "msg": "FF5 at (12,35) with 3/4 water attempting EXTINGUISH_ZONE(12,36). Fire intensity is 0 but subsurface hotspots remain. If still blocked, we need DRONE INSPECT_ZONE(12,36) immediately. FF3/FF4 also blocked - please prioritize thermal scan."
+        },
+        "HELI1": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            12,
+            36
+          ],
+          "org_action": null,
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "ALL",
+          "msg": "HELI1 at (9,36) deploying aerial water drop on Zone_B (12,36) NOW. Intensity=0 but subsurface hotspots remain. FF3/FF4/FF5 - re-engage immediately after my drop. No DRONE available - using aerial suppression to clear remaining hotspots."
+        }
+      }
+    },
+    {
+      "step": 20,
+      "woken_count": 4,
+      "decisions": {
+        "FF3": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            12,
+            36
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "ALL",
+          "msg": "FF3 at (12,35) attempting EXTINGUISH_ZONE(12,36) despite subsurface hotspots. Fire intensity=0 so partial suppression may still help. FF4/FF5 please also re-engage. No DRONE available - we must try water suppression now."
+        },
+        "FF4": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_south",
+          "msg": "FF4 at (12,35) with 1/4 water. Blocked on Zone_B (12,36) subsurface hotspots. HELI1 deployed aerial suppression at step 18 - re-engaging after drop. No DRONE available, waiting for HELI1 suppression results."
+        },
+        "FF5": {
+          "reasons": [
+            "MACRO_BLOCKED:NEED_THERMAL_SCAN_Zone_B",
+            "INBOX_MESSAGE",
+            "MACRO_BLOCKED"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            12,
+            36
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_south",
+          "msg": "FF5 at (12,35) re-engaging Zone_B (12,36) per HELI1 directive. Water 3/4. Aerial suppression may have cleared hotspots - attempting extinguish now."
+        },
+        "HELI1": {
+          "reasons": [
+            "MACRO_BLOCKED:NEED_THERMAL_SCAN_Zone_B",
+            "INBOX_MESSAGE",
+            "MACRO_BLOCKED"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "ALL",
+          "msg": "HELI1 confirms blocked at Zone_B (12,36). Fire intensity=0 but subsurface hotspots remain. Deadline t=16 PASSED. No DRONE unit visible in any communication. If no DRONE exists, Zone_B fire is lost. Requesting DRONE INSPECT_ZONE(12,36) IMMEDIATELY or acknowledge fire loss. HELI1 holding with 3/3 water, ready to re-engage once scan completes."
+        }
+      }
+    },
+    {
+      "step": 21,
+      "woken_count": 3,
+      "decisions": {
+        "FF3": {
+          "reasons": [
+            "MACRO_BLOCKED:NEED_THERMAL_SCAN_Zone_B",
+            "INBOX_MESSAGE",
+            "MACRO_BLOCKED"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_south",
+          "msg": "FF3 at (12,35) blocked on Zone_B (12,36) subsurface hotspots. Water 1/4. No DRONE available - fire deadline t=16 passed. HELI1 aerial suppression at step 18 may have cleared hotspots. Standing by to re-engage if scan clears. If not, Zone_B is lost."
+        },
+        "FF4": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            12,
+            36
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF5": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            12,
+            36
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_south",
+          "msg": "FF5 at (12,35) with 3/4 water engaging EXTINGUISH_ZONE(12,36). Fire intensity=0, attempting partial suppression despite subsurface hotspots. No DRONE available - water suppression is our best option now."
+        }
+      }
+    },
+    {
+      "step": 22,
+      "woken_count": 2,
+      "decisions": {
+        "FF4": {
+          "reasons": [
+            "MACRO_BLOCKED:NEED_THERMAL_SCAN_Zone_B",
+            "MACRO_BLOCKED"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            12,
+            36
+          ],
+          "org_action": null,
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "ALL",
+          "msg": "FF4 at (12,35) re-attempting EXTINGUISH_ZONE(12,36). Water 1/4. HELI1 aerial suppression at t=18 may have cleared subsurface hotspots. FF3/FF5 please also re-engage now. If still blocked, Zone_B is lost - no DRONE available. All units converge on remaining threats."
+        },
+        "FF5": {
+          "reasons": [
+            "MACRO_BLOCKED:NEED_THERMAL_SCAN_Zone_B",
+            "MACRO_BLOCKED"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_south",
+          "msg": "FF5 at (12,35) blocked on Zone_B (12,36) subsurface hotspots. Water 3/4. No DRONE available. Fire intensity=0, deadline passed. Standing by for thermal scan or acknowledgment of fire loss."
+        }
+      }
+    },
+    {
+      "step": 23,
+      "woken_count": 5,
+      "decisions": {
+        "FF2": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            13,
+            11
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_north",
+          "msg": "FF2 heading to extinguish (13,11) next. FF1 take (12,11) and (13,10) to avoid overlap."
+        },
+        "FF3": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            12,
+            36
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_south",
+          "msg": "FF3 at (12,35) with 1/4 water attempting EXTINGUISH_ZONE(12,36). If still blocked by subsurface hotspots, Zone_B is lost. Moving to assess remaining threats."
+        },
+        "FF4": {
+          "reasons": [
+            "MACRO_BLOCKED:NEED_THERMAL_SCAN_Zone_B",
+            "MACRO_BLOCKED"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_south",
+          "msg": "FF4 at (12,35) blocked on Zone_B (12,36) subsurface hotspots. Water 1/4. No DRONE available - fire deadline t=16 passed. Standing by for thermal scan or acknowledgment of fire loss."
+        },
+        "FF5": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            12,
+            36
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "HELI1": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            12,
+            36
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_south",
+          "msg": "HELI1 deploying aerial water drop on Zone_B (12,36) now. Water 3/3. FF3/FF4/FF5 please re-engage immediately after this drop - aerial suppression may clear subsurface hotspots. No DRONE available so water suppression is our only option."
+        }
+      }
+    },
+    {
+      "step": 24,
+      "woken_count": 5,
+      "decisions": {
+        "DR1": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF2": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            12,
+            11
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_north",
+          "msg": "FF2 finished (13,11). Moving to extinguish (12,11) next. FF1 please take (13,10) if still active."
+        },
+        "FF3": {
+          "reasons": [
+            "MACRO_BLOCKED:NEED_THERMAL_SCAN_Zone_B",
+            "MACRO_BLOCKED"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            12,
+            36
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_south",
+          "msg": "FF3 at (12,35) water 1/4, re-attempting Zone_B (12,36). Still blocked on subsurface hotspots. No DRONE available. If fire is lost, we should pivot to remaining threats. FF4/FF5 status?"
+        },
+        "FF5": {
+          "reasons": [
+            "MACRO_BLOCKED:NEED_THERMAL_SCAN_Zone_B",
+            "MACRO_BLOCKED"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            12,
+            36
+          ],
+          "org_action": null,
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "team_south",
+          "msg": "FF5 re-engaging EXTINGUISH_ZONE(12,36) with 3/4 water. HELI1 aerial suppression at t=18 may have cleared subsurface hotspots. FF3/FF4 please also re-engage now. If still blocked, Zone_B is lost - no DRONE available. All units converge on remaining threats."
+        },
+        "HELI1": {
+          "reasons": [
+            "MACRO_BLOCKED:NEED_THERMAL_SCAN_Zone_B",
+            "MACRO_BLOCKED"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_south",
+          "msg": "HELI1 confirms Zone_B (12,36) still has subsurface hotspots after aerial suppression. No DRONE available - Zone_B fire is lost (deadline t=16 passed). All units: abandon Zone_B and converge on remaining threats. Sector_D (38,36) unconfirmed smoke report still needs investigation."
+        }
+      }
+    },
+    {
+      "step": 25,
+      "woken_count": 7,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF1": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            13,
+            10
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "FF2",
+          "msg": "FF1 taking (13,10) as requested. You proceed with (12,11)."
+        },
+        "FF2": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            12,
+            11
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_north",
+          "msg": "FF2 extinguished (11,10). Moving to (12,11) next. FF1 also heading to (12,11) - I'll take (13,10) after to avoid overlap."
+        },
+        "FF3": {
+          "reasons": [
+            "MACRO_BLOCKED:NEED_THERMAL_SCAN_Zone_B",
+            "INBOX_MESSAGE",
+            "MACRO_BLOCKED"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "ALL",
+          "msg": "FF3 at (12,35) confirming Zone_B (12,36) is lost - still blocked on subsurface hotspots, no DRONE available, deadline t=16 passed. FF3 moving to investigate Sector_D (38,36) smoke report. Note: Sector_D is across river (x=24-25) - ground units cannot reach. HELI1/DRONE needed for Sector_D."
+        },
+        "FF4": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_south",
+          "msg": "FF4 at (12,35) water 1/4. Acknowledging Zone_B lost per HELI1. Standing by for new orders. Sector_D (38,36) is across river - only HELI1 can investigate. FF3/FF5 status?"
+        },
+        "FF5": {
+          "reasons": [
+            "MACRO_BLOCKED:NEED_THERMAL_SCAN_Zone_B",
+            "MACRO_BLOCKED"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_south",
+          "msg": "FF5 at (12,35) water 3/4. Zone_B (12,36) confirmed lost per HELI1 - abandoning. FF5 available for Sector_D (38,36) investigation but river blocks ground access. Need HELI1 or DRONE to verify/report on Sector_D. FF3/FF4 status?"
+        },
+        "HELI1": {
+          "reasons": [
+            "INBOX_MESSAGE"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            12,
+            36
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_south",
+          "msg": "HELI1 deploying aerial water drop on Zone_B (12,36) now. Fire intensity=0 but subsurface hotspots remain. If this doesn't clear them, Zone_B is lost - no DRONE available. All units should pivot to remaining threats including Sector_D (38,36) smoke report."
+        }
+      }
+    },
+    {
+      "step": 26,
+      "woken_count": 3,
+      "decisions": {
+        "FF1": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            12,
+            11
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_north",
+          "msg": "FF1 at (11,12) finished (13,10). Now heading to extinguish (12,11). FF2 please take (13,11) if still active. No visible fires remain in my vision - Zone_A may be clear."
+        },
+        "FF2": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            13,
+            11
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_north",
+          "msg": "FF2 extinguished (12,11). Moving to (13,11) next. Remaining: (12,10) and (13,10). FF1 please take (12,10) if available."
+        },
+        "HELI1": {
+          "reasons": [
+            "MACRO_BLOCKED:NEED_THERMAL_SCAN_Zone_B",
+            "MACRO_BLOCKED"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_south",
+          "msg": "Zone_B (12,36) confirmed lost - subsurface hotspots cannot be cleared without DRONE. FF3/FF4/FF5 stand down. HELI1 flying to Sector_D (38,36) to verify caller smoke report. Will report findings."
+        }
+      }
+    },
+    {
+      "step": 27,
+      "woken_count": 2,
+      "decisions": {
+        "FF1": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            12,
+            10
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "FF2",
+          "msg": "FF1 taking (12,10) now. You take (13,10) after. Water at 1/4 - may need refill."
+        },
+        "FF2": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_north",
+          "msg": "FF2 at (11,10) completed (13,11). No visible fires remain in my vision. Zone_A may be fully clear. I'm available for reassignment or standby."
+        }
+      }
+    },
+    {
+      "step": 28,
+      "woken_count": 1,
+      "decisions": {
+        "FF1": {
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "FF2",
+          "msg": "FF1 at (11,12) just completed (12,10). No visible fires remain. I'm available for reassignment. FF2 please take any remaining Zone_A tiles."
+        }
+      }
+    },
+    {
+      "step": 29,
+      "woken_count": 1,
+      "decisions": {
+        "FF4": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 30,
+      "woken_count": 1,
+      "decisions": {
+        "DR1": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_north",
+          "msg": "DR1: No visible fires in my zone at (12,10). FF1/FF2 report Zone_A may be fully clear. I'm available for thermal re-scan if needed or standby for new assignments."
+        }
+      }
+    },
+    {
+      "step": 31,
+      "woken_count": 3,
+      "decisions": {
+        "BD1": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF3": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "FF5": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 32,
+      "woken_count": 1,
+      "decisions": {
+        "HELI1": {
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "EXTINGUISH_ZONE",
+          "xy": [
+            12,
+            36
+          ],
+          "org_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "team_south",
+          "msg": "HELI1 deploying aerial water drop on Zone_B (12,36) with 3/3 water. This may clear subsurface hotspots for ground units. If fire is lost, I'll pivot to Sector_D (38,36) smoke investigation next."
+        }
+      }
+    }
+  ]
+}

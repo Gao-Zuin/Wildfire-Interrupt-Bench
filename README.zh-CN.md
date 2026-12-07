@@ -53,8 +53,9 @@ python3 -m wildfire_bench.eval_llm \
   --tag my_run \
   --out-dir runs/my_run
 
-# 查看单局或整目录人类可读战报摘要
-python3 -m wildfire_bench.replay_summary runs/my_run/
+# 直接查看仓内附带的 65 局完整轨迹战报（无需 GPU）
+python3 -m wildfire_bench.replay_summary traces/qwen4_35b_a3b_s42/
+python3 -m wildfire_bench.replay_summary traces/qwen4_35b_a3b_s137/
 ```
 
 ---

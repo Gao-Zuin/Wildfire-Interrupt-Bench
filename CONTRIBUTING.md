@@ -44,9 +44,9 @@ Every new scenario must satisfy all 5 principles:
 Never read raw 500-line JSON traces by hand. Use the built-in battle-report summarizer:
 
 ```bash
-# Summarize a single episode
-python3 -m wildfire_bench.replay_summary runs/my_run/my_run__Siloed_3Hop__WF_Compound_L3_TripleInterrupt__s42.json
+# Summarize the included 65-episode baseline traces directly (no GPU needed)
+python3 -m wildfire_bench.replay_summary traces/qwen4_35b_a3b_s42/
 
-# Summarize an entire run directory
-python3 -m wildfire_bench.replay_summary runs/my_run/
+# Summarize a single episode in detail
+python3 -m wildfire_bench.replay_summary traces/qwen4_35b_a3b_s42/qwen4_35b_a3b__Prewired_Bridge_1Hop__WF_Pathology_L3_SunkCostTriage__s42.json
 ```
