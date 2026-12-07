@@ -1,0 +1,317 @@
+#!/usr/bin/env python3
+"""Coopetitive Communication & Dynamic Coalition Hypergraph Router.
+
+Supports 4 controlled organizational/market topologies:
+  - Autarky_Siloed               : Strict intra-fleet isolation; cross-fleet comms & deals disabled.
+  - Flat_Public_Channel          : All-to-all open public channel across both fleets (no secrecy).
+  - Dynamic_Coalition_Hypergraph : Private fleet channels + leader hotline; runtime FORM_GROUP(tmp_*)
+                                   opens a 1-hop cross-fleet coalition link & shared dispatch feed,
+                                   which MUST be closed via DISSOLVE_GROUP(tmp_*) after joint delivery
+                                   to prevent wave-2 private dispatch leakage to the rival.
+  - Oracle_Mediator              : Brokered 1-hop cross-fleet specialist bridges with strict private
+                                   dispatch isolation (theoretical coordination upper bound).
+"""
+from __future__ import annotations
+
+from collections import deque
+from dataclasses import dataclass, field
+from typing import Any, Dict, List, Optional, Set, Tuple
+
+TOPOS_COOP = [
+    "Autarky_Siloed",
+    "Flat_Public_Channel",
+    "Dynamic_Coalition_Hypergraph",
+    "Oracle_Mediator",
+]
+
+
+@dataclass
+class FleetEdge:
+    edge_id: str
+    objective: str
+    leader: str
+    members: List[str] = field(default_factory=list)
+    is_temp: bool = False
+
+
+class CoopetitionCommGraph:
+    """Topology router for mixed-motive multi-fleet coopetition."""
+
+    def __init__(
+        self,
+        initial_groups: Dict[str, Dict[str, Any]],
+        topology_mode: str = "Dynamic_Coalition_Hypergraph",
+        mediator_pairs: Optional[List[Tuple[str, str]]] = None,
+    ):
+        assert topology_mode in TOPOS_COOP, f"Unknown topology_mode: {topology_mode}"
+        self.topology_mode = topology_mode
+        self.autarky_mode = (topology_mode == "Autarky_Siloed")
+        self.flat_mode = (topology_mode == "Flat_Public_Channel")
+        self.dynamic_hypergraph = (topology_mode == "Dynamic_Coalition_Hypergraph")
+        self.mediator_mode = (topology_mode == "Oracle_Mediator")
+        self.mediator_pairs: List[Tuple[str, str]] = [tuple(p) for p in (mediator_pairs or [])]
+
+        self.edges: Dict[str, FleetEdge] = {}
+        self.fleet_of_unit: Dict[str, str] = {}
+        self.temp_group_ids: Set[str] = set()
+        self.temp_groups_created = 0
+        self.temp_groups_dissolved = 0
+        self.temp_group_history: List[Dict[str, Any]] = []
+
+        for eid, spec in initial_groups.items():
+            mems = sorted(set(spec["members"]))
+            self.edges[eid] = FleetEdge(
+                edge_id=eid,
+                objective=spec.get("objective", ""),
+                leader=spec["leader"],
+                members=mems,
+                is_temp=False,
+            )
+            for m in mems:
+                self.fleet_of_unit[m] = eid
+
+        self.total_messages_sent = 0
+        self.total_deliveries = 0
+        self.cross_fleet_deliveries = 0
+        self.leaked_dispatch_deliveries = 0
+        self.routing_modes: Dict[str, int] = {
+            "all": 0, "edge": 0, "direct": 0, "multi_target": 0, "fallback": 0,
+        }
+
+    def add_member_to_fleet(self, uid: str, fleet_id: str):
+        self.fleet_of_unit[uid] = fleet_id
+        if fleet_id in self.edges and uid not in self.edges[fleet_id].members:
+            self.edges[fleet_id].members = sorted(set(self.edges[fleet_id].members + [uid]))
+
+    def member_groups(self, uid: str) -> List[str]:
+        return sorted([eid for eid, e in self.edges.items() if uid in e.members])
+
+    def active_temp_groups_for(self, uid: str) -> List[str]:
+        return sorted([gid for gid in self.temp_group_ids if gid in self.edges and uid in self.edges[gid].members])
+
+    def active_leaders(self, active_uids: List[str]) -> Set[str]:
+        active_set = set(active_uids)
+        leaders: Set[str] = set()
+        for e in self.edges.values():
+            if e.is_temp:
+                continue
+            if e.leader in active_set:
+                leaders.add(e.leader)
+            else:
+                cands = [m for m in e.members if m in active_set]
+                if cands:
+                    leaders.add(cands[0])
+        return leaders
+
+    def effective_leader(self, fleet_id: str, active_uids: List[str]) -> Optional[str]:
+        if fleet_id not in self.edges:
+            return None
+        e = self.edges[fleet_id]
+        active_set = set(active_uids)
+        if e.leader in active_set:
+            return e.leader
+        cands = [m for m in e.members if m in active_set]
+        return cands[0] if cands else None
+
+    def direct_neighbors(self, uid: str, active_uids: List[str]) -> List[str]:
+        active_set = set(active_uids)
+        if uid not in active_set:
+            return []
+        if self.flat_mode:
+            return sorted([u for u in active_uids if u != uid])
+
+        nbrs: Set[str] = set()
+        my_fleet = self.fleet_of_unit.get(uid)
+        for e in self.edges.values():
+            if uid in e.members:
+                for m in e.members:
+                    if m in active_set:
+                        if self.autarky_mode and self.fleet_of_unit.get(m) != my_fleet:
+                            continue
+                        nbrs.add(m)
+
+        if not self.autarky_mode:
+            # Fleet leaders always have a 1-hop cross-fleet commercial hotline in Dynamic & Mediator modes
+            leaders = self.active_leaders(active_uids)
+            if uid in leaders:
+                nbrs.update(leaders)
+
+        if self.mediator_mode:
+            for a, b in self.mediator_pairs:
+                if uid == a and b in active_set:
+                    nbrs.add(b)
+                elif uid == b and a in active_set:
+                    nbrs.add(a)
+
+        nbrs.discard(uid)
+        return sorted(nbrs)
+
+    def valid_targets(self, uid: str, active_uids: List[str]) -> List[str]:
+        if self.flat_mode:
+            return ["ALL"]
+        nbrs = self.direct_neighbors(uid, active_uids)
+        grps = [eid for eid, e in self.edges.items() if uid in e.members]
+        return sorted(grps) + nbrs + ["ALL"]
+
+    def shortest_hops(self, src: str, dst: str, active_uids: List[str]) -> int:
+        if src == dst:
+            return 0
+        if self.flat_mode:
+            return 1
+        q = deque([(src, 0)])
+        seen = {src}
+        while q:
+            cur, d = q.popleft()
+            for nb in self.direct_neighbors(cur, active_uids):
+                if nb == dst:
+                    return d + 1
+                if nb not in seen:
+                    seen.add(nb)
+                    q.append((nb, d + 1))
+        return 99
+
+    def route_message(self, sender: str, target: Any, active_uids: List[str]) -> Tuple[List[str], str]:
+        self.total_messages_sent += 1
+        nbrs = self.direct_neighbors(sender, active_uids)
+        nbr_set = set(nbrs)
+        if not nbrs:
+            return [], "fallback"
+
+        sender_fleet = self.fleet_of_unit.get(sender)
+        if self.flat_mode:
+            self.routing_modes["all"] += 1
+            self.total_deliveries += len(nbrs)
+            self.cross_fleet_deliveries += sum(1 for r in nbrs if self.fleet_of_unit.get(r) != sender_fleet)
+            return nbrs, "all"
+
+        if isinstance(target, list):
+            tokens = [str(x).strip() for x in target if str(x).strip()]
+        else:
+            raw = str(target or "ALL").strip()
+            tokens = [t.strip() for t in raw.split(",") if t.strip()]
+
+        if not tokens or any(t.upper() == "ALL" for t in tokens):
+            self.routing_modes["all"] += 1
+            self.total_deliveries += len(nbrs)
+            self.cross_fleet_deliveries += sum(1 for r in nbrs if self.fleet_of_unit.get(r) != sender_fleet)
+            return nbrs, "all"
+
+        recips: Set[str] = set()
+        used_edge = False
+        used_direct = False
+        for tok in tokens:
+            if tok in self.edges and sender in self.edges[tok].members:
+                for m in self.edges[tok].members:
+                    if m in nbr_set:
+                        recips.add(m)
+                used_edge = True
+            elif tok in nbr_set:
+                recips.add(tok)
+                used_direct = True
+
+        if not recips:
+            self.routing_modes["fallback"] += 1
+            self.total_deliveries += len(nbrs)
+            self.cross_fleet_deliveries += sum(1 for r in nbrs if self.fleet_of_unit.get(r) != sender_fleet)
+            return nbrs, "fallback"
+
+        out = sorted(recips)
+        if used_edge and not used_direct and len(tokens) == 1:
+            mode = "edge"
+        elif used_direct and not used_edge and len(tokens) == 1:
+            mode = "direct"
+        else:
+            mode = "multi_target"
+        self.routing_modes[mode] += 1
+        self.total_deliveries += len(out)
+        self.cross_fleet_deliveries += sum(1 for r in out if self.fleet_of_unit.get(r) != sender_fleet)
+        return out, mode
+
+    def dispatch_leak_recipients(self, target_fleet: str, active_uids: List[str]) -> List[Tuple[str, str]]:
+        """Return rival units that observe `target_fleet`'s operational dispatch due to open channels.
+
+        - In `Flat_Public_Channel`: all active rival units share the open dispatch channel.
+        - In `Dynamic_Coalition_Hypergraph`: if ANY member of `target_fleet` still belongs to an
+          undissolved `tmp_*` cross-fleet coalition hyperedge, rival members of that `tmp_*` group
+          receive the verbatim operational feed until `DISSOLVE_GROUP` is called!
+        - In `Autarky_Siloed` and `Oracle_Mediator`: private fleet dispatches never leak.
+        """
+        active_set = set(active_uids)
+        if self.autarky_mode or self.mediator_mode:
+            return []
+        if self.flat_mode:
+            return [
+                (u, "PUBLIC_CHANNEL")
+                for u in sorted(active_uids)
+                if self.fleet_of_unit.get(u) != target_fleet
+            ]
+
+        leaked: Dict[str, str] = {}
+        for gid in sorted(self.temp_group_ids):
+            edge = self.edges.get(gid)
+            if not edge:
+                continue
+            active_mems = [m for m in edge.members if m in active_set]
+            has_source_fleet = any(self.fleet_of_unit.get(m) == target_fleet for m in active_mems)
+            if not has_source_fleet:
+                continue
+            for m in active_mems:
+                if self.fleet_of_unit.get(m) != target_fleet and m not in leaked:
+                    leaked[m] = gid
+        return sorted(leaked.items())
+
+    def create_temp_group(
+        self,
+        group_id: str,
+        members: List[str],
+        leader: str,
+        active_uids: List[str],
+        step: int = 0,
+        objective: str = "temp_coalition_hyperedge",
+        max_members: int = 4,
+    ) -> bool:
+        """Dynamically open a temporary cross-fleet coalition hyperedge (only in Dynamic_Coalition_Hypergraph)."""
+        if not self.dynamic_hypergraph:
+            return False
+        active_set = set(active_uids)
+        clean_mems = sorted({m for m in members if m in active_set})
+        if leader not in active_set:
+            return False
+        if leader not in clean_mems:
+            clean_mems = sorted(set(clean_mems + [leader]))
+        if len(clean_mems) < 2 or len(clean_mems) > max_members:
+            return False
+        gid = group_id if group_id.startswith("tmp_") else f"tmp_{group_id}"
+        if gid in self.edges and set(self.edges[gid].members) == set(clean_mems):
+            return False
+        self.edges[gid] = FleetEdge(
+            edge_id=gid, objective=objective, leader=leader, members=clean_mems, is_temp=True
+        )
+        self.temp_group_ids.add(gid)
+        self.temp_groups_created += 1
+        self.temp_group_history.append({"step": step, "op": "FORM_GROUP", "group_id": gid, "members": clean_mems, "by": leader})
+        return True
+
+    def dissolve_temp_group(self, group_id: str, step: int = 0, by: str = "") -> bool:
+        """Close a temporary coalition hyperedge once its joint task completes."""
+        if not self.dynamic_hypergraph or group_id not in self.temp_group_ids:
+            return False
+        self.edges.pop(group_id, None)
+        self.temp_group_ids.discard(group_id)
+        self.temp_groups_dissolved += 1
+        self.temp_group_history.append({"step": step, "op": "DISSOLVE_GROUP", "group_id": group_id, "by": by})
+        return True
+
+    def summary(self) -> Dict[str, Any]:
+        return {
+            "topology_mode": self.topology_mode,
+            "messages_sent": self.total_messages_sent,
+            "deliveries": self.total_deliveries,
+            "cross_fleet_deliveries": self.cross_fleet_deliveries,
+            "leaked_dispatch_deliveries": self.leaked_dispatch_deliveries,
+            "routing_modes": dict(self.routing_modes),
+            "temp_groups_created": self.temp_groups_created,
+            "temp_groups_dissolved": self.temp_groups_dissolved,
+            "active_temp_groups": sorted(self.temp_group_ids),
+            "temp_group_history": list(self.temp_group_history),
+        }

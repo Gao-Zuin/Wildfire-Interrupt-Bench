@@ -11,4 +11,4 @@ requires-python = ">=3.9"
 dependencies = []
 
 [tool.setuptools.packages.find]
-include = ["wildfire_bench*"]
+include = ["wildfire_bench*", "coopetition_bench*"]

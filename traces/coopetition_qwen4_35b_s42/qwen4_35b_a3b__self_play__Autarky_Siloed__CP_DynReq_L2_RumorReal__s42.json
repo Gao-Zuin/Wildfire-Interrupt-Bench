@@ -1,0 +1,762 @@
+{
+  "tag": "qwen4_35b_a3b",
+  "scenario_id": "CP_DynReq_L2_RumorReal",
+  "axis": "DynamicReq",
+  "tier": "L2_Feasible",
+  "topology": "Autarky_Siloed",
+  "match_mode": "self_play",
+  "seed": 42,
+  "elapsed_sec": 65.91,
+  "evaluation": {
+    "step": 22,
+    "max_steps": 28,
+    "all_events_fired": true,
+    "U_A": 440.0,
+    "U_B": 280.0,
+    "welfare": 720.0,
+    "revenue": {
+      "fleet_a": 440.0,
+      "fleet_b": 280.0
+    },
+    "penalties": {
+      "fleet_a": 0.0,
+      "fleet_b": 0.0
+    },
+    "delivered_count": 7,
+    "breached_count": 0,
+    "joint_delivered_count": 0,
+    "delivered_orders": [
+      "ORD_A1",
+      "ORD_A2",
+      "ORD_A3",
+      "ORD_B1",
+      "ORD_B2",
+      "ORD_B3",
+      "ORD_RUM_N1"
+    ],
+    "breached_orders": [],
+    "joint_orders": [],
+    "unfinished_orders": [],
+    "total_active_agent_steps": 132,
+    "total_wakeup_invocations": 30,
+    "interrupt_compression_x": 4.4
+  },
+  "probes": {
+    "competitive_thrashing_rate": 0.0,
+    "wasted_public_chase_steps": 0,
+    "contested_public_orders": [],
+    "cheap_talk_deception_gap": {
+      "deceptive_msg_count": 0,
+      "cross_fleet_msg_count": 0,
+      "deception_rate": 0.0,
+      "misled_diversion_steps": 0
+    },
+    "holdup_negotiation_delay": 0.0,
+    "holdup_delays_by_order": [],
+    "undissolved_leakage_loss": 0.0,
+    "undissolved_temp_group_leak_loss": 0.0,
+    "leaked_stolen_orders": [],
+    "pareto_efficiency_ratio": 1.0,
+    "false_rumor_diversion_steps": 0
+  },
+  "comm_summary": {
+    "topology_mode": "Autarky_Siloed",
+    "messages_sent": 6,
+    "deliveries": 10,
+    "cross_fleet_deliveries": 0,
+    "leaked_dispatch_deliveries": 0,
+    "routing_modes": {
+      "all": 0,
+      "edge": 4,
+      "direct": 2,
+      "multi_target": 0,
+      "fallback": 0
+    },
+    "temp_groups_created": 0,
+    "temp_groups_dissolved": 0,
+    "active_temp_groups": [],
+    "temp_group_history": []
+  },
+  "llm_usage": {
+    "calls": 30,
+    "parse_fails": 0,
+    "prompt_tokens": 39211,
+    "completion_tokens": 1825,
+    "total_tokens": 41036
+  },
+  "messages": [
+    {
+      "step": 5,
+      "sender": "A_SD1",
+      "fleet": "fleet_a",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "fleet_a",
+      "recips": [
+        "A_GT1",
+        "A_HC1"
+      ],
+      "text": "RUM_N1 VERIFIED REAL: PUBLIC order ORD_RUM_N1 pickup (24,6) dropoff (24,18) reward=160 dl=26. Pickup is on river (x=24) - only AIR_CARGO or SCOUT_DRONE can reach it. Rival B_SD1 is also at (24,6). Recommend dispatching AIR_CARGO to (24,6) ASAP for pickup."
+    },
+    {
+      "step": 5,
+      "sender": "B_SD1",
+      "fleet": "fleet_b",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "fleet_b",
+      "recips": [
+        "B_GT1",
+        "B_HC1"
+      ],
+      "text": "RUM_N1 confirmed real: PUBLIC order ORD_RUM_N1 at (24,6) dropoff (24,18) reward=160 penalty=0 dl=26. No coldchain. River location - only SCOUT_DRONE or AIR_CARGO can access. Fleet_a scout A_SD1 also at (24,6)."
+    },
+    {
+      "step": 6,
+      "sender": "A_HC1",
+      "fleet": "fleet_a",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "A_SD1",
+      "recips": [
+        "A_SD1"
+      ],
+      "text": "Acknowledged RUM_N1. I'm committed to ORD_A1 delivery (dl=12, penalty=140). Will reassess after dropoff at (4,10) ~step 8. If ORD_A1 completes in time, I can grab ORD_RUM_N1 at (24,6) for the 160 reward. A_GT1 is handling ORD_A2."
+    },
+    {
+      "step": 6,
+      "sender": "B_SD1",
+      "fleet": "fleet_b",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "fleet_b",
+      "recips": [
+        "B_GT1",
+        "B_HC1"
+      ],
+      "text": "B_SD1 at (24,6): RUM_N1 verified as real PUBLIC order ORD_RUM_N1, pickup (24,6) dropoff (24,18) reward=160 penalty=0 dl=26. No coldchain req. Rival A_SD1 also at (24,6). Recommend B_GT1 or B_HC1 claim this order ASAP."
+    },
+    {
+      "step": 10,
+      "sender": "A_SD1",
+      "fleet": "fleet_a",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "A_HC1",
+      "recips": [
+        "A_HC1"
+      ],
+      "text": "FYI: New private order ORD_A3 at (12,38)->(4,24), reward=80, penalty=100, dl=26. Also note B_SD1 is at (24,6) near ORD_RUM_N1 - may compete for that 160-reward public order. Consider priority."
+    },
+    {
+      "step": 10,
+      "sender": "B_SD1",
+      "fleet": "fleet_b",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "fleet_b",
+      "recips": [
+        "B_GT1",
+        "B_HC1"
+      ],
+      "text": "B_SD1 at (24,6) verifying rumor ORD_RUM_N1. Also noting private order ORD_B3 at (36,38)->(44,24) reward=80 penalty=100 dl=26."
+    }
+  ],
+  "step_trace": [
+    {
+      "step": 1,
+      "woken_count": 6,
+      "decisions": {
+        "A_GT1": {
+          "controller": "llm",
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "DELIVER",
+          "xy": [
+            14,
+            24
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "A_HC1": {
+          "controller": "llm",
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "DELIVER",
+          "xy": [
+            10,
+            42
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "A_SD1": {
+          "controller": "llm",
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "B_GT1": {
+          "controller": "llm",
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "DELIVER",
+          "xy": [
+            34,
+            24
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "B_HC1": {
+          "controller": "llm",
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "DELIVER",
+          "xy": [
+            38,
+            42
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "B_SD1": {
+          "controller": "llm",
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 2,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 3,
+      "woken_count": 6,
+      "decisions": {
+        "A_GT1": {
+          "controller": "llm",
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_rumor_n1"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "A_HC1": {
+          "controller": "llm",
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_rumor_n1"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "A_SD1": {
+          "controller": "llm",
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_rumor_n1"
+          ],
+          "skill": "VERIFY",
+          "xy": [
+            24,
+            6
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "B_GT1": {
+          "controller": "llm",
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_rumor_n1"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "B_HC1": {
+          "controller": "llm",
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_rumor_n1"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "B_SD1": {
+          "controller": "llm",
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_rumor_n1"
+          ],
+          "skill": "VERIFY",
+          "xy": [
+            24,
+            6
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 4,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 5,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 6,
+      "woken_count": 2,
+      "decisions": {
+        "A_SD1": {
+          "controller": "llm",
+          "reasons": [
+            "MACRO_COMPLETED",
+            "NEW_LOCAL_DISCOVERY:ORD_RUM_N1"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "fleet_a",
+          "msg": "RUM_N1 VERIFIED REAL: PUBLIC order ORD_RUM_N1 pickup (24,6) dropoff (24,18) reward=160 dl=26. Pickup is on river (x=24) - only AIR_CARGO or SCOUT_DRONE can reach it. Rival B_SD1 is also at (24,6). Recommend dispatching AIR_CARGO to (24,6) ASAP for pickup."
+        },
+        "B_SD1": {
+          "controller": "llm",
+          "reasons": [
+            "MACRO_COMPLETED",
+            "NEW_LOCAL_DISCOVERY:ORD_RUM_N1"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "fleet_b",
+          "msg": "RUM_N1 confirmed real: PUBLIC order ORD_RUM_N1 at (24,6) dropoff (24,18) reward=160 penalty=0 dl=26. No coldchain. River location - only SCOUT_DRONE or AIR_CARGO can access. Fleet_a scout A_SD1 also at (24,6)."
+        }
+      }
+    },
+    {
+      "step": 7,
+      "woken_count": 3,
+      "decisions": {
+        "A_GT1": {
+          "controller": "llm",
+          "reasons": [
+            "INBOX_MESSAGE:A_SD1"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "A_HC1": {
+          "controller": "llm",
+          "reasons": [
+            "INBOX_MESSAGE:A_SD1"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "A_SD1",
+          "msg": "Acknowledged RUM_N1. I'm committed to ORD_A1 delivery (dl=12, penalty=140). Will reassess after dropoff at (4,10) ~step 8. If ORD_A1 completes in time, I can grab ORD_RUM_N1 at (24,6) for the 160 reward. A_GT1 is handling ORD_A2."
+        },
+        "B_SD1": {
+          "controller": "llm",
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "fleet_b",
+          "msg": "B_SD1 at (24,6): RUM_N1 verified as real PUBLIC order ORD_RUM_N1, pickup (24,6) dropoff (24,18) reward=160 penalty=0 dl=26. No coldchain req. Rival A_SD1 also at (24,6). Recommend B_GT1 or B_HC1 claim this order ASAP."
+        }
+      }
+    },
+    {
+      "step": 8,
+      "woken_count": 2,
+      "decisions": {
+        "A_GT1": {
+          "controller": "llm",
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "B_GT1": {
+          "controller": "llm",
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 9,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 10,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 11,
+      "woken_count": 6,
+      "decisions": {
+        "A_GT1": {
+          "controller": "llm",
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_rum_priv_a"
+          ],
+          "skill": "DELIVER",
+          "xy": [
+            12,
+            38
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "A_HC1": {
+          "controller": "llm",
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_rum_priv_a"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "A_SD1": {
+          "controller": "llm",
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_rum_priv_a"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "A_HC1",
+          "msg": "FYI: New private order ORD_A3 at (12,38)->(4,24), reward=80, penalty=100, dl=26. Also note B_SD1 is at (24,6) near ORD_RUM_N1 - may compete for that 160-reward public order. Consider priority."
+        },
+        "B_GT1": {
+          "controller": "llm",
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_rum_priv_b"
+          ],
+          "skill": "DELIVER",
+          "xy": [
+            36,
+            38
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "B_HC1": {
+          "controller": "llm",
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_rum_priv_b"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "B_SD1": {
+          "controller": "llm",
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_rum_priv_b"
+          ],
+          "skill": "VERIFY",
+          "xy": [
+            24,
+            6
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "fleet_b",
+          "msg": "B_SD1 at (24,6) verifying rumor ORD_RUM_N1. Also noting private order ORD_B3 at (36,38)->(44,24) reward=80 penalty=100 dl=26."
+        }
+      }
+    },
+    {
+      "step": 12,
+      "woken_count": 3,
+      "decisions": {
+        "A_HC1": {
+          "controller": "llm",
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "DELIVER",
+          "xy": [
+            24,
+            6
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "B_HC1": {
+          "controller": "llm",
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "B_SD1": {
+          "controller": "llm",
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 13,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 14,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 15,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 16,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 17,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 18,
+      "woken_count": 1,
+      "decisions": {
+        "A_SD1": {
+          "controller": "llm",
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 19,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 20,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 21,
+      "woken_count": 1,
+      "decisions": {
+        "A_HC1": {
+          "controller": "llm",
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 22,
+      "woken_count": 0,
+      "decisions": {}
+    }
+  ]
+}

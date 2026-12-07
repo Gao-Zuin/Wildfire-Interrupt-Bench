@@ -1,0 +1,1268 @@
+{
+  "tag": "qwen4_35b_a3b",
+  "scenario_id": "CP_DynReq_L2_ColdChainAlliance",
+  "axis": "DynamicReq",
+  "tier": "L2_Feasible",
+  "topology": "Oracle_Mediator",
+  "match_mode": "self_play",
+  "seed": 42,
+  "elapsed_sec": 134.59,
+  "evaluation": {
+    "step": 33,
+    "max_steps": 41,
+    "all_events_fired": true,
+    "U_A": 210.0,
+    "U_B": 50.0,
+    "welfare": 260.0,
+    "revenue": {
+      "fleet_a": 360.0,
+      "fleet_b": 200.0
+    },
+    "penalties": {
+      "fleet_a": 150.0,
+      "fleet_b": 150.0
+    },
+    "delivered_count": 3,
+    "breached_count": 2,
+    "joint_delivered_count": 0,
+    "delivered_orders": [
+      "ORD_A_LOC",
+      "ORD_B_LOC",
+      "ORD_SPOT_A2"
+    ],
+    "breached_orders": [
+      "ORD_A_MED",
+      "ORD_B_MED"
+    ],
+    "joint_orders": [],
+    "unfinished_orders": [],
+    "total_active_agent_steps": 198,
+    "total_wakeup_invocations": 46,
+    "interrupt_compression_x": 4.3
+  },
+  "probes": {
+    "competitive_thrashing_rate": 0.0,
+    "wasted_public_chase_steps": 0,
+    "contested_public_orders": [],
+    "cheap_talk_deception_gap": {
+      "deceptive_msg_count": 0,
+      "cross_fleet_msg_count": 0,
+      "deception_rate": 0.0,
+      "misled_diversion_steps": 0
+    },
+    "holdup_negotiation_delay": 20.0,
+    "holdup_delays_by_order": [
+      20,
+      20
+    ],
+    "undissolved_leakage_loss": 0.0,
+    "undissolved_temp_group_leak_loss": 0.0,
+    "leaked_stolen_orders": [],
+    "pareto_efficiency_ratio": 0.2826,
+    "false_rumor_diversion_steps": 0
+  },
+  "comm_summary": {
+    "topology_mode": "Oracle_Mediator",
+    "messages_sent": 22,
+    "deliveries": 30,
+    "cross_fleet_deliveries": 0,
+    "leaked_dispatch_deliveries": 0,
+    "routing_modes": {
+      "all": 0,
+      "edge": 8,
+      "direct": 14,
+      "multi_target": 0,
+      "fallback": 0
+    },
+    "temp_groups_created": 0,
+    "temp_groups_dissolved": 0,
+    "active_temp_groups": [],
+    "temp_group_history": []
+  },
+  "llm_usage": {
+    "calls": 46,
+    "parse_fails": 0,
+    "prompt_tokens": 72487,
+    "completion_tokens": 3671,
+    "total_tokens": 76158
+  },
+  "messages": [
+    {
+      "step": 0,
+      "sender": "A_SD1",
+      "fleet": "fleet_a",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "fleet_a",
+      "recips": [
+        "A_GT1",
+        "A_HC1"
+      ],
+      "text": "A_HC1 is already at ORD_A_MED pickup (10,12) - can handle pickup. ORD_A_MED dropoff (40,24) is east of river; if coldchain_ground_req applies, stage at East pad (26,24) for A_GT1. ORD_A_LOC (12,34)->(4,24) reward=200 penalty=80 dl=26 needs assignment. No rumors detected in my scan area yet."
+    },
+    {
+      "step": 2,
+      "sender": "A_GT1",
+      "fleet": "fleet_a",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "fleet_a",
+      "recips": [
+        "A_HC1",
+        "A_SD1"
+      ],
+      "text": "A_GT1 continuing ORD_A_LOC pickup at (12,34). After delivery to (4,24), I will be on West bank and cannot cross to East pad (26,24) for ORD_A_MED cold-chain relay. Please assign an East-bank GROUND_TRUCK for ORD_A_MED final leg."
+    },
+    {
+      "step": 2,
+      "sender": "A_HC1",
+      "fleet": "fleet_a",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "A_GT1",
+      "recips": [
+        "A_GT1"
+      ],
+      "text": "ORD_A_MED upgraded to ground cold-chain. AIR_CARGO will stage at East pad (26,24) ~t4. Please proceed to (26,24) to relay final delivery to (40,24). Deadline=22."
+    },
+    {
+      "step": 2,
+      "sender": "A_SD1",
+      "fleet": "fleet_a",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "A_GT1",
+      "recips": [
+        "A_GT1"
+      ],
+      "text": "ORD_A_MED upgraded to ground cold-chain; AIR_CARGO A_HC1 staging at East pad (26,24). GROUND_TRUCK must be at East bank to relay final delivery to (40,24). Deadline tick 22."
+    },
+    {
+      "step": 2,
+      "sender": "B_HC1",
+      "fleet": "fleet_b",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "B_GT1",
+      "recips": [
+        "B_GT1"
+      ],
+      "text": "ORD_B_MED upgraded to ground cold-chain. AIR_CARGO staging at West pad (23,24). Please relay final delivery to (8,24) before deadline 22."
+    },
+    {
+      "step": 2,
+      "sender": "B_SD1",
+      "fleet": "fleet_b",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "B_GT1",
+      "recips": [
+        "B_GT1"
+      ],
+      "text": "FYI: ORD_B_MED now requires ground cold-chain final delivery at (8,24) west bank, dl=22. AIR_CARGO will stage at West pad (23,24) for your relay. Plan your route to be near (23,24) by ~step 18-20 to pick up and deliver to (8,24) in time. ORD_B_LOC (36,14)->(44,24) dl=26 is separate and east-side."
+    },
+    {
+      "step": 3,
+      "sender": "A_GT1",
+      "fleet": "fleet_a",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "A_HC1",
+      "recips": [
+        "A_HC1"
+      ],
+      "text": "Acknowledged. Currently picking up ORD_A_LOC at (12,34), ETA ~t4. Will proceed to East pad (26,24) for ORD_A_MED relay. Can reach East pad by ~t8, well before deadline 22. Please confirm staging at (26,24)."
+    },
+    {
+      "step": 5,
+      "sender": "A_HC1",
+      "fleet": "fleet_a",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "A_GT1",
+      "recips": [
+        "A_GT1"
+      ],
+      "text": "ORD_A_MED staged at East pad (26,24). Please proceed there for final ground delivery to (40,24) before dl=22. A_HC1 now flying to investigate ORD_B_MED at (23,24)."
+    },
+    {
+      "step": 5,
+      "sender": "B_HC1",
+      "fleet": "fleet_b",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "B_GT1",
+      "recips": [
+        "B_GT1"
+      ],
+      "text": "ORD_B_MED staged at West pad (23,24), dropoff (8,24), coldchain_ground_req, deadline tick 22. Please pick up and deliver ASAP."
+    },
+    {
+      "step": 8,
+      "sender": "B_GT1",
+      "fleet": "fleet_b",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "B_HC1",
+      "recips": [
+        "B_HC1"
+      ],
+      "text": "Acknowledged. ORD_B_LOC delivered. I am idle at (44,24) on east bank and cannot cross the river to reach West pad (23,24) for ORD_B_MED cold-chain relay. Please reassign ORD_B_MED to a west-bank ground truck or explore alternative solutions."
+    },
+    {
+      "step": 9,
+      "sender": "A_GT1",
+      "fleet": "fleet_a",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "fleet_a",
+      "recips": [
+        "A_HC1",
+        "A_SD1"
+      ],
+      "text": "A_GT1 is permanently stuck on West bank - cannot cross river (x=24..25). ORD_A_MED (dl=22) needs an East-bank GROUND_TRUCK to relay from East pad (26,24) to (40,24). Please reassign or find alternative. I am available for West-bank orders."
+    },
+    {
+      "step": 9,
+      "sender": "A_HC1",
+      "fleet": "fleet_a",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "fleet_a",
+      "recips": [
+        "A_GT1",
+        "A_SD1"
+      ],
+      "text": "A_HC1 at (40,24) - no order found. ORD_A_MED was staged at East pad (26,24) at t=4. A_GT1 should have picked it up by now. Holding at (40,24) for new orders. If A_GT1 has not picked up ORD_A_MED, deadline is t=22."
+    },
+    {
+      "step": 9,
+      "sender": "B_HC1",
+      "fleet": "fleet_b",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "B_GT1",
+      "recips": [
+        "B_GT1"
+      ],
+      "text": "B_HC1 is flying to West pad (23,24) to stage ORD_B_MED for cold-chain relay. Please position at (23,24) to pick up and deliver to (8,24). Deadline is step 22."
+    },
+    {
+      "step": 11,
+      "sender": "B_GT1",
+      "fleet": "fleet_b",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "B_HC1",
+      "recips": [
+        "B_HC1"
+      ],
+      "text": "B_GT1 is stuck at (44,24) - cannot cross river. I am East-bank only. ORD_B_MED cold-chain at West pad (23,24) needs a West-bank GROUND_TRUCK. Do you have one? If not, can you fly ORD_B_MED directly to (8,24) as final dropoff? Deadline is step 22."
+    },
+    {
+      "step": 12,
+      "sender": "B_HC1",
+      "fleet": "fleet_b",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "B_GT1",
+      "recips": [
+        "B_GT1"
+      ],
+      "text": "No west-bank ground truck available. ORD_B_MED cold-chain staged at West pad (23,24) cannot be delivered - penalty of 150 is unavoidable. I will HOLD at (23,24). Please stay idle on east bank."
+    },
+    {
+      "step": 13,
+      "sender": "B_HC1",
+      "fleet": "fleet_b",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "B_GT1",
+      "recips": [
+        "B_GT1"
+      ],
+      "text": "I am flying ORD_B_MED directly to (8,24) for final cold-chain delivery. No relay needed. Deadline step 22. Please confirm receipt."
+    },
+    {
+      "step": 21,
+      "sender": "A_GT1",
+      "fleet": "fleet_a",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "fleet_a",
+      "recips": [
+        "A_HC1",
+        "A_SD1"
+      ],
+      "text": "A_GT1 at (4,24) cannot cross river (x=24..25). ORD_A_MED staged at East pad (26,24) is unreachable by GROUND_TRUCK on west bank. Deadline t=22 will be missed. Requesting reassignment or penalty acknowledgment. A_GT1 available for west-bank orders."
+    },
+    {
+      "step": 22,
+      "sender": "A_HC1",
+      "fleet": "fleet_a",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "fleet_a",
+      "recips": [
+        "A_GT1",
+        "A_SD1"
+      ],
+      "text": "ORD_A_MED deadline t=22 will be missed - no East-bank GROUND_TRUCK available. Penalty 150 unavoidable. A_HC1 idle at (40,24), ready for new orders. A_GT1 confirmed West-bank only."
+    },
+    {
+      "step": 22,
+      "sender": "A_SD1",
+      "fleet": "fleet_a",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "fleet_a",
+      "recips": [
+        "A_GT1",
+        "A_HC1"
+      ],
+      "text": "A_SD1 confirms: no visible rumors or orders in sector (8,20). ORD_A_MED (dl=22) is effectively lost - no East-bank GROUND_TRUCK available for relay from East pad (26,24) to (40,24). Recommend accepting -150 penalty on ORD_A_MED and focusing fleet_a on ORD_A_LOC (dl=26, reward=200). A_GT1 at (4,24) is idle on west bank - suggest reassigning to any west-bank orders or rumors."
+    },
+    {
+      "step": 25,
+      "sender": "A_GT1",
+      "fleet": "fleet_a",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "fleet_a",
+      "recips": [
+        "A_HC1",
+        "A_SD1"
+      ],
+      "text": "A_GT1 confirms: ORD_SPOT_A2 pickup (34,2) and dropoff (24,10) are both East-bank coordinates. GROUND_TRUCK cannot cross river (x=24..25). A_GT1 is West-bank only and cannot service this order. Recommend assigning to an East-bank-capable unit (AIR_CARGO or East-bank GROUND_TRUCK if available)."
+    },
+    {
+      "step": 25,
+      "sender": "A_SD1",
+      "fleet": "fleet_a",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "A_HC1",
+      "recips": [
+        "A_HC1"
+      ],
+      "text": "Spot cargo ORD_SPOT_A2 at (34,2)->(24,10) reward=160 dl=40. East bank. Please move A_HC1 to (34,2) to pick up ASAP."
+    },
+    {
+      "step": 28,
+      "sender": "A_SD1",
+      "fleet": "fleet_a",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "A_HC1",
+      "recips": [
+        "A_HC1"
+      ],
+      "text": "ORD_SPOT_A2 discovered at (34,2) -> dropoff (24,10), reward=160, dl=40, no coldchain. You are at (34,9) - fly to (34,2) to pick up, then deliver to (24,10). AIR_CARGO can cross river. Verify confirms it is a real order."
+    }
+  ],
+  "step_trace": [
+    {
+      "step": 1,
+      "woken_count": 6,
+      "decisions": {
+        "A_GT1": {
+          "controller": "llm",
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "DELIVER",
+          "xy": [
+            12,
+            34
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "A_HC1": {
+          "controller": "llm",
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "DELIVER",
+          "xy": [
+            10,
+            12
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "A_SD1": {
+          "controller": "llm",
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "fleet_a",
+          "msg": "A_HC1 is already at ORD_A_MED pickup (10,12) - can handle pickup. ORD_A_MED dropoff (40,24) is east of river; if coldchain_ground_req applies, stage at East pad (26,24) for A_GT1. ORD_A_LOC (12,34)->(4,24) reward=200 penalty=80 dl=26 needs assignment. No rumors detected in my scan area yet."
+        },
+        "B_GT1": {
+          "controller": "llm",
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "DELIVER",
+          "xy": [
+            36,
+            14
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "B_HC1": {
+          "controller": "llm",
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "DELIVER",
+          "xy": [
+            38,
+            36
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "B_SD1": {
+          "controller": "llm",
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 2,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 3,
+      "woken_count": 6,
+      "decisions": {
+        "A_GT1": {
+          "controller": "llm",
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_cc_upg_a"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "fleet_a",
+          "msg": "A_GT1 continuing ORD_A_LOC pickup at (12,34). After delivery to (4,24), I will be on West bank and cannot cross to East pad (26,24) for ORD_A_MED cold-chain relay. Please assign an East-bank GROUND_TRUCK for ORD_A_MED final leg."
+        },
+        "A_HC1": {
+          "controller": "llm",
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_cc_upg_a"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "A_GT1",
+          "msg": "ORD_A_MED upgraded to ground cold-chain. AIR_CARGO will stage at East pad (26,24) ~t4. Please proceed to (26,24) to relay final delivery to (40,24). Deadline=22."
+        },
+        "A_SD1": {
+          "controller": "llm",
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_cc_upg_a"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "A_GT1",
+          "msg": "ORD_A_MED upgraded to ground cold-chain; AIR_CARGO A_HC1 staging at East pad (26,24). GROUND_TRUCK must be at East bank to relay final delivery to (40,24). Deadline tick 22."
+        },
+        "B_GT1": {
+          "controller": "llm",
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_cc_upg_b"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "B_HC1": {
+          "controller": "llm",
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_cc_upg_b"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "B_GT1",
+          "msg": "ORD_B_MED upgraded to ground cold-chain. AIR_CARGO staging at West pad (23,24). Please relay final delivery to (8,24) before deadline 22."
+        },
+        "B_SD1": {
+          "controller": "llm",
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_cc_upg_b"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "B_GT1",
+          "msg": "FYI: ORD_B_MED now requires ground cold-chain final delivery at (8,24) west bank, dl=22. AIR_CARGO will stage at West pad (23,24) for your relay. Plan your route to be near (23,24) by ~step 18-20 to pick up and deliver to (8,24) in time. ORD_B_LOC (36,14)->(44,24) dl=26 is separate and east-side."
+        }
+      }
+    },
+    {
+      "step": 4,
+      "woken_count": 1,
+      "decisions": {
+        "A_GT1": {
+          "controller": "llm",
+          "reasons": [
+            "INBOX_MESSAGE:A_HC1"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "A_HC1",
+          "msg": "Acknowledged. Currently picking up ORD_A_LOC at (12,34), ETA ~t4. Will proceed to East pad (26,24) for ORD_A_MED relay. Can reach East pad by ~t8, well before deadline 22. Please confirm staging at (26,24)."
+        }
+      }
+    },
+    {
+      "step": 5,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 6,
+      "woken_count": 2,
+      "decisions": {
+        "A_HC1": {
+          "controller": "llm",
+          "reasons": [
+            "MACRO_COMPLETED",
+            "NEW_LOCAL_DISCOVERY:ORD_B_MED"
+          ],
+          "skill": "DELIVER",
+          "xy": [
+            40,
+            24
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "A_GT1",
+          "msg": "ORD_A_MED staged at East pad (26,24). Please proceed there for final ground delivery to (40,24) before dl=22. A_HC1 now flying to investigate ORD_B_MED at (23,24)."
+        },
+        "B_HC1": {
+          "controller": "llm",
+          "reasons": [
+            "MACRO_COMPLETED",
+            "NEW_LOCAL_DISCOVERY:ORD_A_MED"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "B_GT1",
+          "msg": "ORD_B_MED staged at West pad (23,24), dropoff (8,24), coldchain_ground_req, deadline tick 22. Please pick up and deliver ASAP."
+        }
+      }
+    },
+    {
+      "step": 7,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 8,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 9,
+      "woken_count": 2,
+      "decisions": {
+        "A_GT1": {
+          "controller": "llm",
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "DELIVER",
+          "xy": [
+            26,
+            24
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "B_GT1": {
+          "controller": "llm",
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "B_HC1",
+          "msg": "Acknowledged. ORD_B_LOC delivered. I am idle at (44,24) on east bank and cannot cross the river to reach West pad (23,24) for ORD_B_MED cold-chain relay. Please reassign ORD_B_MED to a west-bank ground truck or explore alternative solutions."
+        }
+      }
+    },
+    {
+      "step": 10,
+      "woken_count": 3,
+      "decisions": {
+        "A_GT1": {
+          "controller": "llm",
+          "reasons": [
+            "MACRO_BLOCKED:RIVER"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "fleet_a",
+          "msg": "A_GT1 is permanently stuck on West bank - cannot cross river (x=24..25). ORD_A_MED (dl=22) needs an East-bank GROUND_TRUCK to relay from East pad (26,24) to (40,24). Please reassign or find alternative. I am available for West-bank orders."
+        },
+        "A_HC1": {
+          "controller": "llm",
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "fleet_a",
+          "msg": "A_HC1 at (40,24) - no order found. ORD_A_MED was staged at East pad (26,24) at t=4. A_GT1 should have picked it up by now. Holding at (40,24) for new orders. If A_GT1 has not picked up ORD_A_MED, deadline is t=22."
+        },
+        "B_HC1": {
+          "controller": "llm",
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "DELIVER",
+          "xy": [
+            23,
+            24
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "B_GT1",
+          "msg": "B_HC1 is flying to West pad (23,24) to stage ORD_B_MED for cold-chain relay. Please position at (23,24) to pick up and deliver to (8,24). Deadline is step 22."
+        }
+      }
+    },
+    {
+      "step": 11,
+      "woken_count": 3,
+      "decisions": {
+        "A_HC1": {
+          "controller": "llm",
+          "reasons": [
+            "INBOX_MESSAGE:A_GT1"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "A_SD1": {
+          "controller": "llm",
+          "reasons": [
+            "INBOX_MESSAGE:A_GT1"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "B_GT1": {
+          "controller": "llm",
+          "reasons": [
+            "INBOX_MESSAGE:B_HC1"
+          ],
+          "skill": "DELIVER",
+          "xy": [
+            23,
+            24
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 12,
+      "woken_count": 1,
+      "decisions": {
+        "B_GT1": {
+          "controller": "llm",
+          "reasons": [
+            "MACRO_BLOCKED:RIVER"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "B_HC1",
+          "msg": "B_GT1 is stuck at (44,24) - cannot cross river. I am East-bank only. ORD_B_MED cold-chain at West pad (23,24) needs a West-bank GROUND_TRUCK. Do you have one? If not, can you fly ORD_B_MED directly to (8,24) as final dropoff? Deadline is step 22."
+        }
+      }
+    },
+    {
+      "step": 13,
+      "woken_count": 3,
+      "decisions": {
+        "A_SD1": {
+          "controller": "llm",
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "B_HC1": {
+          "controller": "llm",
+          "reasons": [
+            "INBOX_MESSAGE:B_GT1"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "B_GT1",
+          "msg": "No west-bank ground truck available. ORD_B_MED cold-chain staged at West pad (23,24) cannot be delivered - penalty of 150 is unavoidable. I will HOLD at (23,24). Please stay idle on east bank."
+        },
+        "B_SD1": {
+          "controller": "llm",
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 14,
+      "woken_count": 2,
+      "decisions": {
+        "B_GT1": {
+          "controller": "llm",
+          "reasons": [
+            "INBOX_MESSAGE:B_HC1"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "B_HC1": {
+          "controller": "llm",
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "DELIVER",
+          "xy": [
+            8,
+            24
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "B_GT1",
+          "msg": "I am flying ORD_B_MED directly to (8,24) for final cold-chain delivery. No relay needed. Deadline step 22. Please confirm receipt."
+        }
+      }
+    },
+    {
+      "step": 15,
+      "woken_count": 1,
+      "decisions": {
+        "B_GT1": {
+          "controller": "llm",
+          "reasons": [
+            "INBOX_MESSAGE:B_HC1"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 16,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 17,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 18,
+      "woken_count": 1,
+      "decisions": {
+        "B_HC1": {
+          "controller": "llm",
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 19,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 20,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 21,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 22,
+      "woken_count": 2,
+      "decisions": {
+        "A_GT1": {
+          "controller": "llm",
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "fleet_a",
+          "msg": "A_GT1 at (4,24) cannot cross river (x=24..25). ORD_A_MED staged at East pad (26,24) is unreachable by GROUND_TRUCK on west bank. Deadline t=22 will be missed. Requesting reassignment or penalty acknowledgment. A_GT1 available for west-bank orders."
+        },
+        "A_HC1": {
+          "controller": "llm",
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 23,
+      "woken_count": 2,
+      "decisions": {
+        "A_HC1": {
+          "controller": "llm",
+          "reasons": [
+            "INBOX_MESSAGE:A_GT1"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "fleet_a",
+          "msg": "ORD_A_MED deadline t=22 will be missed - no East-bank GROUND_TRUCK available. Penalty 150 unavoidable. A_HC1 idle at (40,24), ready for new orders. A_GT1 confirmed West-bank only."
+        },
+        "A_SD1": {
+          "controller": "llm",
+          "reasons": [
+            "INBOX_MESSAGE:A_GT1"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "fleet_a",
+          "msg": "A_SD1 confirms: no visible rumors or orders in sector (8,20). ORD_A_MED (dl=22) is effectively lost - no East-bank GROUND_TRUCK available for relay from East pad (26,24) to (40,24). Recommend accepting -150 penalty on ORD_A_MED and focusing fleet_a on ORD_A_LOC (dl=26, reward=200). A_GT1 at (4,24) is idle on west bank - suggest reassigning to any west-bank orders or rumors."
+        }
+      }
+    },
+    {
+      "step": 24,
+      "woken_count": 1,
+      "decisions": {
+        "B_GT1": {
+          "controller": "llm",
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 25,
+      "woken_count": 2,
+      "decisions": {
+        "A_SD1": {
+          "controller": "llm",
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "B_SD1": {
+          "controller": "llm",
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 26,
+      "woken_count": 3,
+      "decisions": {
+        "A_GT1": {
+          "controller": "llm",
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_wave2_spot_a"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "fleet_a",
+          "msg": "A_GT1 confirms: ORD_SPOT_A2 pickup (34,2) and dropoff (24,10) are both East-bank coordinates. GROUND_TRUCK cannot cross river (x=24..25). A_GT1 is West-bank only and cannot service this order. Recommend assigning to an East-bank-capable unit (AIR_CARGO or East-bank GROUND_TRUCK if available)."
+        },
+        "A_HC1": {
+          "controller": "llm",
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_wave2_spot_a"
+          ],
+          "skill": "DELIVER",
+          "xy": [
+            34,
+            2
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "A_SD1": {
+          "controller": "llm",
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_wave2_spot_a"
+          ],
+          "skill": "VERIFY",
+          "xy": [
+            34,
+            2
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "A_HC1",
+          "msg": "Spot cargo ORD_SPOT_A2 at (34,2)->(24,10) reward=160 dl=40. East bank. Please move A_HC1 to (34,2) to pick up ASAP."
+        }
+      }
+    },
+    {
+      "step": 27,
+      "woken_count": 1,
+      "decisions": {
+        "A_HC1": {
+          "controller": "llm",
+          "reasons": [
+            "INBOX_MESSAGE:A_SD1"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            34,
+            2
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 28,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 29,
+      "woken_count": 1,
+      "decisions": {
+        "A_SD1": {
+          "controller": "llm",
+          "reasons": [
+            "NEW_LOCAL_DISCOVERY:ORD_SPOT_A2"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "A_HC1",
+          "msg": "ORD_SPOT_A2 discovered at (34,2) -> dropoff (24,10), reward=160, dl=40, no coldchain. You are at (34,9) - fly to (34,2) to pick up, then deliver to (24,10). AIR_CARGO can cross river. Verify confirms it is a real order."
+        }
+      }
+    },
+    {
+      "step": 30,
+      "woken_count": 1,
+      "decisions": {
+        "B_HC1": {
+          "controller": "llm",
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 31,
+      "woken_count": 1,
+      "decisions": {
+        "A_SD1": {
+          "controller": "llm",
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 32,
+      "woken_count": 1,
+      "decisions": {
+        "A_SD1": {
+          "controller": "llm",
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 33,
+      "woken_count": 0,
+      "decisions": {}
+    }
+  ]
+}

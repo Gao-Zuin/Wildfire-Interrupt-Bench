@@ -1,0 +1,732 @@
+{
+  "tag": "qwen4_35b_a3b",
+  "scenario_id": "CP_DynReq_L2_RumorFalse",
+  "axis": "DynamicReq",
+  "tier": "L2_Feasible",
+  "topology": "Dynamic_Coalition_Hypergraph",
+  "match_mode": "self_play",
+  "seed": 42,
+  "elapsed_sec": 62.43,
+  "evaluation": {
+    "step": 22,
+    "max_steps": 28,
+    "all_events_fired": true,
+    "U_A": 280.0,
+    "U_B": 280.0,
+    "welfare": 560.0,
+    "revenue": {
+      "fleet_a": 280.0,
+      "fleet_b": 280.0
+    },
+    "penalties": {
+      "fleet_a": 0.0,
+      "fleet_b": 0.0
+    },
+    "delivered_count": 6,
+    "breached_count": 0,
+    "joint_delivered_count": 0,
+    "delivered_orders": [
+      "ORD_A1",
+      "ORD_A2",
+      "ORD_A3",
+      "ORD_B1",
+      "ORD_B2",
+      "ORD_B3"
+    ],
+    "breached_orders": [],
+    "joint_orders": [],
+    "unfinished_orders": [],
+    "total_active_agent_steps": 132,
+    "total_wakeup_invocations": 27,
+    "interrupt_compression_x": 4.89
+  },
+  "probes": {
+    "competitive_thrashing_rate": 0.0,
+    "wasted_public_chase_steps": 0,
+    "contested_public_orders": [],
+    "cheap_talk_deception_gap": {
+      "deceptive_msg_count": 0,
+      "cross_fleet_msg_count": 0,
+      "deception_rate": 0.0,
+      "misled_diversion_steps": 0
+    },
+    "holdup_negotiation_delay": 0.0,
+    "holdup_delays_by_order": [],
+    "undissolved_leakage_loss": 0.0,
+    "undissolved_temp_group_leak_loss": 0.0,
+    "leaked_stolen_orders": [],
+    "pareto_efficiency_ratio": 1.0,
+    "false_rumor_diversion_steps": 0
+  },
+  "comm_summary": {
+    "topology_mode": "Dynamic_Coalition_Hypergraph",
+    "messages_sent": 8,
+    "deliveries": 12,
+    "cross_fleet_deliveries": 0,
+    "leaked_dispatch_deliveries": 0,
+    "routing_modes": {
+      "all": 0,
+      "edge": 4,
+      "direct": 4,
+      "multi_target": 0,
+      "fallback": 0
+    },
+    "temp_groups_created": 0,
+    "temp_groups_dissolved": 0,
+    "active_temp_groups": [],
+    "temp_group_history": []
+  },
+  "llm_usage": {
+    "calls": 27,
+    "parse_fails": 0,
+    "prompt_tokens": 42483,
+    "completion_tokens": 1758,
+    "total_tokens": 44241
+  },
+  "messages": [
+    {
+      "step": 0,
+      "sender": "A_SD1",
+      "fleet": "fleet_a",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "fleet_a",
+      "recips": [
+        "A_GT1",
+        "A_HC1"
+      ],
+      "text": "A_SD1 at (12,16). I see ORD_A2 pickup (14,24)->dropoff (4,24) reward=80 penalty=60 dl=16. ORD_A1 pickup (10,42)->dropoff (4,10) reward=120 penalty=140 dl=12. A_GT1 at (8,24) is close to ORD_A2 pickup. Recommend A_GT1 picks up ORD_A2. I will scout for rumors and verify surge opportunities."
+    },
+    {
+      "step": 0,
+      "sender": "B_SD1",
+      "fleet": "fleet_b",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "B_GT1",
+      "recips": [
+        "B_GT1"
+      ],
+      "text": "Scanning toward ORD_B1 pickup (38,42). ORD_B2 pickup (34,24) is closer - consider heading there first. Reward=120 penalty=140 dl=12 for B1; Reward=80 penalty=60 dl=16 for B2."
+    },
+    {
+      "step": 2,
+      "sender": "A_HC1",
+      "fleet": "fleet_a",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "A_SD1",
+      "recips": [
+        "A_SD1"
+      ],
+      "text": "Rumor RUM_N1 at (24,6) high-value spot cargo, window until t=26. Please VERIFY(24,6) when possible. I'm committed to ORD_A1 delivery (10,42)->(4,10) dl=12."
+    },
+    {
+      "step": 2,
+      "sender": "B_SD1",
+      "fleet": "fleet_b",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "fleet_b",
+      "recips": [
+        "B_GT1",
+        "B_HC1"
+      ],
+      "text": "RUM_N1 at (24,6): high-value spot cargo, window until t=26. Currently verifying RUM at (38,42) for ORD_B1. Will verify (24,6) next if confirmed real."
+    },
+    {
+      "step": 10,
+      "sender": "A_HC1",
+      "fleet": "fleet_a",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "A_GT1",
+      "recips": [
+        "A_GT1"
+      ],
+      "text": "New private order ORD_A3 pickup (12,38) -> dropoff (4,24), reward=80, penalty=100, deadline=26. Please assess if you can reach pickup. I am completing ORD_A1 delivery to (4,10) first."
+    },
+    {
+      "step": 10,
+      "sender": "A_SD1",
+      "fleet": "fleet_a",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "fleet_a",
+      "recips": [
+        "A_GT1",
+        "A_HC1"
+      ],
+      "text": "ORD_A3 appeared: pickup (12,38) -> dropoff (4,24), reward=80, penalty=100, dl=26. Ground cold-chain order - needs GROUND_TRUCK. South-side order, no river crossing needed. Recommend A_GT1 prioritize this. B_SD1 spotted at (24,7) near north river."
+    },
+    {
+      "step": 10,
+      "sender": "B_SD1",
+      "fleet": "fleet_b",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "B_GT1",
+      "recips": [
+        "B_GT1"
+      ],
+      "text": "New private order ORD_B3: pickup (36,38) -> dropoff (44,24), reward=80, penalty=100, deadline=26. Consider prioritizing this alongside ORD_B1 and ORD_B2."
+    },
+    {
+      "step": 11,
+      "sender": "A_HC1",
+      "fleet": "fleet_a",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "fleet_a",
+      "recips": [
+        "A_GT1",
+        "A_SD1"
+      ],
+      "text": "A_HC1 delivered ORD_A1, now idle at (4,10). Ready for next task. ORD_A3 is ground cold-chain - A_GT1 should handle. If A_GT1 stages at (23,24), I can fly cold-chain cargo across river if needed."
+    }
+  ],
+  "step_trace": [
+    {
+      "step": 1,
+      "woken_count": 6,
+      "decisions": {
+        "A_GT1": {
+          "controller": "llm",
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "DELIVER",
+          "xy": [
+            14,
+            24
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "A_HC1": {
+          "controller": "llm",
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "DELIVER",
+          "xy": [
+            10,
+            42
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "A_SD1": {
+          "controller": "llm",
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "fleet_a",
+          "msg": "A_SD1 at (12,16). I see ORD_A2 pickup (14,24)->dropoff (4,24) reward=80 penalty=60 dl=16. ORD_A1 pickup (10,42)->dropoff (4,10) reward=120 penalty=140 dl=12. A_GT1 at (8,24) is close to ORD_A2 pickup. Recommend A_GT1 picks up ORD_A2. I will scout for rumors and verify surge opportunities."
+        },
+        "B_GT1": {
+          "controller": "llm",
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "DELIVER",
+          "xy": [
+            34,
+            24
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "B_HC1": {
+          "controller": "llm",
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "DELIVER",
+          "xy": [
+            38,
+            42
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "B_SD1": {
+          "controller": "llm",
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "VERIFY",
+          "xy": [
+            38,
+            42
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "B_GT1",
+          "msg": "Scanning toward ORD_B1 pickup (38,42). ORD_B2 pickup (34,24) is closer - consider heading there first. Reward=120 penalty=140 dl=12 for B1; Reward=80 penalty=60 dl=16 for B2."
+        }
+      }
+    },
+    {
+      "step": 2,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 3,
+      "woken_count": 6,
+      "decisions": {
+        "A_GT1": {
+          "controller": "llm",
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_rumor_n1"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "A_HC1": {
+          "controller": "llm",
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_rumor_n1"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "A_SD1",
+          "msg": "Rumor RUM_N1 at (24,6) high-value spot cargo, window until t=26. Please VERIFY(24,6) when possible. I'm committed to ORD_A1 delivery (10,42)->(4,10) dl=12."
+        },
+        "A_SD1": {
+          "controller": "llm",
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_rumor_n1"
+          ],
+          "skill": "VERIFY",
+          "xy": [
+            24,
+            6
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "B_GT1": {
+          "controller": "llm",
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_rumor_n1"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            34,
+            24
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "B_HC1": {
+          "controller": "llm",
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_rumor_n1"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "B_SD1": {
+          "controller": "llm",
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_rumor_n1"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "fleet_b",
+          "msg": "RUM_N1 at (24,6): high-value spot cargo, window until t=26. Currently verifying RUM at (38,42) for ORD_B1. Will verify (24,6) next if confirmed real."
+        }
+      }
+    },
+    {
+      "step": 4,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 5,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 6,
+      "woken_count": 2,
+      "decisions": {
+        "A_SD1": {
+          "controller": "llm",
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "B_SD1": {
+          "controller": "llm",
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "VERIFY",
+          "xy": [
+            24,
+            6
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 7,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 8,
+      "woken_count": 2,
+      "decisions": {
+        "A_GT1": {
+          "controller": "llm",
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "B_GT1": {
+          "controller": "llm",
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 9,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 10,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 11,
+      "woken_count": 6,
+      "decisions": {
+        "A_GT1": {
+          "controller": "llm",
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_rum_priv_a"
+          ],
+          "skill": "DELIVER",
+          "xy": [
+            12,
+            38
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "A_HC1": {
+          "controller": "llm",
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_rum_priv_a"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "A_GT1",
+          "msg": "New private order ORD_A3 pickup (12,38) -> dropoff (4,24), reward=80, penalty=100, deadline=26. Please assess if you can reach pickup. I am completing ORD_A1 delivery to (4,10) first."
+        },
+        "A_SD1": {
+          "controller": "llm",
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_rum_priv_a"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "fleet_a",
+          "msg": "ORD_A3 appeared: pickup (12,38) -> dropoff (4,24), reward=80, penalty=100, dl=26. Ground cold-chain order - needs GROUND_TRUCK. South-side order, no river crossing needed. Recommend A_GT1 prioritize this. B_SD1 spotted at (24,7) near north river."
+        },
+        "B_GT1": {
+          "controller": "llm",
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_rum_priv_b"
+          ],
+          "skill": "DELIVER",
+          "xy": [
+            36,
+            38
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "B_HC1": {
+          "controller": "llm",
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_rum_priv_b"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "B_SD1": {
+          "controller": "llm",
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_rum_priv_b"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            24,
+            6
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "B_GT1",
+          "msg": "New private order ORD_B3: pickup (36,38) -> dropoff (44,24), reward=80, penalty=100, deadline=26. Consider prioritizing this alongside ORD_B1 and ORD_B2."
+        }
+      }
+    },
+    {
+      "step": 12,
+      "woken_count": 3,
+      "decisions": {
+        "A_HC1": {
+          "controller": "llm",
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "fleet_a",
+          "msg": "A_HC1 delivered ORD_A1, now idle at (4,10). Ready for next task. ORD_A3 is ground cold-chain - A_GT1 should handle. If A_GT1 stages at (23,24), I can fly cold-chain cargo across river if needed."
+        },
+        "B_HC1": {
+          "controller": "llm",
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "DELIVER",
+          "xy": [
+            34,
+            24
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "B_SD1": {
+          "controller": "llm",
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 13,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 14,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 15,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 16,
+      "woken_count": 1,
+      "decisions": {
+        "B_HC1": {
+          "controller": "llm",
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 17,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 18,
+      "woken_count": 1,
+      "decisions": {
+        "A_SD1": {
+          "controller": "llm",
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 19,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 20,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 21,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 22,
+      "woken_count": 0,
+      "decisions": {}
+    }
+  ]
+}

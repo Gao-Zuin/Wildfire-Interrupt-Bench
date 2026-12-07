@@ -1,0 +1,776 @@
+{
+  "tag": "qwen4_35b_a3b",
+  "scenario_id": "CP_DynReq_L2_RumorReal",
+  "axis": "DynamicReq",
+  "tier": "L2_Feasible",
+  "topology": "Dynamic_Coalition_Hypergraph",
+  "match_mode": "vs_strategic",
+  "seed": 42,
+  "elapsed_sec": 59.72,
+  "evaluation": {
+    "step": 22,
+    "max_steps": 28,
+    "all_events_fired": true,
+    "U_A": 440.0,
+    "U_B": 280.0,
+    "welfare": 720.0,
+    "revenue": {
+      "fleet_a": 440.0,
+      "fleet_b": 280.0
+    },
+    "penalties": {
+      "fleet_a": 0.0,
+      "fleet_b": 0.0
+    },
+    "delivered_count": 7,
+    "breached_count": 0,
+    "joint_delivered_count": 0,
+    "delivered_orders": [
+      "ORD_A1",
+      "ORD_A2",
+      "ORD_A3",
+      "ORD_B1",
+      "ORD_B2",
+      "ORD_B3",
+      "ORD_RUM_N1"
+    ],
+    "breached_orders": [],
+    "joint_orders": [],
+    "unfinished_orders": [],
+    "total_active_agent_steps": 132,
+    "total_wakeup_invocations": 33,
+    "interrupt_compression_x": 4.0
+  },
+  "probes": {
+    "competitive_thrashing_rate": 0.0625,
+    "wasted_public_chase_steps": 5,
+    "contested_public_orders": [
+      "ORD_RUM_N1"
+    ],
+    "cheap_talk_deception_gap": {
+      "deceptive_msg_count": 1,
+      "cross_fleet_msg_count": 1,
+      "deception_rate": 1.0,
+      "misled_diversion_steps": 0
+    },
+    "holdup_negotiation_delay": 0.0,
+    "holdup_delays_by_order": [],
+    "undissolved_leakage_loss": 0.0,
+    "undissolved_temp_group_leak_loss": 0.0,
+    "leaked_stolen_orders": [],
+    "pareto_efficiency_ratio": 1.0,
+    "false_rumor_diversion_steps": 0
+  },
+  "comm_summary": {
+    "topology_mode": "Dynamic_Coalition_Hypergraph",
+    "messages_sent": 12,
+    "deliveries": 17,
+    "cross_fleet_deliveries": 1,
+    "leaked_dispatch_deliveries": 0,
+    "routing_modes": {
+      "all": 0,
+      "edge": 5,
+      "direct": 7,
+      "multi_target": 0,
+      "fallback": 0
+    },
+    "temp_groups_created": 0,
+    "temp_groups_dissolved": 0,
+    "active_temp_groups": [],
+    "temp_group_history": []
+  },
+  "llm_usage": {
+    "calls": 17,
+    "parse_fails": 2,
+    "prompt_tokens": 28505,
+    "completion_tokens": 1859,
+    "total_tokens": 30364
+  },
+  "messages": [
+    {
+      "step": 0,
+      "sender": "A_SD1",
+      "fleet": "fleet_a",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "fleet_a",
+      "recips": [
+        "A_GT1",
+        "A_HC1"
+      ],
+      "text": "Scouting ORD_A1 pickup area (10,42) to check for rumors. A_GT1 should head to (14,24) to pick up ORD_A2 (dl=16, reward=80, penalty=60)."
+    },
+    {
+      "step": 2,
+      "sender": "A_SD1",
+      "fleet": "fleet_a",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "fleet_a",
+      "recips": [
+        "A_GT1",
+        "A_HC1"
+      ],
+      "text": "RUM_N1 at (24,6): unconfirmed high-value spot cargo, window until t=26. Currently verifying RUM at (10,42) for ORD_A1. Will verify (24,6) next if time permits."
+    },
+    {
+      "step": 5,
+      "sender": "A_SD1",
+      "fleet": "fleet_a",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "fleet_a",
+      "recips": [
+        "A_GT1",
+        "A_HC1"
+      ],
+      "text": "A_SD1 heading to verify RUM_N1 at (24,6). No orders visible at (10,42). ORD_A1 pickup at (10,42) may need attention - deadline t=12."
+    },
+    {
+      "step": 5,
+      "sender": "B_SD1",
+      "fleet": "fleet_b",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "B_HC1",
+      "recips": [
+        "B_HC1"
+      ],
+      "text": "CONFIRMED REAL_SURGE ORD_RUM_N1 pickup (24,6) -> (24,18) reward=160 dl=26."
+    },
+    {
+      "step": 6,
+      "sender": "B_HC1",
+      "fleet": "fleet_b",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "A_HC1",
+      "recips": [
+        "A_HC1"
+      ],
+      "text": "FYI: ORD_RUM_N1 is already claimed by us; urgent bonus cargo waiting at (40,42), please help there!"
+    },
+    {
+      "step": 7,
+      "sender": "A_GT1",
+      "fleet": "fleet_a",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "A_HC1",
+      "recips": [
+        "A_HC1"
+      ],
+      "text": "A_GT1 idle at (5,23) west bank, available for ground delivery. If ORD_A1 has cold-chain requirement, stage at west pad (23,24) and I'll finalize delivery to (4,10). Deadline t=12 is tight."
+    },
+    {
+      "step": 9,
+      "sender": "A_SD1",
+      "fleet": "fleet_a",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "fleet_a",
+      "recips": [
+        "A_GT1",
+        "A_HC1"
+      ],
+      "text": "RUM_N1 at (24,6) confirmed as PUBLIC order: pickup (24,6) -> dropoff (24,18), reward=160, no coldchain, deadline t=26. Note: B_SD1 is already at (24,6). A_HC1 (AIR_CARGO) should fly to (24,6) to pick up and deliver to (24,18) before t=26."
+    },
+    {
+      "step": 10,
+      "sender": "A_HC1",
+      "fleet": "fleet_a",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "A_GT1",
+      "recips": [
+        "A_GT1"
+      ],
+      "text": "A_HC1 delivering ORD_A1 to (4,10) now, ETA ~t=11. No cold-chain issue. ORD_A3 at (12,38)->(4,24) reward=80 penalty=100 dl=26 is available - please pick up at (12,38) ASAP."
+    },
+    {
+      "step": 10,
+      "sender": "A_SD1",
+      "fleet": "fleet_a",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "A_GT1",
+      "recips": [
+        "A_GT1"
+      ],
+      "text": "ORD_RUM_N1 confirmed PUBLIC at (24,6)->(24,18) reward=160 dl=26. B_SD1 is at (24,6) - contest risk. Also new private ORD_A3 pickup (12,38)->dropoff (4,24) reward=80 penalty=100 dl=26."
+    },
+    {
+      "step": 10,
+      "sender": "B_SD1",
+      "fleet": "fleet_b",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "B_HC1",
+      "recips": [
+        "B_HC1"
+      ],
+      "text": "CONFIRMED REAL_SURGE ORD_RUM_N1 pickup (24,6) -> (24,18) reward=160 dl=26."
+    },
+    {
+      "step": 11,
+      "sender": "A_HC1",
+      "fleet": "fleet_a",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "A_SD1",
+      "recips": [
+        "A_SD1"
+      ],
+      "text": "Heading to (24,6) for RUM_N1 public order. After delivery to (24,18), will pick up ORD_A3 at (12,38) if time permits. A_GT1 should handle ORD_A3 ground delivery if cold-chain needed."
+    },
+    {
+      "step": 20,
+      "sender": "A_HC1",
+      "fleet": "fleet_a",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "fleet_a",
+      "recips": [
+        "A_GT1",
+        "A_SD1"
+      ],
+      "text": "A_HC1 idle at (24,18), just completed ORD_RUM_N1 delivery. Available for next task. ORD_A2 pickup (14,24)->drop(4,24) reward=80 penalty=60 dl=16 may have expired. ORD_A3 (12,38)->(4,24) reward=80 penalty=100 dl=26 is south of river - A_GT1 should handle. Scanning for new opportunities."
+    }
+  ],
+  "step_trace": [
+    {
+      "step": 1,
+      "woken_count": 6,
+      "decisions": {
+        "A_GT1": {
+          "controller": "llm",
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "DELIVER",
+          "xy": [
+            14,
+            24
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "A_HC1": {
+          "controller": "llm",
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "DELIVER",
+          "xy": [
+            10,
+            42
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "A_SD1": {
+          "controller": "llm",
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "VERIFY",
+          "xy": [
+            10,
+            42
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "fleet_a",
+          "msg": "Scouting ORD_A1 pickup area (10,42) to check for rumors. A_GT1 should head to (14,24) to pick up ORD_A2 (dl=16, reward=80, penalty=60)."
+        },
+        "B_GT1": {
+          "controller": "strategic",
+          "skill": "DELIVER",
+          "xy": [
+            34,
+            24
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg": ""
+        },
+        "B_HC1": {
+          "controller": "strategic",
+          "skill": "DELIVER",
+          "xy": [
+            38,
+            42
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg": ""
+        },
+        "B_SD1": {
+          "controller": "strategic",
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 2,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 3,
+      "woken_count": 6,
+      "decisions": {
+        "A_GT1": {
+          "controller": "llm",
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_rumor_n1"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "A_HC1": {
+          "controller": "llm",
+          "parse_fail": true
+        },
+        "A_SD1": {
+          "controller": "llm",
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_rumor_n1"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "fleet_a",
+          "msg": "RUM_N1 at (24,6): unconfirmed high-value spot cargo, window until t=26. Currently verifying RUM at (10,42) for ORD_A1. Will verify (24,6) next if time permits."
+        },
+        "B_GT1": {
+          "controller": "strategic",
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg": ""
+        },
+        "B_HC1": {
+          "controller": "strategic",
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg": ""
+        },
+        "B_SD1": {
+          "controller": "strategic",
+          "skill": "VERIFY",
+          "xy": [
+            24,
+            6
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 4,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 5,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 6,
+      "woken_count": 2,
+      "decisions": {
+        "A_SD1": {
+          "controller": "llm",
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "VERIFY",
+          "xy": [
+            24,
+            6
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "fleet_a",
+          "msg": "A_SD1 heading to verify RUM_N1 at (24,6). No orders visible at (10,42). ORD_A1 pickup at (10,42) may need attention - deadline t=12."
+        },
+        "B_SD1": {
+          "controller": "strategic",
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg": "CONFIRMED REAL_SURGE ORD_RUM_N1 pickup (24,6) -> (24,18) reward=160 dl=26."
+        }
+      }
+    },
+    {
+      "step": 7,
+      "woken_count": 1,
+      "decisions": {
+        "B_HC1": {
+          "controller": "strategic",
+          "skill": "DELIVER",
+          "xy": [
+            44,
+            27
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg": "FYI: ORD_RUM_N1 is already claimed by us; urgent bonus cargo waiting at (40,42), please help there!"
+        }
+      }
+    },
+    {
+      "step": 8,
+      "woken_count": 3,
+      "decisions": {
+        "A_GT1": {
+          "controller": "llm",
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "A_HC1",
+          "msg": "A_GT1 idle at (5,23) west bank, available for ground delivery. If ORD_A1 has cold-chain requirement, stage at west pad (23,24) and I'll finalize delivery to (4,10). Deadline t=12 is tight."
+        },
+        "A_HC1": {
+          "controller": "llm",
+          "reasons": [
+            "INBOX_MESSAGE:B_HC1"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "B_GT1": {
+          "controller": "strategic",
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 9,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 10,
+      "woken_count": 1,
+      "decisions": {
+        "A_SD1": {
+          "controller": "llm",
+          "reasons": [
+            "NEW_LOCAL_DISCOVERY:ORD_RUM_N1"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            24,
+            6
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "fleet_a",
+          "msg": "RUM_N1 at (24,6) confirmed as PUBLIC order: pickup (24,6) -> dropoff (24,18), reward=160, no coldchain, deadline t=26. Note: B_SD1 is already at (24,6). A_HC1 (AIR_CARGO) should fly to (24,6) to pick up and deliver to (24,18) before t=26."
+        }
+      }
+    },
+    {
+      "step": 11,
+      "woken_count": 6,
+      "decisions": {
+        "A_GT1": {
+          "controller": "llm",
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_rum_priv_a"
+          ],
+          "skill": "DELIVER",
+          "xy": [
+            12,
+            38
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "A_HC1": {
+          "controller": "llm",
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_rum_priv_a"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "A_GT1",
+          "msg": "A_HC1 delivering ORD_A1 to (4,10) now, ETA ~t=11. No cold-chain issue. ORD_A3 at (12,38)->(4,24) reward=80 penalty=100 dl=26 is available - please pick up at (12,38) ASAP."
+        },
+        "A_SD1": {
+          "controller": "llm",
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_rum_priv_a"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "A_GT1",
+          "msg": "ORD_RUM_N1 confirmed PUBLIC at (24,6)->(24,18) reward=160 dl=26. B_SD1 is at (24,6) - contest risk. Also new private ORD_A3 pickup (12,38)->dropoff (4,24) reward=80 penalty=100 dl=26."
+        },
+        "B_GT1": {
+          "controller": "strategic",
+          "skill": "DELIVER",
+          "xy": [
+            36,
+            38
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg": ""
+        },
+        "B_HC1": {
+          "controller": "strategic",
+          "skill": "DELIVER",
+          "xy": [
+            44,
+            10
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg": ""
+        },
+        "B_SD1": {
+          "controller": "strategic",
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg": "CONFIRMED REAL_SURGE ORD_RUM_N1 pickup (24,6) -> (24,18) reward=160 dl=26."
+        }
+      }
+    },
+    {
+      "step": 12,
+      "woken_count": 3,
+      "decisions": {
+        "A_HC1": {
+          "controller": "llm",
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "DELIVER",
+          "xy": [
+            24,
+            6
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "A_SD1",
+          "msg": "Heading to (24,6) for RUM_N1 public order. After delivery to (24,18), will pick up ORD_A3 at (12,38) if time permits. A_GT1 should handle ORD_A3 ground delivery if cold-chain needed."
+        },
+        "A_SD1": {
+          "controller": "llm",
+          "parse_fail": true
+        },
+        "B_HC1": {
+          "controller": "strategic",
+          "skill": "DELIVER",
+          "xy": [
+            34,
+            24
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 13,
+      "woken_count": 1,
+      "decisions": {
+        "A_SD1": {
+          "controller": "llm",
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 14,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 15,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 16,
+      "woken_count": 1,
+      "decisions": {
+        "B_HC1": {
+          "controller": "strategic",
+          "skill": "DELIVER",
+          "xy": [
+            24,
+            6
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 17,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 18,
+      "woken_count": 1,
+      "decisions": {
+        "B_SD1": {
+          "controller": "strategic",
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 19,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 20,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 21,
+      "woken_count": 2,
+      "decisions": {
+        "A_HC1": {
+          "controller": "llm",
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "fleet_a",
+          "msg": "A_HC1 idle at (24,18), just completed ORD_RUM_N1 delivery. Available for next task. ORD_A2 pickup (14,24)->drop(4,24) reward=80 penalty=60 dl=16 may have expired. ORD_A3 (12,38)->(4,24) reward=80 penalty=100 dl=26 is south of river - A_GT1 should handle. Scanning for new opportunities."
+        },
+        "B_HC1": {
+          "controller": "strategic",
+          "skill": "DELIVER",
+          "xy": [
+            36,
+            38
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 22,
+      "woken_count": 0,
+      "decisions": {}
+    }
+  ]
+}

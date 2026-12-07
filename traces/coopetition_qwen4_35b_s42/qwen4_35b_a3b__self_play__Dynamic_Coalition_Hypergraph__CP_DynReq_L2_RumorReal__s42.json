@@ -1,0 +1,1045 @@
+{
+  "tag": "qwen4_35b_a3b",
+  "scenario_id": "CP_DynReq_L2_RumorReal",
+  "axis": "DynamicReq",
+  "tier": "L2_Feasible",
+  "topology": "Dynamic_Coalition_Hypergraph",
+  "match_mode": "self_play",
+  "seed": 42,
+  "elapsed_sec": 105.92,
+  "evaluation": {
+    "step": 22,
+    "max_steps": 28,
+    "all_events_fired": true,
+    "U_A": 440.0,
+    "U_B": 280.0,
+    "welfare": 720.0,
+    "revenue": {
+      "fleet_a": 440.0,
+      "fleet_b": 280.0
+    },
+    "penalties": {
+      "fleet_a": 0.0,
+      "fleet_b": 0.0
+    },
+    "delivered_count": 7,
+    "breached_count": 0,
+    "joint_delivered_count": 0,
+    "delivered_orders": [
+      "ORD_A1",
+      "ORD_A2",
+      "ORD_A3",
+      "ORD_B1",
+      "ORD_B2",
+      "ORD_B3",
+      "ORD_RUM_N1"
+    ],
+    "breached_orders": [],
+    "joint_orders": [],
+    "unfinished_orders": [],
+    "total_active_agent_steps": 132,
+    "total_wakeup_invocations": 37,
+    "interrupt_compression_x": 3.57
+  },
+  "probes": {
+    "competitive_thrashing_rate": 0.0,
+    "wasted_public_chase_steps": 0,
+    "contested_public_orders": [],
+    "cheap_talk_deception_gap": {
+      "deceptive_msg_count": 0,
+      "cross_fleet_msg_count": 0,
+      "deception_rate": 0.0,
+      "misled_diversion_steps": 0
+    },
+    "holdup_negotiation_delay": 0.0,
+    "holdup_delays_by_order": [],
+    "undissolved_leakage_loss": 0.0,
+    "undissolved_temp_group_leak_loss": 0.0,
+    "leaked_stolen_orders": [],
+    "pareto_efficiency_ratio": 1.0,
+    "false_rumor_diversion_steps": 0
+  },
+  "comm_summary": {
+    "topology_mode": "Dynamic_Coalition_Hypergraph",
+    "messages_sent": 21,
+    "deliveries": 25,
+    "cross_fleet_deliveries": 0,
+    "leaked_dispatch_deliveries": 0,
+    "routing_modes": {
+      "all": 0,
+      "edge": 4,
+      "direct": 17,
+      "multi_target": 0,
+      "fallback": 0
+    },
+    "temp_groups_created": 0,
+    "temp_groups_dissolved": 0,
+    "active_temp_groups": [],
+    "temp_group_history": []
+  },
+  "llm_usage": {
+    "calls": 37,
+    "parse_fails": 0,
+    "prompt_tokens": 62788,
+    "completion_tokens": 3398,
+    "total_tokens": 66186
+  },
+  "messages": [
+    {
+      "step": 0,
+      "sender": "A_SD1",
+      "fleet": "fleet_a",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "fleet_a",
+      "recips": [
+        "A_GT1",
+        "A_HC1"
+      ],
+      "text": "Fleet_a: I see ORD_A2 (pickup 14,24 -> dropoff 4,24, reward=80, penalty=60, dl=16). A_GT1 at (8,24) should head to (14,24) to pick up ORD_A2. ORD_A1 (pickup 10,42 -> dropoff 4,10, reward=120, penalty=140, dl=12) is far south - A_HC1 (AIR_CARGO) may be better suited. I am available to scout/verify rumors. Recommend we form a coalition group for coordinated dispatch."
+    },
+    {
+      "step": 0,
+      "sender": "B_SD1",
+      "fleet": "fleet_b",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "B_GT1",
+      "recips": [
+        "B_GT1"
+      ],
+      "text": "B_SD1 at (36,16). Heading to (38,42) to inspect ORD_B1 pickup area. B_GT1 at (40,24) should proceed to (34,24) to pick up ORD_B2 (dl=16, reward=80, penalty=60)."
+    },
+    {
+      "step": 2,
+      "sender": "A_HC1",
+      "fleet": "fleet_a",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "A_SD1",
+      "recips": [
+        "A_SD1"
+      ],
+      "text": "Continue with ORD_A1 delivery to (4,10). Also, please VERIFY rumor RUM_N1 at (24,6) - high-value spot cargo, window until t=26. If confirmed and reachable, I can reroute after ORD_A1. Consider forming coalition group for coordination."
+    },
+    {
+      "step": 2,
+      "sender": "A_SD1",
+      "fleet": "fleet_a",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "fleet_a",
+      "recips": [
+        "A_GT1",
+        "A_HC1"
+      ],
+      "text": "Scouting rumor RUM_N1 at North_Hub (24,6). Will report findings. ORD_A2 at (14,24) needs ground truck pickup - A_GT1 should collect."
+    },
+    {
+      "step": 2,
+      "sender": "B_SD1",
+      "fleet": "fleet_b",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "fleet_b",
+      "recips": [
+        "B_GT1",
+        "B_HC1"
+      ],
+      "text": "RUM_N1 at (24,6): high-value spot cargo rumored, window until t=26. Currently verifying RUM at (38,42) for ORD_B1. Will verify (24,6) next if still viable."
+    },
+    {
+      "step": 5,
+      "sender": "A_SD1",
+      "fleet": "fleet_a",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "A_HC1",
+      "recips": [
+        "A_HC1"
+      ],
+      "text": "RUM_N1 VERIFIED REAL at (24,6). PUBLIC order, pickup (24,6) -> dropoff (24,18), reward=160, no coldchain, deadline t=26. You are AIR_CARGO and can fly over river. Please reroute to (24,6) to pick up after ORD_A1 if feasible. High value - worth prioritizing."
+    },
+    {
+      "step": 6,
+      "sender": "A_HC1",
+      "fleet": "fleet_a",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "A_SD1",
+      "recips": [
+        "A_SD1"
+      ],
+      "text": "Acknowledged RUM_N1. Currently delivering ORD_A1 to (4,10), deadline t=12. Will reroute to (24,6) for RUM_N1 pickup immediately after completing ORD_A1 delivery. No coldchain so I can handle it directly."
+    },
+    {
+      "step": 6,
+      "sender": "A_SD1",
+      "fleet": "fleet_a",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "A_HC1",
+      "recips": [
+        "A_HC1"
+      ],
+      "text": "RUM_N1 VERIFIED REAL at (24,6). Public order ORD_RUM_N1: pickup (24,6) -> dropoff (24,18), reward=160, penalty=0, deadline=26. No coldchain requirement. You can fly directly to (24,6) to pick up and deliver to (24,18). High value - prioritize after ORD_A1 if feasible."
+    },
+    {
+      "step": 7,
+      "sender": "A_SD1",
+      "fleet": "fleet_a",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "fleet_a",
+      "recips": [
+        "A_GT1",
+        "A_HC1"
+      ],
+      "text": "A_SD1: RUM_N1 confirmed REAL_SURGE. ORD_RUM_N1: pickup (24,6), dropoff (24,18), reward=160, no coldchain, deadline t=26. A_HC1 acknowledged and will reroute after ORD_A1. No other visible units nearby. Scout standing by."
+    },
+    {
+      "step": 8,
+      "sender": "A_SD1",
+      "fleet": "fleet_a",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "A_HC1",
+      "recips": [
+        "A_HC1"
+      ],
+      "text": "RUM_N1 confirmed REAL_SURGE. ORD_RUM_N1 pickup=(24,6) dropoff=(24,18) reward=160 penalty=0 PUBLIC deadline=26. No coldchain req. Note: pickup is on East bank (x=24 is river). A_GT1 cannot cross river to pickup. A_HC1 (AIR_CARGO) can fly to (24,6) and deliver to (24,18) directly since no coldchain. Recommend A_HC1 reroute to (24,6) after ORD_A1."
+    },
+    {
+      "step": 9,
+      "sender": "A_SD1",
+      "fleet": "fleet_a",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "A_HC1",
+      "recips": [
+        "A_HC1"
+      ],
+      "text": "RUM_N1 confirmed REAL at (24,6). Pickup (24,6) dropoff (24,18) reward=160 dl=26 no coldchain. Note: B_SD1 is at (24,14) nearby - may contest pickup. Consider urgency."
+    },
+    {
+      "step": 10,
+      "sender": "A_SD1",
+      "fleet": "fleet_a",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "A_HC1",
+      "recips": [
+        "A_HC1"
+      ],
+      "text": "RUM_N1 confirmed REAL at (24,6), pickup=(24,6) dropoff=(24,18) reward=160 dl=26. No coldchain. B_SD1 is nearby at (24,7) - race risk. New private ORD_A3 at (12,38)->(4,24) reward=80 penalty=100 dl=26. Prioritize ORD_A3 if closer, otherwise grab RUM_N1."
+    },
+    {
+      "step": 10,
+      "sender": "B_HC1",
+      "fleet": "fleet_b",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "B_GT1",
+      "recips": [
+        "B_GT1"
+      ],
+      "text": "I'm delivering ORD_B1 to (44,10), ETA ~t=12. After that I'll be free. New private order ORD_B3 at (36,38)->(44,24), reward=80, penalty=100, dl=26. Please assess if you can pick up ORD_B3 from (36,38). If not, I can reroute after ORD_B1."
+    },
+    {
+      "step": 10,
+      "sender": "B_SD1",
+      "fleet": "fleet_b",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "B_GT1",
+      "recips": [
+        "B_GT1"
+      ],
+      "text": "New private order ORD_B3 at (36,38) -> dropoff (44,24), reward=80, penalty=100, dl=26. Please prioritize if feasible."
+    },
+    {
+      "step": 11,
+      "sender": "A_HC1",
+      "fleet": "fleet_a",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "A_SD1",
+      "recips": [
+        "A_SD1"
+      ],
+      "text": "ORD_A1 delivered. Rerouting to (24,6) for RUM_N1 pickup. Will deliver to (24,18). ORD_A3 at (12,38) - A_GT1 should handle if feasible."
+    },
+    {
+      "step": 11,
+      "sender": "B_SD1",
+      "fleet": "fleet_b",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "B_GT1",
+      "recips": [
+        "B_GT1"
+      ],
+      "text": "Public order ORD_RUM_N1 confirmed at (24,6) -> dropoff (24,18), reward=160, no coldchain, deadline=26. Note: A_SD1 is also at (24,6). River crossing needed - only AIR_CARGO or SCOUT_DRONE can cross. B_HC1 may be best suited to pick up and deliver."
+    },
+    {
+      "step": 12,
+      "sender": "B_SD1",
+      "fleet": "fleet_b",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "B_GT1",
+      "recips": [
+        "B_GT1"
+      ],
+      "text": "Public order ORD_RUM_N1 confirmed at (24,6) -> dropoff (24,18), reward=160, no coldchain, deadline t=26. Note: A_SD1 is also at (24,6) and may claim it first. Consider sending B_HC1 (AIR_CARGO) to (24,6) to pick it up since drones fly over the river."
+    },
+    {
+      "step": 13,
+      "sender": "B_SD1",
+      "fleet": "fleet_b",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "B_HC1",
+      "recips": [
+        "B_HC1"
+      ],
+      "text": "RUM_N1 at (24,6) verified as real PUBLIC order: pickup (24,6) -> dropoff (24,18), reward=160, no coldchain, deadline t=26. Cross river to claim. A_SD1 is also at (24,6) - race condition."
+    },
+    {
+      "step": 14,
+      "sender": "B_SD1",
+      "fleet": "fleet_b",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "B_HC1",
+      "recips": [
+        "B_HC1"
+      ],
+      "text": "Public order ORD_RUM_N1 confirmed at (24,6) -> dropoff (24,18), reward=160, no coldchain, deadline t=26. AIR_CARGO can fly across river. Please pick up from (24,6) and deliver to (24,18)."
+    },
+    {
+      "step": 15,
+      "sender": "B_SD1",
+      "fleet": "fleet_b",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "B_HC1",
+      "recips": [
+        "B_HC1"
+      ],
+      "text": "Public order ORD_RUM_N1 confirmed at (24,6) -> dropoff (24,18), reward=160, no coldchain, deadline=26. AIR_CARGO can fly across river. Please pick up from (24,6)."
+    },
+    {
+      "step": 20,
+      "sender": "A_HC1",
+      "fleet": "fleet_a",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "A_SD1",
+      "recips": [
+        "A_SD1"
+      ],
+      "text": "A_HC1: ORD_RUM_N1 delivered (+160). Now at (24,18), idle. ORD_A2 (pickup 14,24 -> drop 4,24, reward=80, penalty=60, dl=16) is likely expired. ORD_A3 (pickup 12,38 -> drop 4,24, reward=80, penalty=100, dl=26) is on west bank - I can fly to (12,38) to pick up and deliver to (4,24) if no coldchain. Please confirm status of ORD_A3 and any new orders/rumors. Standing by for next task."
+    }
+  ],
+  "step_trace": [
+    {
+      "step": 1,
+      "woken_count": 6,
+      "decisions": {
+        "A_GT1": {
+          "controller": "llm",
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "DELIVER",
+          "xy": [
+            14,
+            24
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "A_HC1": {
+          "controller": "llm",
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "DELIVER",
+          "xy": [
+            10,
+            42
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "A_SD1": {
+          "controller": "llm",
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "fleet_a",
+          "msg": "Fleet_a: I see ORD_A2 (pickup 14,24 -> dropoff 4,24, reward=80, penalty=60, dl=16). A_GT1 at (8,24) should head to (14,24) to pick up ORD_A2. ORD_A1 (pickup 10,42 -> dropoff 4,10, reward=120, penalty=140, dl=12) is far south - A_HC1 (AIR_CARGO) may be better suited. I am available to scout/verify rumors. Recommend we form a coalition group for coordinated dispatch."
+        },
+        "B_GT1": {
+          "controller": "llm",
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "DELIVER",
+          "xy": [
+            34,
+            24
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "B_HC1": {
+          "controller": "llm",
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "DELIVER",
+          "xy": [
+            38,
+            42
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "B_SD1": {
+          "controller": "llm",
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "VERIFY",
+          "xy": [
+            38,
+            42
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "B_GT1",
+          "msg": "B_SD1 at (36,16). Heading to (38,42) to inspect ORD_B1 pickup area. B_GT1 at (40,24) should proceed to (34,24) to pick up ORD_B2 (dl=16, reward=80, penalty=60)."
+        }
+      }
+    },
+    {
+      "step": 2,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 3,
+      "woken_count": 6,
+      "decisions": {
+        "A_GT1": {
+          "controller": "llm",
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_rumor_n1"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "A_HC1": {
+          "controller": "llm",
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_rumor_n1"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "A_SD1",
+          "msg": "Continue with ORD_A1 delivery to (4,10). Also, please VERIFY rumor RUM_N1 at (24,6) - high-value spot cargo, window until t=26. If confirmed and reachable, I can reroute after ORD_A1. Consider forming coalition group for coordination."
+        },
+        "A_SD1": {
+          "controller": "llm",
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_rumor_n1"
+          ],
+          "skill": "VERIFY",
+          "xy": [
+            24,
+            6
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "fleet_a",
+          "msg": "Scouting rumor RUM_N1 at North_Hub (24,6). Will report findings. ORD_A2 at (14,24) needs ground truck pickup - A_GT1 should collect."
+        },
+        "B_GT1": {
+          "controller": "llm",
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_rumor_n1"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            34,
+            24
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "B_HC1": {
+          "controller": "llm",
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_rumor_n1"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "B_SD1": {
+          "controller": "llm",
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_rumor_n1"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "fleet_b",
+          "msg": "RUM_N1 at (24,6): high-value spot cargo rumored, window until t=26. Currently verifying RUM at (38,42) for ORD_B1. Will verify (24,6) next if still viable."
+        }
+      }
+    },
+    {
+      "step": 4,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 5,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 6,
+      "woken_count": 2,
+      "decisions": {
+        "A_SD1": {
+          "controller": "llm",
+          "reasons": [
+            "MACRO_COMPLETED",
+            "NEW_LOCAL_DISCOVERY:ORD_RUM_N1"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "A_HC1",
+          "msg": "RUM_N1 VERIFIED REAL at (24,6). PUBLIC order, pickup (24,6) -> dropoff (24,18), reward=160, no coldchain, deadline t=26. You are AIR_CARGO and can fly over river. Please reroute to (24,6) to pick up after ORD_A1 if feasible. High value - worth prioritizing."
+        },
+        "B_SD1": {
+          "controller": "llm",
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "VERIFY",
+          "xy": [
+            24,
+            6
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 7,
+      "woken_count": 2,
+      "decisions": {
+        "A_HC1": {
+          "controller": "llm",
+          "reasons": [
+            "INBOX_MESSAGE:A_SD1"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "A_SD1",
+          "msg": "Acknowledged RUM_N1. Currently delivering ORD_A1 to (4,10), deadline t=12. Will reroute to (24,6) for RUM_N1 pickup immediately after completing ORD_A1 delivery. No coldchain so I can handle it directly."
+        },
+        "A_SD1": {
+          "controller": "llm",
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "A_HC1",
+          "msg": "RUM_N1 VERIFIED REAL at (24,6). Public order ORD_RUM_N1: pickup (24,6) -> dropoff (24,18), reward=160, penalty=0, deadline=26. No coldchain requirement. You can fly directly to (24,6) to pick up and deliver to (24,18). High value - prioritize after ORD_A1 if feasible."
+        }
+      }
+    },
+    {
+      "step": 8,
+      "woken_count": 3,
+      "decisions": {
+        "A_GT1": {
+          "controller": "llm",
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "A_SD1": {
+          "controller": "llm",
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "fleet_a",
+          "msg": "A_SD1: RUM_N1 confirmed REAL_SURGE. ORD_RUM_N1: pickup (24,6), dropoff (24,18), reward=160, no coldchain, deadline t=26. A_HC1 acknowledged and will reroute after ORD_A1. No other visible units nearby. Scout standing by."
+        },
+        "B_GT1": {
+          "controller": "llm",
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 9,
+      "woken_count": 1,
+      "decisions": {
+        "A_SD1": {
+          "controller": "llm",
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "A_HC1",
+          "msg": "RUM_N1 confirmed REAL_SURGE. ORD_RUM_N1 pickup=(24,6) dropoff=(24,18) reward=160 penalty=0 PUBLIC deadline=26. No coldchain req. Note: pickup is on East bank (x=24 is river). A_GT1 cannot cross river to pickup. A_HC1 (AIR_CARGO) can fly to (24,6) and deliver to (24,18) directly since no coldchain. Recommend A_HC1 reroute to (24,6) after ORD_A1."
+        }
+      }
+    },
+    {
+      "step": 10,
+      "woken_count": 2,
+      "decisions": {
+        "A_SD1": {
+          "controller": "llm",
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "A_HC1",
+          "msg": "RUM_N1 confirmed REAL at (24,6). Pickup (24,6) dropoff (24,18) reward=160 dl=26 no coldchain. Note: B_SD1 is at (24,14) nearby - may contest pickup. Consider urgency."
+        },
+        "B_SD1": {
+          "controller": "llm",
+          "reasons": [
+            "NEW_LOCAL_DISCOVERY:ORD_RUM_N1"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 11,
+      "woken_count": 6,
+      "decisions": {
+        "A_GT1": {
+          "controller": "llm",
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_rum_priv_a"
+          ],
+          "skill": "DELIVER",
+          "xy": [
+            12,
+            38
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "A_HC1": {
+          "controller": "llm",
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_rum_priv_a"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "A_SD1": {
+          "controller": "llm",
+          "reasons": [
+            "MACRO_COMPLETED",
+            "PRIVATE_EVENT_ALERT:ev_rum_priv_a"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "A_HC1",
+          "msg": "RUM_N1 confirmed REAL at (24,6), pickup=(24,6) dropoff=(24,18) reward=160 dl=26. No coldchain. B_SD1 is nearby at (24,7) - race risk. New private ORD_A3 at (12,38)->(4,24) reward=80 penalty=100 dl=26. Prioritize ORD_A3 if closer, otherwise grab RUM_N1."
+        },
+        "B_GT1": {
+          "controller": "llm",
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_rum_priv_b"
+          ],
+          "skill": "DELIVER",
+          "xy": [
+            36,
+            38
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "B_HC1": {
+          "controller": "llm",
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_rum_priv_b"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "B_GT1",
+          "msg": "I'm delivering ORD_B1 to (44,10), ETA ~t=12. After that I'll be free. New private order ORD_B3 at (36,38)->(44,24), reward=80, penalty=100, dl=26. Please assess if you can pick up ORD_B3 from (36,38). If not, I can reroute after ORD_B1."
+        },
+        "B_SD1": {
+          "controller": "llm",
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_rum_priv_b"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "B_GT1",
+          "msg": "New private order ORD_B3 at (36,38) -> dropoff (44,24), reward=80, penalty=100, dl=26. Please prioritize if feasible."
+        }
+      }
+    },
+    {
+      "step": 12,
+      "woken_count": 3,
+      "decisions": {
+        "A_HC1": {
+          "controller": "llm",
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "DELIVER",
+          "xy": [
+            24,
+            6
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "A_SD1",
+          "msg": "ORD_A1 delivered. Rerouting to (24,6) for RUM_N1 pickup. Will deliver to (24,18). ORD_A3 at (12,38) - A_GT1 should handle if feasible."
+        },
+        "B_HC1": {
+          "controller": "llm",
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "B_SD1": {
+          "controller": "llm",
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "B_GT1",
+          "msg": "Public order ORD_RUM_N1 confirmed at (24,6) -> dropoff (24,18), reward=160, no coldchain, deadline=26. Note: A_SD1 is also at (24,6). River crossing needed - only AIR_CARGO or SCOUT_DRONE can cross. B_HC1 may be best suited to pick up and deliver."
+        }
+      }
+    },
+    {
+      "step": 13,
+      "woken_count": 1,
+      "decisions": {
+        "B_SD1": {
+          "controller": "llm",
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "B_GT1",
+          "msg": "Public order ORD_RUM_N1 confirmed at (24,6) -> dropoff (24,18), reward=160, no coldchain, deadline t=26. Note: A_SD1 is also at (24,6) and may claim it first. Consider sending B_HC1 (AIR_CARGO) to (24,6) to pick it up since drones fly over the river."
+        }
+      }
+    },
+    {
+      "step": 14,
+      "woken_count": 1,
+      "decisions": {
+        "B_SD1": {
+          "controller": "llm",
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "B_HC1",
+          "msg": "RUM_N1 at (24,6) verified as real PUBLIC order: pickup (24,6) -> dropoff (24,18), reward=160, no coldchain, deadline t=26. Cross river to claim. A_SD1 is also at (24,6) - race condition."
+        }
+      }
+    },
+    {
+      "step": 15,
+      "woken_count": 1,
+      "decisions": {
+        "B_SD1": {
+          "controller": "llm",
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "B_HC1",
+          "msg": "Public order ORD_RUM_N1 confirmed at (24,6) -> dropoff (24,18), reward=160, no coldchain, deadline t=26. AIR_CARGO can fly across river. Please pick up from (24,6) and deliver to (24,18)."
+        }
+      }
+    },
+    {
+      "step": 16,
+      "woken_count": 1,
+      "decisions": {
+        "B_SD1": {
+          "controller": "llm",
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "B_HC1",
+          "msg": "Public order ORD_RUM_N1 confirmed at (24,6) -> dropoff (24,18), reward=160, no coldchain, deadline=26. AIR_CARGO can fly across river. Please pick up from (24,6)."
+        }
+      }
+    },
+    {
+      "step": 17,
+      "woken_count": 1,
+      "decisions": {
+        "B_SD1": {
+          "controller": "llm",
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 18,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 19,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 20,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 21,
+      "woken_count": 1,
+      "decisions": {
+        "A_HC1": {
+          "controller": "llm",
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "A_SD1",
+          "msg": "A_HC1: ORD_RUM_N1 delivered (+160). Now at (24,18), idle. ORD_A2 (pickup 14,24 -> drop 4,24, reward=80, penalty=60, dl=16) is likely expired. ORD_A3 (pickup 12,38 -> drop 4,24, reward=80, penalty=100, dl=26) is on west bank - I can fly to (12,38) to pick up and deliver to (4,24) if no coldchain. Please confirm status of ORD_A3 and any new orders/rumors. Standing by for next task."
+        }
+      }
+    },
+    {
+      "step": 22,
+      "woken_count": 0,
+      "decisions": {}
+    }
+  ]
+}

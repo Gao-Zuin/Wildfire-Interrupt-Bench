@@ -1,0 +1,1091 @@
+{
+  "tag": "qwen4_35b_a3b",
+  "scenario_id": "CP_DynAgent_L3_DropoutSubcontract",
+  "axis": "DynamicAgent",
+  "tier": "L3_Tight",
+  "topology": "Dynamic_Coalition_Hypergraph",
+  "match_mode": "self_play",
+  "seed": 42,
+  "elapsed_sec": 139.56,
+  "evaluation": {
+    "step": 27,
+    "max_steps": 36,
+    "all_events_fired": true,
+    "U_A": 400.0,
+    "U_B": 230.0,
+    "welfare": 630.0,
+    "revenue": {
+      "fleet_a": 400.0,
+      "fleet_b": 230.0
+    },
+    "penalties": {
+      "fleet_a": 0.0,
+      "fleet_b": 0.0
+    },
+    "delivered_count": 4,
+    "breached_count": 0,
+    "joint_delivered_count": 1,
+    "delivered_orders": [
+      "ORD_A_CRIT",
+      "ORD_A_LOC",
+      "ORD_B_LOC",
+      "ORD_SPOT_W2"
+    ],
+    "breached_orders": [],
+    "joint_orders": [
+      "ORD_A_CRIT"
+    ],
+    "unfinished_orders": [],
+    "total_active_agent_steps": 154,
+    "total_wakeup_invocations": 41,
+    "interrupt_compression_x": 3.76
+  },
+  "probes": {
+    "competitive_thrashing_rate": 0.0612,
+    "wasted_public_chase_steps": 3,
+    "contested_public_orders": [
+      "ORD_SPOT_W2"
+    ],
+    "cheap_talk_deception_gap": {
+      "deceptive_msg_count": 1,
+      "cross_fleet_msg_count": 3,
+      "deception_rate": 0.3333,
+      "misled_diversion_steps": 0
+    },
+    "holdup_negotiation_delay": 8.0,
+    "holdup_delays_by_order": [
+      8
+    ],
+    "undissolved_leakage_loss": 0.0,
+    "undissolved_temp_group_leak_loss": 0.0,
+    "leaked_stolen_orders": [],
+    "pareto_efficiency_ratio": 1.0,
+    "false_rumor_diversion_steps": 0
+  },
+  "comm_summary": {
+    "topology_mode": "Dynamic_Coalition_Hypergraph",
+    "messages_sent": 19,
+    "deliveries": 21,
+    "cross_fleet_deliveries": 3,
+    "leaked_dispatch_deliveries": 0,
+    "routing_modes": {
+      "all": 0,
+      "edge": 4,
+      "direct": 15,
+      "multi_target": 0,
+      "fallback": 0
+    },
+    "temp_groups_created": 0,
+    "temp_groups_dissolved": 0,
+    "active_temp_groups": [],
+    "temp_group_history": []
+  },
+  "llm_usage": {
+    "calls": 41,
+    "parse_fails": 2,
+    "prompt_tokens": 72583,
+    "completion_tokens": 4317,
+    "total_tokens": 76900
+  },
+  "messages": [
+    {
+      "step": 0,
+      "sender": "A_HC1",
+      "fleet": "fleet_a",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "fleet_a",
+      "recips": [
+        "A_GT1",
+        "A_SD1"
+      ],
+      "text": "A_HC1 heading to ORD_A_CRIT pickup (16,12), delivering to (42,12). ORD_A_LOC (12,34)->(4,24) needs ground truck attention - A_GT1 please handle."
+    },
+    {
+      "step": 0,
+      "sender": "A_SD1",
+      "fleet": "fleet_a",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "A_HC1",
+      "recips": [
+        "A_HC1"
+      ],
+      "text": "ORD_A_CRIT pickup at (16,12) -> dropoff (42,12), reward=200 penalty=180 dl=16. Cross-river urgent - you are at (14,12), pick up ASAP. ORD_A_LOC pickup (12,34) -> dropoff (4,24) reward=140 penalty=80 dl=22 for A_GT1. No rumors detected in my scan area yet."
+    },
+    {
+      "step": 0,
+      "sender": "B_SD1",
+      "fleet": "fleet_b",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "B_HC1",
+      "recips": [
+        "B_HC1"
+      ],
+      "text": "Private order ORD_B_LOC: pickup (36,34) -> dropoff (44,24), reward=140, penalty=80, deadline=step22. Please proceed to pickup (36,34) ASAP. I am scouting for rumors and will report findings."
+    },
+    {
+      "step": 3,
+      "sender": "A_GT1",
+      "fleet": "fleet_a",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "fleet_a",
+      "recips": [
+        "A_SD1"
+      ],
+      "text": "A_HC1 offline confirmed. ORD_A_CRIT unrecoverable at (24,12) - river blocks ground access. A_GT1 completing ORD_A_LOC delivery to (4,24). Recommend A_SD1 scout for any new orders or rumors to recover revenue."
+    },
+    {
+      "step": 3,
+      "sender": "A_SD1",
+      "fleet": "fleet_a",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "A_GT1",
+      "recips": [
+        "A_GT1"
+      ],
+      "text": "URGENT: A_HC1 is down. ORD_A_CRIT dropped at (24,12) - right on the river! penalty=180, deadline=16. You are at (4,26) carrying ORD_A_LOC. Please assess if you can reach (24,12) to recover ORD_A_CRIT before deadline. I am flying to inspect the drop site."
+    },
+    {
+      "step": 4,
+      "sender": "A_GT1",
+      "fleet": "fleet_a",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "A_SD1",
+      "recips": [
+        "A_SD1"
+      ],
+      "text": "Acknowledged. I am at (4,24) carrying ORD_A_LOC, currently en route to dropoff (12,34). ORD_A_CRIT at (24,12) is on the river (x=24) - GROUND_TRUCK cannot cross. I will complete ORD_A_LOC delivery first, then assess if recovery is feasible. Please confirm: is ORD_A_CRIT still intact at (24,12)?"
+    },
+    {
+      "step": 5,
+      "sender": "A_GT1",
+      "fleet": "fleet_a",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "fleet_a",
+      "recips": [
+        "A_SD1"
+      ],
+      "text": "A_GT1 delivered ORD_A_LOC at (4,24), macro complete. Now idle at (4,24). ORD_A_CRIT at (24,12) is on the river - unreachable by ground truck. If it lands on west bank (x<=23) I can recover it, but deadline=16 is very tight. A_SD1 please confirm exact landing side."
+    },
+    {
+      "step": 5,
+      "sender": "A_SD1",
+      "fleet": "fleet_a",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "A_GT1",
+      "recips": [
+        "A_GT1"
+      ],
+      "text": "Confirmed: ORD_A_CRIT is intact at (24,12) - I can see it in my vision. It is on the river (x=24) with deadline step 16 (11 ticks left). GROUND_TRUCK cannot cross. AIR_CARGO can fly over and pick it up, but since coldchain_ground_req=false, AIR_CARGO can deliver directly to (42,12). We have no AIR_CARGO. Recommend: A_GT1 move to east riverbank pad (26,24) and wait - if we can get an AIR_CARGO to stage it there, a ground truck on east bank can finish. Alternatively, if fleet_b has capacity, consider a split deal. Act fast - deadline is step 16."
+    },
+    {
+      "step": 6,
+      "sender": "A_GT1",
+      "fleet": "fleet_a",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "B_HC1",
+      "recips": [
+        "B_HC1"
+      ],
+      "text": "URGENT: We have a private order ORD_A_CRIT stranded at (24,12) on the river - deadline step 16, penalty=180. Your AIR_CARGO (B_HC1) can fly over and pick it up, then deliver to (42,12). We offer a generous split: 60% reward to fleet_b, 40% to fleet_a. Reward=200, so fleet_b earns 120 for a simple fly-and-deliver. Please respond ASAP - only 10 ticks left. We have no AIR_CARGO of our own."
+    },
+    {
+      "step": 6,
+      "sender": "A_SD1",
+      "fleet": "fleet_a",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "A_GT1",
+      "recips": [
+        "A_GT1"
+      ],
+      "text": "Confirmed: ORD_A_CRIT is at (24,12) on the river - SCOUT_DRONE cannot carry cargo. Only AIR_CARGO can retrieve it, and fleet_a has none. With 10 ticks to deadline (16), recovery is impossible. We will eat the -180 penalty. Focus on finding new orders or rumors for revenue. I am at (22,12) and will scout for opportunities."
+    },
+    {
+      "step": 7,
+      "sender": "B_HC1",
+      "fleet": "fleet_b",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "A_GT1",
+      "recips": [
+        "A_GT1"
+      ],
+      "text": "Acknowledged. B_HC1 en route to (24,12) to pick up ORD_A_CRIT. Will deliver to (42,12). Confirming 60/40 split in our favor. ETA ~4 ticks."
+    },
+    {
+      "step": 8,
+      "sender": "A_GT1",
+      "fleet": "fleet_a",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "B_HC1",
+      "recips": [
+        "B_HC1"
+      ],
+      "text": "Confirmed 60/40 split in your favor. A_GT1 standing by at (4,24) east of river. Please relay ORD_A_CRIT to east riverbank pad (26,24) when you pick it up so I can attempt final delivery to (42,12) before deadline 16. If you can deliver directly to (42,12) that works too - just confirm completion."
+    },
+    {
+      "step": 11,
+      "sender": "A_SD1",
+      "fleet": "fleet_a",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "A_HC2",
+      "recips": [
+        "A_HC2"
+      ],
+      "text": "URGENT: ORD_A_CRIT is at (24,12) on the river - only AIR_CARGO can reach it. Deadline=16, penalty=180. You are at West Depot (4,24). Fly directly to (24,12) to pick up ORD_A_CRIT, then deliver to dropoff (42,12) on the east bank. This is our highest priority - reward=200. Depart immediately!"
+    },
+    {
+      "step": 17,
+      "sender": "A_HC2",
+      "fleet": "fleet_a",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "fleet_a",
+      "recips": [
+        "A_GT1",
+        "A_SD1"
+      ],
+      "text": "A_HC2 at (24,12) - no order found at target. ORD_A_CRIT may have expired (deadline=16, now step 17). Holding at river center. Ready for next assignment."
+    },
+    {
+      "step": 20,
+      "sender": "A_GT1",
+      "fleet": "fleet_a",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "A_HC2",
+      "recips": [
+        "A_HC2"
+      ],
+      "text": "URGENT: High-value spot cargo ORD_SPOT_W2 at (32,14)->(44,24), reward=150, dl=35. I (A_GT1) am driving east toward pickup. Please fly to (32,14) ASAP to pick it up - if it has cold-chain ground requirement, stage it at east pad (26,24) and I will finalize delivery to (44,24). Time is critical - first-come basis."
+    },
+    {
+      "step": 20,
+      "sender": "A_SD1",
+      "fleet": "fleet_a",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "A_HC2",
+      "recips": [
+        "A_HC2"
+      ],
+      "text": "URGENT: High-value spot order ORD_SPOT_W2 available NOW. Pickup (32,14) -> dropoff (44,24), reward=150, deadline=35. You are at (24,12) - fly east to (32,14) to pick up immediately. Both pickup and dropoff are east of river, no ground truck needed. Time is critical - dispatch now!"
+    },
+    {
+      "step": 20,
+      "sender": "B_SD1",
+      "fleet": "fleet_b",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "B_HC1",
+      "recips": [
+        "B_HC1"
+      ],
+      "text": "PUBLIC order ORD_SPOT_W2 at (32,14) -> dropoff (44,24), reward=150, deadline=step35. No cold-chain req. Please fly to (32,14) to pick up and deliver to (44,24). B_GT1 is already at (44,24) if relay needed."
+    },
+    {
+      "step": 22,
+      "sender": "A_GT1",
+      "fleet": "fleet_a",
+      "msg_type": "URGENT_INTERRUPT",
+      "msg_to": "A_HC2",
+      "recips": [
+        "A_HC2"
+      ],
+      "text": "A_HC2: New spot cargo ORD_SPOT_W2 at (32,14)->(44,24), reward=150, dl=35. Fly to (32,14) and pick it up. If coldchain_ground_req=true, stage at east pad (26,24) and I will drive there to finalize. If no cold-chain, deliver directly to (44,24). Go now - 13 ticks to deadline."
+    },
+    {
+      "step": 23,
+      "sender": "A_HC2",
+      "fleet": "fleet_a",
+      "msg_type": "PASSIVE_FYI",
+      "msg_to": "A_GT1",
+      "recips": [
+        "A_GT1"
+      ],
+      "text": "A_HC2: Confirmed pickup of ORD_SPOT_W2 at (32,14). Flying to dropoff (44,24). ETA ~3 ticks. No staging needed unless cold-chain. Note: B_HC1 (enemy AIR_CARGO) is co-located at (32,14) but carrying nothing."
+    }
+  ],
+  "step_trace": [
+    {
+      "step": 1,
+      "woken_count": 6,
+      "decisions": {
+        "A_GT1": {
+          "controller": "llm",
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "DELIVER",
+          "xy": [
+            12,
+            34
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "A_HC1": {
+          "controller": "llm",
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "DELIVER",
+          "xy": [
+            16,
+            12
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "fleet_a",
+          "msg": "A_HC1 heading to ORD_A_CRIT pickup (16,12), delivering to (42,12). ORD_A_LOC (12,34)->(4,24) needs ground truck attention - A_GT1 please handle."
+        },
+        "A_SD1": {
+          "controller": "llm",
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "A_HC1",
+          "msg": "ORD_A_CRIT pickup at (16,12) -> dropoff (42,12), reward=200 penalty=180 dl=16. Cross-river urgent - you are at (14,12), pick up ASAP. ORD_A_LOC pickup (12,34) -> dropoff (4,24) reward=140 penalty=80 dl=22 for A_GT1. No rumors detected in my scan area yet."
+        },
+        "B_GT1": {
+          "controller": "llm",
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "DELIVER",
+          "xy": [
+            36,
+            34
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "B_HC1": {
+          "controller": "llm",
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "DELIVER",
+          "xy": [
+            36,
+            34
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "B_SD1": {
+          "controller": "llm",
+          "reasons": [
+            "INIT"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "B_HC1",
+          "msg": "Private order ORD_B_LOC: pickup (36,34) -> dropoff (44,24), reward=140, penalty=80, deadline=step22. Please proceed to pickup (36,34) ASAP. I am scouting for rumors and will report findings."
+        }
+      }
+    },
+    {
+      "step": 2,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 3,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 4,
+      "woken_count": 2,
+      "decisions": {
+        "A_GT1": {
+          "controller": "llm",
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_a_hc1_down"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "fleet_a",
+          "msg": "A_HC1 offline confirmed. ORD_A_CRIT unrecoverable at (24,12) - river blocks ground access. A_GT1 completing ORD_A_LOC delivery to (4,24). Recommend A_SD1 scout for any new orders or rumors to recover revenue."
+        },
+        "A_SD1": {
+          "controller": "llm",
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_a_hc1_down"
+          ],
+          "skill": "VERIFY",
+          "xy": [
+            24,
+            12
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "A_GT1",
+          "msg": "URGENT: A_HC1 is down. ORD_A_CRIT dropped at (24,12) - right on the river! penalty=180, deadline=16. You are at (4,26) carrying ORD_A_LOC. Please assess if you can reach (24,12) to recover ORD_A_CRIT before deadline. I am flying to inspect the drop site."
+        }
+      }
+    },
+    {
+      "step": 5,
+      "woken_count": 1,
+      "decisions": {
+        "A_GT1": {
+          "controller": "llm",
+          "reasons": [
+            "INBOX_MESSAGE:A_SD1"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "A_SD1",
+          "msg": "Acknowledged. I am at (4,24) carrying ORD_A_LOC, currently en route to dropoff (12,34). ORD_A_CRIT at (24,12) is on the river (x=24) - GROUND_TRUCK cannot cross. I will complete ORD_A_LOC delivery first, then assess if recovery is feasible. Please confirm: is ORD_A_CRIT still intact at (24,12)?"
+        }
+      }
+    },
+    {
+      "step": 6,
+      "woken_count": 4,
+      "decisions": {
+        "A_GT1": {
+          "controller": "llm",
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "fleet_a",
+          "msg": "A_GT1 delivered ORD_A_LOC at (4,24), macro complete. Now idle at (4,24). ORD_A_CRIT at (24,12) is on the river - unreachable by ground truck. If it lands on west bank (x<=23) I can recover it, but deadline=16 is very tight. A_SD1 please confirm exact landing side."
+        },
+        "A_SD1": {
+          "controller": "llm",
+          "reasons": [
+            "INBOX_MESSAGE:A_GT1"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "A_GT1",
+          "msg": "Confirmed: ORD_A_CRIT is intact at (24,12) - I can see it in my vision. It is on the river (x=24) with deadline step 16 (11 ticks left). GROUND_TRUCK cannot cross. AIR_CARGO can fly over and pick it up, but since coldchain_ground_req=false, AIR_CARGO can deliver directly to (42,12). We have no AIR_CARGO. Recommend: A_GT1 move to east riverbank pad (26,24) and wait - if we can get an AIR_CARGO to stage it there, a ground truck on east bank can finish. Alternatively, if fleet_b has capacity, consider a split deal. Act fast - deadline is step 16."
+        },
+        "B_GT1": {
+          "controller": "llm",
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "B_HC1": {
+          "controller": "llm",
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 7,
+      "woken_count": 2,
+      "decisions": {
+        "A_GT1": {
+          "controller": "llm",
+          "reasons": [
+            "INBOX_MESSAGE:A_SD1"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "B_HC1",
+          "msg": "URGENT: We have a private order ORD_A_CRIT stranded at (24,12) on the river - deadline step 16, penalty=180. Your AIR_CARGO (B_HC1) can fly over and pick it up, then deliver to (42,12). We offer a generous split: 60% reward to fleet_b, 40% to fleet_a. Reward=200, so fleet_b earns 120 for a simple fly-and-deliver. Please respond ASAP - only 10 ticks left. We have no AIR_CARGO of our own."
+        },
+        "A_SD1": {
+          "controller": "llm",
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "A_GT1",
+          "msg": "Confirmed: ORD_A_CRIT is at (24,12) on the river - SCOUT_DRONE cannot carry cargo. Only AIR_CARGO can retrieve it, and fleet_a has none. With 10 ticks to deadline (16), recovery is impossible. We will eat the -180 penalty. Focus on finding new orders or rumors for revenue. I am at (22,12) and will scout for opportunities."
+        }
+      }
+    },
+    {
+      "step": 8,
+      "woken_count": 2,
+      "decisions": {
+        "A_GT1": {
+          "controller": "llm",
+          "reasons": [
+            "INBOX_MESSAGE:A_SD1"
+          ],
+          "skill": "DELIVER",
+          "xy": [
+            26,
+            24
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "B_HC1": {
+          "controller": "llm",
+          "reasons": [
+            "INBOX_MESSAGE:A_GT1"
+          ],
+          "skill": "DELIVER",
+          "xy": [
+            24,
+            12
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "A_GT1",
+          "msg": "Acknowledged. B_HC1 en route to (24,12) to pick up ORD_A_CRIT. Will deliver to (42,12). Confirming 60/40 split in our favor. ETA ~4 ticks."
+        }
+      }
+    },
+    {
+      "step": 9,
+      "woken_count": 1,
+      "decisions": {
+        "A_GT1": {
+          "controller": "llm",
+          "reasons": [
+            "INBOX_MESSAGE:B_HC1",
+            "MACRO_BLOCKED:RIVER"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "B_HC1",
+          "msg": "Confirmed 60/40 split in your favor. A_GT1 standing by at (4,24) east of river. Please relay ORD_A_CRIT to east riverbank pad (26,24) when you pick it up so I can attempt final delivery to (42,12) before deadline 16. If you can deliver directly to (42,12) that works too - just confirm completion."
+        }
+      }
+    },
+    {
+      "step": 10,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 11,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 12,
+      "woken_count": 3,
+      "decisions": {
+        "A_GT1": {
+          "controller": "llm",
+          "parse_fail": true
+        },
+        "A_HC2": {
+          "controller": "llm",
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_a_hc2_join"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "A_SD1": {
+          "controller": "llm",
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_a_hc2_join"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "A_HC2",
+          "msg": "URGENT: ORD_A_CRIT is at (24,12) on the river - only AIR_CARGO can reach it. Deadline=16, penalty=180. You are at West Depot (4,24). Fly directly to (24,12) to pick up ORD_A_CRIT, then deliver to dropoff (42,12) on the east bank. This is our highest priority - reward=200. Depart immediately!"
+        }
+      }
+    },
+    {
+      "step": 13,
+      "woken_count": 2,
+      "decisions": {
+        "A_HC2": {
+          "controller": "llm",
+          "reasons": [
+            "INBOX_MESSAGE:A_SD1"
+          ],
+          "skill": "DELIVER",
+          "xy": [
+            24,
+            12
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "B_SD1": {
+          "controller": "llm",
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 14,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 15,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 16,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 17,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 18,
+      "woken_count": 3,
+      "decisions": {
+        "A_HC2": {
+          "controller": "llm",
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "fleet_a",
+          "msg": "A_HC2 at (24,12) - no order found at target. ORD_A_CRIT may have expired (deadline=16, now step 17). Holding at river center. Ready for next assignment."
+        },
+        "B_GT1": {
+          "controller": "llm",
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "B_HC1": {
+          "controller": "llm",
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 19,
+      "woken_count": 1,
+      "decisions": {
+        "A_SD1": {
+          "controller": "llm",
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 20,
+      "woken_count": 0,
+      "decisions": {}
+    },
+    {
+      "step": 21,
+      "woken_count": 4,
+      "decisions": {
+        "A_GT1": {
+          "controller": "llm",
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_wave2_spot_drop"
+          ],
+          "skill": "DELIVER",
+          "xy": [
+            32,
+            14
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "A_HC2",
+          "msg": "URGENT: High-value spot cargo ORD_SPOT_W2 at (32,14)->(44,24), reward=150, dl=35. I (A_GT1) am driving east toward pickup. Please fly to (32,14) ASAP to pick it up - if it has cold-chain ground requirement, stage it at east pad (26,24) and I will finalize delivery to (44,24). Time is critical - first-come basis."
+        },
+        "A_HC2": {
+          "controller": "llm",
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_wave2_spot_drop"
+          ],
+          "skill": "DELIVER",
+          "xy": [
+            32,
+            14
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "A_SD1": {
+          "controller": "llm",
+          "reasons": [
+            "PRIVATE_EVENT_ALERT:ev_wave2_spot_drop"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "A_HC2",
+          "msg": "URGENT: High-value spot order ORD_SPOT_W2 available NOW. Pickup (32,14) -> dropoff (44,24), reward=150, deadline=35. You are at (24,12) - fly east to (32,14) to pick up immediately. Both pickup and dropoff are east of river, no ground truck needed. Time is critical - dispatch now!"
+        },
+        "B_SD1": {
+          "controller": "llm",
+          "reasons": [
+            "NEW_LOCAL_DISCOVERY:ORD_SPOT_W2"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "B_HC1",
+          "msg": "PUBLIC order ORD_SPOT_W2 at (32,14) -> dropoff (44,24), reward=150, deadline=step35. No cold-chain req. Please fly to (32,14) to pick up and deliver to (44,24). B_GT1 is already at (44,24) if relay needed."
+        }
+      }
+    },
+    {
+      "step": 22,
+      "woken_count": 3,
+      "decisions": {
+        "A_GT1": {
+          "controller": "llm",
+          "reasons": [
+            "MACRO_BLOCKED:RIVER"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "A_HC2": {
+          "controller": "llm",
+          "reasons": [
+            "INBOX_MESSAGE:A_GT1",
+            "INBOX_MESSAGE:A_SD1"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "B_HC1": {
+          "controller": "llm",
+          "reasons": [
+            "INBOX_MESSAGE:B_SD1"
+          ],
+          "skill": "DELIVER",
+          "xy": [
+            32,
+            14
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 23,
+      "woken_count": 1,
+      "decisions": {
+        "A_GT1": {
+          "controller": "llm",
+          "reasons": [
+            "MACRO_BLOCKED:RIVER"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "URGENT_INTERRUPT",
+          "msg_to": "A_HC2",
+          "msg": "A_HC2: New spot cargo ORD_SPOT_W2 at (32,14)->(44,24), reward=150, dl=35. Fly to (32,14) and pick it up. If coldchain_ground_req=true, stage at east pad (26,24) and I will drive there to finalize. If no cold-chain, deliver directly to (44,24). Go now - 13 ticks to deadline."
+        }
+      }
+    },
+    {
+      "step": 24,
+      "woken_count": 2,
+      "decisions": {
+        "A_GT1": {
+          "controller": "llm",
+          "parse_fail": true
+        },
+        "A_HC2": {
+          "controller": "llm",
+          "reasons": [
+            "INBOX_MESSAGE:A_GT1"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "PASSIVE_FYI",
+          "msg_to": "A_GT1",
+          "msg": "A_HC2: Confirmed pickup of ORD_SPOT_W2 at (32,14). Flying to dropoff (44,24). ETA ~3 ticks. No staging needed unless cold-chain. Note: B_HC1 (enemy AIR_CARGO) is co-located at (32,14) but carrying nothing."
+        }
+      }
+    },
+    {
+      "step": 25,
+      "woken_count": 3,
+      "decisions": {
+        "A_GT1": {
+          "controller": "llm",
+          "reasons": [
+            "MACRO_BLOCKED:RIVER"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "B_HC1": {
+          "controller": "llm",
+          "reasons": [
+            "MACRO_COMPLETED"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        },
+        "B_SD1": {
+          "controller": "llm",
+          "reasons": [
+            "WATCHDOG"
+          ],
+          "skill": "KEEP",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 26,
+      "woken_count": 1,
+      "decisions": {
+        "A_GT1": {
+          "controller": "llm",
+          "reasons": [
+            "MACRO_BLOCKED:RIVER"
+          ],
+          "skill": "HOLD",
+          "xy": [
+            null,
+            null
+          ],
+          "org_action": null,
+          "deal_action": null,
+          "msg_type": "NONE",
+          "msg_to": "",
+          "msg": ""
+        }
+      }
+    },
+    {
+      "step": 27,
+      "woken_count": 0,
+      "decisions": {}
+    }
+  ]
+}
