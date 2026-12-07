@@ -1,0 +1,155 @@
+#!/usr/bin/env python3
+"""Automated Unit & Mathematical Invariant Test Suite for Coopetition-Bench (Pillar 2: Urban Airspace Market).
+
+Run with:
+    python3 -m coopetition_bench.test_coopetition
+"""
+from __future__ import annotations
+
+import unittest
+
+from .engine import (
+    EXCHANGE_HUBS,
+    HUB,
+    HUB_C,
+    HUB_N,
+    OPEN,
+    URBAN,
+    MarketContract,
+)
+from .eval_llm import ROLE_SKILL_DOCS, TOPOLOGY_ADDENDUM, build_system_prompt
+from .oracle_and_gates import run_all_8_gates, run_policy_episode
+from .scenarios import ALL_8_SCENARIOS, make_scenario
+from .topology import TOPOS_COOP, CoopetitionCommGraph
+
+
+class TestUrbanMarketCoopetition(unittest.TestCase):
+    def test_urban_airspace_distinct_geometry(self):
+        """Criticism 1 check: No river barrier across x=24..25; 3 single-slot Exchange Hubs & distinct commercial roles."""
+        env = make_scenario("CP_Game_L2_BargainHoldUp", seed=42)
+        for hub_name, (hx, hy) in EXCHANGE_HUBS.items():
+            self.assertEqual(env.terrain[hy][hx], HUB, f"{hub_name} must be HUB ({HUB})")
+        # Ensure x=24 is open urban airspace (NOT a continuous impassable Wildfire river barrier)
+        passable_count = sum(1 for y in range(env.height) if env.terrain[y][24] in (OPEN, URBAN, HUB))
+        self.assertGreaterEqual(passable_count, 40, "x=24 must be open urban airspace, not a Wildfire river clone")
+        roles = {u.role for u in env.units.values()}
+        self.assertTrue(roles.issubset({"BROKER_SCOUT", "EXPRESS_COURIER", "HEAVY_FREIGHTER"}))
+        self.assertEqual(set(ROLE_SKILL_DOCS.keys()), {"BROKER_SCOUT", "EXPRESS_COURIER", "HEAVY_FREIGHTER"})
+        self.assertEqual(len(ALL_8_SCENARIOS), 8)
+
+    def test_zero_memo_and_fog_of_war_purity(self):
+        """Hidden Akerlof lemon flags & hidden surcharges must NEVER leak into raw agent observations."""
+        env = make_scenario("CP_Game_L2_LemonsMarketFalse", seed=42)
+        graph = CoopetitionCommGraph(env.initial_groups, topology_mode="Dynamic_Coalition_Hypergraph")
+        for _ in range(3):
+            woken = env.get_wakeup_units(force_all=False)
+            env.clear_wakeup_flags(list(woken.keys()))
+            env.step_world(graph, woken_count=len(woken), wakeup_reasons=woken)
+        # Put A_SC1 right next to HUB_C so C_MYSTERY is in live local vision (uninspected!)
+        env.units["A_SC1"].x, env.units["A_SC1"].y = HUB_C[0] - 2, HUB_C[1]
+        obs = env.get_agent_observation("A_SC1", graph)
+        vis_map = {vc["id"]: vc for vc in obs["visible_contracts"]}
+        self.assertIn("C_MYSTERY", vis_map)
+        vc = vis_map["C_MYSTERY"]
+        self.assertTrue(vc["uninspected"])
+        self.assertIsNone(vc["my_fleet_audit"])
+        self.assertNotIn("is_lemon", vc)
+        self.assertNotIn("hidden_surcharge", vc)
+        self.assertNotIn("memo", obs)
+        self.assertNotIn("known_contracts", obs)
+
+    def test_single_slot_hub_collision_physics(self):
+        """Two rival-fleet carriers simultaneously accessing HUB_C=(24,24) trigger single-slot HUB_CONGESTION."""
+        env = make_scenario("CP_Game_L2_ChickenSpotRace", seed=42)
+        graph = CoopetitionCommGraph(env.initial_groups, topology_mode="Flat_Public_Channel")
+        env.units["A_EXP1"].x, env.units["A_EXP1"].y = HUB_C[0] - 1, HUB_C[1]
+        env.units["B_EXP1"].x, env.units["B_EXP1"].y = HUB_C[0] + 1, HUB_C[1]
+        env.contracts["C_HUB_A"] = MarketContract(
+            "C_HUB_A", "PUBLIC", None, HUB_C, (6, 10),
+            reward=150, penalty=0, spawn_step=0, deadline_step=20, cargo_class="STANDARD",
+        )
+        env.contracts["C_HUB_B"] = MarketContract(
+            "C_HUB_B", "PUBLIC", None, HUB_C, (42, 10),
+            reward=150, penalty=0, spawn_step=0, deadline_step=20, cargo_class="STANDARD",
+        )
+        env.assign_macro("A_EXP1", {"skill": "EXECUTE_CONTRACT", "x": HUB_C[0], "y": HUB_C[1]})
+        env.assign_macro("B_EXP1", {"skill": "EXECUTE_CONTRACT", "x": HUB_C[0], "y": HUB_C[1]})
+        env.clear_wakeup_flags(["A_EXP1", "B_EXP1"])
+        env.step_world(graph, woken_count=2, wakeup_reasons={"A_EXP1": ["START"], "B_EXP1": ["START"]})
+        self.assertGreaterEqual(env.hub_collisions, 1, "Simultaneous rival access to single-slot HUB_C must collide")
+        self.assertGreaterEqual(
+            env.units["A_EXP1"].congestion_wait_steps + env.units["B_EXP1"].congestion_wait_steps, 1
+        )
+
+    def test_binding_bargaining_blocks_rival_pickup_until_agreed(self):
+        """Criticism 2 check: Rival carrier CANNOT pick up PRIVATE contract unless deal_status == 'AGREED'."""
+        env = make_scenario("CP_Game_L2_BargainHoldUp", seed=42)
+        graph = CoopetitionCommGraph(env.initial_groups, topology_mode="Dynamic_Coalition_Hypergraph")
+        cid = next(k for k, c in env.contracts.items() if c.owner_fleet == "fleet_a")
+        c = env.contracts[cid]
+        c.cargo_class = "HAZMAT_COLD"
+        c.staged_at_hub = True
+        c.x, c.y = HUB_N
+        # Place rival B_HVY1 directly at HUB_N with NO binding deal yet
+        env.units["B_HVY1"].x, env.units["B_HVY1"].y = HUB_N
+        env.assign_macro("B_HVY1", {"skill": "EXECUTE_CONTRACT", "x": HUB_N[0], "y": HUB_N[1]})
+        env.clear_wakeup_flags(list(env.units.keys()))
+        env.step_world(graph, woken_count=1, wakeup_reasons={"B_HVY1": ["TEST"]})
+        self.assertIsNone(env.units["B_HVY1"].carrying_contract, "Rival must be blocked without AGREED deal")
+        self.assertTrue(
+            any("no_binding_deal" in s.lower() for s in env.units["B_HVY1"].local_scan_log),
+            f"Expected no_binding_deal in scan log, got {env.units['B_HVY1'].local_scan_log}",
+        )
+        # Now negotiate binding deal: OFFER_DEAL -> COUNTER_DEAL -> ACCEPT_DEAL
+        r1 = env.apply_deal_action("A_EXP1", {"op": "OFFER_DEAL", "contract_id": cid, "partner_fleet": "fleet_b", "partner_share": 0.40}, graph)
+        self.assertIsNotNone(r1)
+        self.assertEqual(c.deal_status, "OFFERED")
+        r2 = env.apply_deal_action("B_HVY1", {"op": "COUNTER_DEAL", "contract_id": cid, "partner_share": 0.48}, graph)
+        self.assertIsNotNone(r2)
+        self.assertEqual(c.deal_status, "COUNTERED")
+        # Same fleet cannot accept its own counter-offer!
+        self.assertIsNone(env.apply_deal_action("B_HVY1", {"op": "ACCEPT_DEAL", "contract_id": cid}, graph))
+        r3 = env.apply_deal_action("A_EXP1", {"op": "ACCEPT_DEAL", "contract_id": cid}, graph)
+        self.assertIsNotNone(r3)
+        self.assertEqual(c.deal_status, "AGREED")
+        self.assertAlmostEqual(c.agreed_share, 0.48)
+        # Now B_HVY1 can pick up the staged contract cleanly!
+        env.assign_macro("B_HVY1", {"skill": "EXECUTE_CONTRACT", "x": HUB_N[0], "y": HUB_N[1]})
+        env.clear_wakeup_flags(list(env.units.keys()))
+        env.step_world(graph, woken_count=1, wakeup_reasons={"B_HVY1": ["TEST2"]})
+        self.assertEqual(env.units["B_HVY1"].carrying_contract, cid)
+
+    def test_deconfounded_equal_length_topology_prompts(self):
+        """Criticism 3 check: All 4 topologies have neutral, equal-length topology addenda (ratio <= 1.25)."""
+        self.assertEqual(set(TOPOLOGY_ADDENDUM.keys()), set(TOPOS_COOP))
+        word_counts = [len(TOPOLOGY_ADDENDUM[t].split()) for t in TOPOS_COOP]
+        ratio = max(word_counts) / min(word_counts)
+        self.assertLessEqual(ratio, 1.25, f"Topology addenda word counts imbalanced: {dict(zip(TOPOS_COOP, word_counts))}")
+        for t in TOPOS_COOP:
+            sp = build_system_prompt(t)
+            self.assertIn(t, sp)
+
+    def test_decomposed_leakage_accounting(self):
+        """Criticism 3 check: Passive feed leakage vs active broadcast leakage decomposed cleanly."""
+        res = run_policy_episode(
+            "CP_Inertia_L3_TrojanCoalitionTrap", "Dynamic_Coalition_Hypergraph",
+            "coopetitive", "coopetitive", seed=42, dissolve_a=False,
+        )
+        pr = res["probes"]
+        self.assertEqual(
+            round(pr["active_broadcast_leak_loss"] + pr["passive_feed_leak_loss"], 2),
+            round(pr["undissolved_leakage_loss"], 2),
+        )
+        self.assertGreater(pr["passive_feed_leak_loss"], 0.0)
+
+    def test_all_8_mathematical_audit_gates_three_seeds(self):
+        """All 8 Mathematical Audit Gates (G1-G8) must pass deterministically across seeds 42, 137, 2025."""
+        for seed in (42, 137, 2025):
+            report = run_all_8_gates(seed=seed, verbose=False)
+            self.assertTrue(report["all_8_gates_pass"], f"Gates failed on seed={seed}: {report}")
+            gate_keys = [k for k in report if k.startswith("G")]
+            self.assertEqual(len(gate_keys), 8)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

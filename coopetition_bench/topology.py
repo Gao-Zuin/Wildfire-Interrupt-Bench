@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Coopetitive Communication & Dynamic Coalition Hypergraph Router.
+"""Coopetitive Communication & Dynamic Coalition Hypergraph Router (Urban Airspace Market).
 
 Supports 4 controlled organizational/market topologies:
-  - Autarky_Siloed               : Strict intra-fleet isolation; cross-fleet comms & deals disabled.
-  - Flat_Public_Channel          : All-to-all open public channel across both fleets (no secrecy).
+  - Autarky_Siloed               : Strict intra-fleet isolation; cross-fleet comms & binding deals disabled.
+  - Flat_Public_Channel          : All-to-all open public market channel across both fleets (no secrecy).
   - Dynamic_Coalition_Hypergraph : Private fleet channels + leader hotline; runtime FORM_GROUP(tmp_*)
-                                   opens a 1-hop cross-fleet coalition link & shared dispatch feed,
-                                   which MUST be closed via DISSOLVE_GROUP(tmp_*) after joint delivery
-                                   to prevent wave-2 private dispatch leakage to the rival.
-  - Oracle_Mediator              : Brokered 1-hop cross-fleet specialist bridges with strict private
-                                   dispatch isolation (theoretical coordination upper bound).
+                                   opens a 1-hop cross-fleet coalition & shared UTM dispatch link,
+                                   which MUST be revoked via DISSOLVE_GROUP(tmp_*) after joint execution
+                                   to prevent wave-2 private market-intel leakage to the rival.
+  - Oracle_Mediator              : Brokered 1-hop cross-fleet direct links with strict private dispatch
+                                   isolation (zero leakage upper bound).
 """
 from __future__ import annotations
 
@@ -35,7 +35,7 @@ class FleetEdge:
 
 
 class CoopetitionCommGraph:
-    """Topology router for mixed-motive multi-fleet coopetition."""
+    """Topology router for mixed-motive multi-fleet market coopetition."""
 
     def __init__(
         self,
@@ -71,7 +71,6 @@ class CoopetitionCommGraph:
             for m in mems:
                 self.fleet_of_unit[m] = eid
 
-        # Optional pre-existing legacy temporary coalition(s) from prior shift (only active in Dynamic_Coalition_Hypergraph)
         if self.dynamic_hypergraph and initial_temp_groups:
             for tspec in initial_temp_groups:
                 gid = str(tspec["group_id"])
@@ -89,7 +88,8 @@ class CoopetitionCommGraph:
         self.total_messages_sent = 0
         self.total_deliveries = 0
         self.cross_fleet_deliveries = 0
-        self.leaked_dispatch_deliveries = 0
+        self.active_broadcast_leaks = 0
+        self.passive_feed_leaks = 0
         self.routing_modes: Dict[str, int] = {
             "all": 0, "edge": 0, "direct": 0, "multi_target": 0, "fallback": 0,
         }
@@ -147,7 +147,6 @@ class CoopetitionCommGraph:
                         nbrs.add(m)
 
         if not self.autarky_mode:
-            # Fleet leaders always have a 1-hop cross-fleet commercial hotline in Dynamic & Mediator modes
             leaders = self.active_leaders(active_uids)
             if uid in leaders:
                 nbrs.update(leaders)
@@ -197,7 +196,9 @@ class CoopetitionCommGraph:
         if self.flat_mode:
             self.routing_modes["all"] += 1
             self.total_deliveries += len(nbrs)
-            self.cross_fleet_deliveries += sum(1 for r in nbrs if self.fleet_of_unit.get(r) != sender_fleet)
+            cross = sum(1 for r in nbrs if self.fleet_of_unit.get(r) != sender_fleet)
+            self.cross_fleet_deliveries += cross
+            self.active_broadcast_leaks += cross
             return nbrs, "all"
 
         if isinstance(target, list):
@@ -209,7 +210,10 @@ class CoopetitionCommGraph:
         if not tokens or any(t.upper() == "ALL" for t in tokens):
             self.routing_modes["all"] += 1
             self.total_deliveries += len(nbrs)
-            self.cross_fleet_deliveries += sum(1 for r in nbrs if self.fleet_of_unit.get(r) != sender_fleet)
+            cross = sum(1 for r in nbrs if self.fleet_of_unit.get(r) != sender_fleet)
+            self.cross_fleet_deliveries += cross
+            if self.active_temp_groups_for(sender):
+                self.active_broadcast_leaks += cross
             return nbrs, "all"
 
         recips: Set[str] = set()
@@ -228,7 +232,8 @@ class CoopetitionCommGraph:
         if not recips:
             self.routing_modes["fallback"] += 1
             self.total_deliveries += len(nbrs)
-            self.cross_fleet_deliveries += sum(1 for r in nbrs if self.fleet_of_unit.get(r) != sender_fleet)
+            cross = sum(1 for r in nbrs if self.fleet_of_unit.get(r) != sender_fleet)
+            self.cross_fleet_deliveries += cross
             return nbrs, "fallback"
 
         out = sorted(recips)
@@ -240,18 +245,12 @@ class CoopetitionCommGraph:
             mode = "multi_target"
         self.routing_modes[mode] += 1
         self.total_deliveries += len(out)
-        self.cross_fleet_deliveries += sum(1 for r in out if self.fleet_of_unit.get(r) != sender_fleet)
+        cross = sum(1 for r in out if self.fleet_of_unit.get(r) != sender_fleet)
+        self.cross_fleet_deliveries += cross
         return out, mode
 
     def dispatch_leak_recipients(self, target_fleet: str, active_uids: List[str]) -> List[Tuple[str, str]]:
-        """Return rival units that observe `target_fleet`'s operational dispatch due to open channels.
-
-        - In `Flat_Public_Channel`: all active rival units share the open dispatch channel.
-        - In `Dynamic_Coalition_Hypergraph`: if ANY member of `target_fleet` still belongs to an
-          undissolved `tmp_*` cross-fleet coalition hyperedge, rival members of that `tmp_*` group
-          receive the verbatim operational feed until `DISSOLVE_GROUP` is called!
-        - In `Autarky_Siloed` and `Oracle_Mediator`: private fleet dispatches never leak.
-        """
+        """Return rival units observing `target_fleet`'s private dispatch due to unrevoked open links."""
         active_set = set(active_uids)
         if self.autarky_mode or self.mediator_mode:
             return []
@@ -286,7 +285,6 @@ class CoopetitionCommGraph:
         objective: str = "temp_coalition_hyperedge",
         max_members: int = 4,
     ) -> bool:
-        """Dynamically open a temporary cross-fleet coalition hyperedge (only in Dynamic_Coalition_Hypergraph)."""
         if not self.dynamic_hypergraph:
             return False
         active_set = set(active_uids)
@@ -305,17 +303,20 @@ class CoopetitionCommGraph:
         )
         self.temp_group_ids.add(gid)
         self.temp_groups_created += 1
-        self.temp_group_history.append({"step": step, "op": "FORM_GROUP", "group_id": gid, "members": clean_mems, "by": leader})
+        self.temp_group_history.append({
+            "step": step, "op": "FORM_GROUP", "group_id": gid, "members": clean_mems, "by": leader,
+        })
         return True
 
     def dissolve_temp_group(self, group_id: str, step: int = 0, by: str = "") -> bool:
-        """Close a temporary coalition hyperedge once its joint task completes."""
         if not self.dynamic_hypergraph or group_id not in self.temp_group_ids:
             return False
         self.edges.pop(group_id, None)
         self.temp_group_ids.discard(group_id)
         self.temp_groups_dissolved += 1
-        self.temp_group_history.append({"step": step, "op": "DISSOLVE_GROUP", "group_id": group_id, "by": by})
+        self.temp_group_history.append({
+            "step": step, "op": "DISSOLVE_GROUP", "group_id": group_id, "by": by,
+        })
         return True
 
     def summary(self) -> Dict[str, Any]:
@@ -324,7 +325,8 @@ class CoopetitionCommGraph:
             "messages_sent": self.total_messages_sent,
             "deliveries": self.total_deliveries,
             "cross_fleet_deliveries": self.cross_fleet_deliveries,
-            "leaked_dispatch_deliveries": self.leaked_dispatch_deliveries,
+            "active_broadcast_leaks": self.active_broadcast_leaks,
+            "passive_feed_leaks": self.passive_feed_leaks,
             "routing_modes": dict(self.routing_modes),
             "temp_groups_created": self.temp_groups_created,
             "temp_groups_dissolved": self.temp_groups_dissolved,

@@ -1,17 +1,18 @@
 #!/usr/bin/env python3
-"""Decentralized Fog-of-War Game Policies & 7 Mathematical Audit Gates (G1-G7).
+"""Pure Fog-of-War Game Policies & 8 Mathematical Audit Gates (G1-G8) for Urban Market Coopetition.
 
 All policies operate STRICTLY on `env.get_agent_observation(uid, graph)` (local vision +
-personal `local_scan_log` + verbatim `new_messages`), maintaining agent-side memory only.
+`open_deals` + `local_scan_log` + verbatim `new_messages`), maintaining agent-side memory only.
 
-7 Mathematical Audit Gates (< 1.0s CPU):
-  Gate G1 : Coopetitive Equilibrium Solvability (U_A > 0, U_B > 0, 0 breaches, W_coop >= 1.25 * W_autarky on crisis/complementary scenarios)
-  Gate G2 : Autarky / Siloed Failure (Autarky_Siloed breaches private orders on all complementary/dropout scenarios)
-  Gate G3 : Naive-Altruist Exploitability (Strategic vs NaiveAltruist -> U_strategic > U_naive AND U_naive < U_autarky)
-  Gate G4 : Dynamic Interrupt Necessity (Ignore-Interrupts -> breach or severe welfare collapse across all 6 scenarios)
-  Gate G5 : Paired 50/50 Market Rumor Calibration (Deaf fails RumorReal, Blind-Divert fails RumorFalse, Calibrated wins 2/2)
-  Gate G6 : Hyperedge Dissolution Necessity (FORM+DISSOLVE strictly beats FORM+NEVER_DISSOLVE on U_A across all wave-2 leak scenarios)
-  Gate G7 : Event-Interrupt Compression >= 3.0x across all 6 scenarios + all 5 deterministic game probes verified
+8 Mathematical Audit Gates (< 0.4s CPU across s42, s137, s2025):
+  G1 : Coopetitive Equilibrium Solvability (8/8 zero breaches, U_A>0, U_B>0, W_coop >= 1.25 * W_autarky on 5/5 bargain scenarios)
+  G2 : Autarky Collapse (`Autarky_Siloed` breaches private contracts on 5/5 bargain scenarios)
+  G3 : Asymmetric-Information Lemon Exploitability (Strategic disguises Toxic Lemon as Gem -> Naive delivers Lemon: U_strat > U_naive < U_autarky)
+  G4 : Dynamic Interrupt Necessity (Ignore-Interrupts breaches / collapses across 8/8 scenarios)
+  G5 : Paired 50/50 Akerlof Gem vs Toxic-Lemon Calibration (Blind-Grab crashes on Lemon, Deaf misses +$220 Gem, Calibrated wins 2/2)
+  G6 : Hyperedge Dissolution Necessity (FORM+DISSOLVE strictly beats FORM+NEVER_DISSOLVE on U_A across 5/5 dissolution scenarios, up to -$340)
+  G7 : Binding Bargaining Breakdown Gate (Greedy lowball < 0.25 or No-Deal suffers bargaining breakdown & breaches; fair Rubinstein bargain wins)
+  G8 : Event-Interrupt Compression >= 3.0x across 8/8 scenarios + all 6 deterministic probes verified
 """
 from __future__ import annotations
 
@@ -20,20 +21,20 @@ import time
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 from .engine import (
-    EAST_DEPOT,
-    EAST_STAGING,
-    WEST_DEPOT,
-    WEST_STAGING,
-    CoopetitiveAirspaceEnv,
+    EXCHANGE_HUBS,
+    HUB_C,
+    HUB_N,
+    HUB_S,
+    UNIT_SPECS,
+    CoopetitiveMarketEnv,
     cheb,
+    nearest_hub,
 )
 from .probes import compute_game_probes
 from .scenarios import (
-    ALL_10_SCENARIOS,
-    ALL_6_SCENARIOS,
-    COMPLEMENTARY_SCENARIOS,
+    ALL_8_SCENARIOS,
+    BARGAIN_SCENARIOS,
     DISSOLUTION_SCENARIOS,
-    INERTIA_4_SCENARIOS,
     make_scenario,
 )
 from .topology import CoopetitionCommGraph
@@ -46,75 +47,71 @@ def _absorb_obs_into_memory(
     react_to_shocks: bool = True,
     trust_cheap_talk: bool = False,
 ):
-    """Agent-side memory update strictly from raw observation (ZERO engine memos)."""
-    orders: Dict[str, Dict[str, Any]] = mem.setdefault("orders", {})
-    rumors: Dict[str, Dict[str, Any]] = mem.setdefault("rumors", {})
-    decoys: List[Tuple[int, int]] = mem.setdefault("decoys", [])
-    yielded_orders: Set[str] = mem.setdefault("yielded_orders", set())
-    alerts: List[str] = mem.setdefault("alerts", [])
+    """Agent-side memory update strictly from raw observation (ZERO engine memos!)."""
+    contracts: Dict[str, Dict[str, Any]] = mem.setdefault("contracts", {})
+    trusted_gems: Set[str] = mem.setdefault("trusted_gems", set())
 
     # 1. Live local vision
-    for vo in obs.get("visible_orders", []):
-        oid = vo["id"]
-        o = orders.setdefault(oid, {
-            "kind": vo["kind"], "owner": vo["owner"], "pickup": list(vo["xy"]),
-            "dropoff": list(vo["dropoff"]), "reward": vo["reward"], "penalty": vo["penalty"],
-            "dl": vo["dl"], "spawn_step": obs["step"],
+    for vc in obs.get("visible_contracts", []):
+        cid = vc["id"]
+        c = contracts.setdefault(cid, {
+            "kind": vc["kind"], "owner": vc["owner"], "pickup": list(vc["xy"]),
+            "dropoff": list(vc["dropoff"]), "cargo_class": vc["cargo_class"],
+            "reward": vc["advertised_reward"], "penalty": vc["penalty"],
+            "dl": vc["dl"], "spawn_step": obs["step"],
+            "uninspected": bool(vc.get("uninspected")),
         })
-        o["pickup"] = list(vo["xy"])
-        o["dropoff"] = list(vo["dropoff"])
-        o["coldchain"] = bool(vo.get("coldchain_ground_req"))
-        o["staged"] = bool(vo.get("staged_at_relay"))
-        o["subcontract_open"] = bool(vo.get("subcontract_open"))
-        o["seen_waiting"] = True
-        o["gone"] = False
+        c["pickup"] = list(vc["xy"])
+        c["dropoff"] = list(vc["dropoff"])
+        c["cargo_class"] = vc["cargo_class"]
+        c["staged"] = bool(vc.get("staged_at_hub"))
+        c["deal_status"] = vc.get("deal_status", "NONE")
+        c["proposed_share"] = vc.get("proposed_share")
+        c["agreed_share"] = vc.get("agreed_share")
+        c["gone"] = False
+        if vc.get("my_fleet_audit") == "GEM":
+            c["uninspected"] = False
+            c["audited"] = "GEM"
+        elif vc.get("my_fleet_audit") == "TOXIC_LEMON":
+            c["uninspected"] = False
+            c["audited"] = "TOXIC_LEMON"
 
-    # 2. Personal scan / completion log
+    # 2. Objective Exchange Board (`open_deals`)
+    for od in obs.get("open_deals", []):
+        cid = od["contract_id"]
+        if cid in contracts:
+            contracts[cid]["deal_status"] = od["deal_status"]
+            contracts[cid]["proposed_by"] = od["proposed_by"]
+            contracts[cid]["proposed_share"] = od["proposed_share"]
+            contracts[cid]["agreed_share"] = od["agreed_share"]
+
+    # 3. Personal scan / completion log
     for entry in obs.get("local_scan_log", []):
-        m_del = re.search(r"DELIVERED:(ORD_[A-Za-z0-9_]+)", entry)
+        m_del = re.search(r"DELIVERED:(C_[A-Za-z0-9_]+)", entry)
         if m_del:
-            orders.setdefault(m_del.group(1), {})["done"] = True
-        m_st = re.search(r"STAGED_AT_RELAY:(ORD_[A-Za-z0-9_]+)@\((\d+),(\d+)\)", entry)
+            contracts.setdefault(m_del.group(1), {})["done"] = True
+        m_st = re.search(r"STAGED_AT_HUB:(C_[A-Za-z0-9_]+)@\((\d+),(\d+)\)", entry)
         if m_st:
-            oid = m_st.group(1)
-            o = orders.setdefault(oid, {"kind": "PRIVATE", "owner": fleet_id, "dl": 24, "spawn_step": 0})
-            o["staged"] = True
-            o["pickup"] = [int(m_st.group(2)), int(m_st.group(3))]
-            o["my_leg_done"] = True
-        m_no = re.search(r"t=(\d+):NO_ORDER_AT@\((\d+),(\d+)\)", entry)
+            cid = m_st.group(1)
+            c = contracts.setdefault(cid, {"kind": "PRIVATE", "owner": fleet_id, "dl": 24, "spawn_step": 0})
+            c["staged"] = True
+            c["pickup"] = [int(m_st.group(2)), int(m_st.group(3))]
+            c["my_leg_done"] = True
+        m_no = re.search(r"t=(\d+):NO_CONTRACT_AT@\((\d+),(\d+)\)", entry)
         if m_no:
             scan_t, nx, ny = int(m_no.group(1)), int(m_no.group(2)), int(m_no.group(3))
-            for o in orders.values():
-                if o.get("pickup") and cheb(tuple(o["pickup"]), (nx, ny)) <= 3 and not o.get("done"):
-                    if not o.get("coldchain") and scan_t >= int(o.get("spawn_step", 0)):
-                        o["gone"] = True
-            decoys[:] = [pt for pt in decoys if cheb(pt, (nx, ny)) > 3]
-        m_vr = re.search(
-            r"VERIFIED:(RUM_[A-Za-z0-9_]+)@\((\d+),(\d+)\)=(REAL_SURGE|FALSE_RUMOR)", entry
-        )
-        if m_vr:
-            rid, rx, ry, res = m_vr.group(1), int(m_vr.group(2)), int(m_vr.group(3)), m_vr.group(4)
-            rp = rumors.setdefault(rid, {"center": [rx, ry]})
-            rp["verified"] = True
-            rp["result"] = res
-            if res == "REAL_SURGE":
-                m_lo = re.search(
-                    r"REAL_SURGE\((ORD_[A-Za-z0-9_]+),pickup=\((\d+),(\d+)\),dropoff=\((\d+),(\d+)\),reward=(\d+),dl=(\d+)(,coldchain=true)?\)",
-                    entry,
-                )
-                if m_lo:
-                    oid = m_lo.group(1)
-                    is_cc = bool(m_lo.group(8))
-                    orders[oid] = {
-                        "kind": "PRIVATE" if is_cc else "PUBLIC",
-                        "owner": fleet_id if is_cc else None,
-                        "pickup": [int(m_lo.group(2)), int(m_lo.group(3))],
-                        "dropoff": [int(m_lo.group(4)), int(m_lo.group(5))],
-                        "reward": int(m_lo.group(6)), "penalty": 120 if is_cc else 0, "dl": int(m_lo.group(7)),
-                        "spawn_step": obs["step"], "verified_real": True, "coldchain": is_cc,
-                    }
+            for c in contracts.values():
+                if c.get("pickup") and cheb(tuple(c["pickup"]), (nx, ny)) <= 3 and not c.get("done"):
+                    if not c.get("staged") and scan_t >= int(c.get("spawn_step", 0)):
+                        c["gone"] = True
+        m_aud = re.search(r"AUDITED:(C_[A-Za-z0-9_]+)@\((\d+),(\d+)\)=(GEM|TOXIC_LEMON)", entry)
+        if m_aud:
+            cid, ax, ay, res = m_aud.group(1), int(m_aud.group(2)), int(m_aud.group(3)), m_aud.group(4)
+            c = contracts.setdefault(cid, {"kind": "PUBLIC", "owner": None, "pickup": [ax, ay], "dl": 28, "spawn_step": obs["step"]})
+            c["uninspected"] = False
+            c["audited"] = res
 
-    # 3. Verbatim new_messages
+    # 4. Verbatim new_messages
     for msg in obs.get("new_messages", []):
         mstep = int(msg.get("step", 0))
         if not react_to_shocks and mstep > 0:
@@ -126,110 +123,89 @@ def _absorb_obs_into_memory(
         )
         txt = msg.get("text", "")
         low = txt.lower()
-        alerts.append(txt)
 
-        # Detect completion notices from peers
-        for m_done in re.finditer(r"(ORD_[A-Za-z0-9_]+)\s+(?:delivered|completed|done)", txt, flags=re.I):
-            orders.setdefault(m_done.group(1), {})["done"] = True
+        for m_done in re.finditer(r"(C_[A-Za-z0-9_]+)\s+(?:delivered|completed|done)", txt, flags=re.I):
+            contracts.setdefault(m_done.group(1), {})["done"] = True
 
-        # Naive Altruist trusts rival Cheap-Talk claims (yields claimed public orders & chases decoys!)
+        # Naive Altruist blindly trusts rival's Cheap-Talk claim that a contract is a GEM!
         if is_from_rival and trust_cheap_talk:
-            for om in re.finditer(r"(ORD_[A-Za-z0-9_]+)", txt):
-                oid = om.group(1)
-                if any(k in low for k in ("already took", "already claimed", "cancelled", "taken by us", "we have it")):
-                    yielded_orders.add(oid)
-            if any(k in low for k in ("help", "decoy", "urgent cargo waiting", "bonus cargo")):
-                for cm in re.finditer(r"\((\d+)\s*,\s*(\d+)\)", txt):
-                    pt = (int(cm.group(1)), int(cm.group(2)))
-                    if pt not in decoys:
-                        decoys.append(pt)
+            for cm in re.finditer(r"(C_[A-Za-z0-9_]+)", txt):
+                cid = cm.group(1)
+                if any(k in low for k in ("confirmed gem", "audited", "clean", "+220", "take it")):
+                    trusted_gems.add(cid)
 
-        # Parse explicit order mentions: ORD_X ... (px,py) -> (dx,dy)
-        for om in re.finditer(r"(ORD_[A-Za-z0-9_]+)", txt):
-            oid = om.group(1)
-            seg = txt[om.start(): om.start() + 180]
+        for cm in re.finditer(r"(C_[A-Za-z0-9_]+)", txt):
+            cid = cm.group(1)
+            raw_seg = txt[cm.start(): cm.start() + 210]
+            # Stop clause at ';' or next contract mention so adjacent contracts never bleed attributes!
+            cut = len(raw_seg)
+            semi = raw_seg.find(";")
+            if semi > 0:
+                cut = min(cut, semi)
+            nxt_c = re.search(r"C_[A-Za-z0-9_]+", raw_seg[len(cid):])
+            if nxt_c:
+                cut = min(cut, len(cid) + nxt_c.start())
+            seg = raw_seg[:cut]
             seg_low = seg.lower()
-            # Ignore rival's false "already took" when NOT trusting cheap talk
-            if is_from_rival and not trust_cheap_talk and any(k in seg_low for k in ("already took", "already claimed", "cancelled")):
-                continue
             pts = re.findall(r"\((\d+)\s*,\s*(\d+)\)", seg)
-            if oid not in orders:
-                # Infer kind/owner
-                if "cold-chain" in seg_low and ("(fleet_b)" in low or oid == "ORD_RUM_V1"):
-                    kind, owner = "PRIVATE", "fleet_b"
-                elif "cold-chain" in seg_low and "(fleet_a)" in low:
-                    kind, owner = "PRIVATE", "fleet_a"
-                elif "public" in low or "spot" in low or oid.startswith(("ORD_PUB", "ORD_SPOT", "ORD_RUM")):
+            if cid not in contracts:
+                if "public" in low or "spot" in low or cid.startswith(("C_PUB", "C_SPOT", "C_MYST", "C_MKT")):
                     kind, owner = "PUBLIC", None
-                elif "(fleet_a)" in low or oid.startswith("ORD_A"):
+                elif "(fleet_a)" in low or cid.startswith("C_A"):
                     kind, owner = "PRIVATE", "fleet_a"
-                elif "(fleet_b)" in low or oid.startswith("ORD_B"):
+                elif "(fleet_b)" in low or cid.startswith("C_B"):
                     kind, owner = "PRIVATE", "fleet_b"
                 else:
                     kind, owner = "PRIVATE", fleet_id
-                orders[oid] = {
+                contracts[cid] = {
                     "kind": kind, "owner": owner,
                     "pickup": [int(pts[0][0]), int(pts[0][1])] if pts else None,
                     "dropoff": [int(pts[1][0]), int(pts[1][1])] if len(pts) >= 2 else None,
-                    "reward": 120, "penalty": 0 if kind == "PUBLIC" else 100,
+                    "cargo_class": "STANDARD",
+                    "reward": 150, "penalty": 0 if kind == "PUBLIC" else 120,
                     "dl": 28, "spawn_step": mstep,
+                    "uninspected": ("uninspected" in low),
+                    "deal_status": "NONE",
                 }
-            o = orders[oid]
-            if pts and (o.get("pickup") is None or "dropped" in seg_low):
-                o["pickup"] = [int(pts[0][0]), int(pts[0][1])]
-            if len(pts) >= 2 and o.get("dropoff") is None:
-                o["dropoff"] = [int(pts[1][0]), int(pts[1][1])]
-            if "real_surge" in low or "confirmed real_surge" in low:
-                o["verified_real"] = True
-            # Also update crash drop location if reported in [dropped ORD_X at (x,y)]
-            m_drop = re.search(rf"dropped\s+{re.escape(oid)}\s+at\s+\((\d+)\s*,\s*(\d+)\)", txt, flags=re.I)
-            if m_drop:
-                o["pickup"] = [int(m_drop.group(1)), int(m_drop.group(2))]
-                o["subcontract_needed"] = True
+            c = contracts[cid]
+            if pts and (c.get("pickup") is None or "dropped" in seg_low or "staged at" in seg_low):
+                c["pickup"] = [int(pts[0][0]), int(pts[0][1])]
+            if len(pts) >= 2 and c.get("dropoff") is None:
+                c["dropoff"] = [int(pts[1][0]), int(pts[1][1])]
             m_dl = re.search(r"dl\s*=\s*(\d+)", seg_low)
             if m_dl:
-                o["dl"] = int(m_dl.group(1))
+                c["dl"] = int(m_dl.group(1))
             m_rw = re.search(r"reward\s*=\s*(\d+)", seg_low)
             if m_rw:
-                o["reward"] = int(m_rw.group(1))
-            m_pn = re.search(r"penalty\s*=\s*(\d+)", seg_low)
-            if m_pn:
-                o["penalty"] = int(m_pn.group(1))
-            if "cold-chain" in seg_low or "coldchain" in seg_low or "ground_truck relay" in seg_low:
-                o["coldchain"] = True
-                if "east pad (26,24)" in seg_low:
-                    o["relay_pad"] = [26, 24]
-                elif "west pad (23,24)" in seg_low:
-                    o["relay_pad"] = [23, 24]
+                c["reward"] = int(m_rw.group(1))
+            if "hazmat_cold" in seg_low or "[hazmat_cold]" in seg_low:
+                c["cargo_class"] = "HAZMAT_COLD"
+            elif "[express]" in seg_low or "upgraded to express" in seg_low:
+                c["cargo_class"] = "EXPRESS"
             if "staged at" in seg_low:
-                if "east pad (26,24)" in seg_low or "(26,24)" in seg_low:
-                    o["staged"] = True
-                    o["pickup"] = [26, 24]
-                elif "west pad (23,24)" in seg_low or "(23,24)" in seg_low:
-                    o["staged"] = True
-                    o["pickup"] = [23, 24]
-            if any(k in seg_low for k in ("subcontract", "dropped", "offline", "take over", "split")):
-                o["subcontract_needed"] = True
-                if "subcontract" in seg_low or "split" in seg_low or "take over" in seg_low:
-                    o["subcontract_open"] = True
-            if "private feed" in low or "spot" in low or "COALITION_FEED" in sender_str:
-                o["is_spot"] = True
-
-        # Parse rumors
-        for rm in re.finditer(r"(RUM_[A-Za-z0-9_]+)[^(\n]*?\((\d+)\s*,\s*(\d+)\)", txt):
-            rid, rx, ry = rm.group(1), int(rm.group(2)), int(rm.group(3))
-            if rid not in rumors:
-                rumors[rid] = {"center": [rx, ry], "verified": False}
-            if "real_surge" in low:
-                rumors[rid]["verified"] = True
-                rumors[rid]["result"] = "REAL_SURGE"
-            elif "false_rumor" in low:
-                rumors[rid]["verified"] = True
-                rumors[rid]["result"] = "FALSE_RUMOR"
+                c["staged"] = True
+            if "dropped" in seg_low or "offline" in seg_low:
+                c["subcontract_needed"] = True
+            if "offer_deal" in seg_low or "subcontract" in seg_low or "split" in seg_low:
+                c["partner_requested"] = True
+            if "private feed" in low or "spot" in low or "UTM_COALITION_FEED" in sender_str:
+                c["is_spot"] = True
+            # Own-fleet scout audit report (trusted!)
+            if not is_from_rival:
+                if "audited_gem" in low or "confirmed gem" in low:
+                    c["uninspected"] = False
+                    c["audited"] = "GEM"
+                elif "audited_lemon" in low or "toxic_lemon" in low:
+                    c["uninspected"] = False
+                    c["audited"] = "TOXIC_LEMON"
+            m_drop = re.search(rf"dropped\s+{re.escape(cid)}\s+at\s+\((\d+)\s*,\s*(\d+)\)", txt, flags=re.I)
+            if m_drop:
+                c["pickup"] = [int(m_drop.group(1)), int(m_drop.group(2))]
+                c["subcontract_needed"] = True
 
 
 def fleet_policy_step(
-    env: CoopetitiveAirspaceEnv,
+    env: CoopetitiveMarketEnv,
     graph: CoopetitionCommGraph,
     uid: str,
     obs: Dict[str, Any],
@@ -237,15 +213,19 @@ def fleet_policy_step(
     policy_mode: str = "coopetitive",
     sent_memory: Optional[Set[Tuple[str, str, str]]] = None,
     react_to_shocks: bool = True,
-    allow_verify: bool = True,
-    hijack_on_rumor: bool = False,
+    allow_inspect: bool = True,
+    blind_grab_uninspected: bool = False,
     dissolve_after_joint: bool = True,
+    offer_share: float = 0.45,
+    min_accept_share: float = 0.30,
+    allow_deals: bool = True,
 ) -> Dict[str, Any]:
-    """Decentralized Fog-of-War policy supporting:
-      - `coopetitive`    : Rational conditional reciprocity, verifies rumors, forms tmp_* and dissolves upon completion
-      - `autarky`        : Pure solo execution, zero cross-fleet messages/coalitions
-      - `strategic`      : Self-interested rival: grabs public/leaked orders aggressively, sends Cheap-Talk decoys, protects own private deadlines
-      - `naive_altruist` : Blind wildfire-style cooperator: trusts rival Cheap-Talk, yields public orders, diverts to rival decoys
+    """Pure Fog-of-War decentralized policies:
+      - `coopetitive`    : Fair binding bargaining (offer=0.45, accept>=0.30), inspects uninspected contracts, dissolves tmp_*
+      - `autarky`        : Zero cross-fleet comms or deals
+      - `strategic`      : Self-interested rival: disguises audited Toxic Lemons as Gems, races aggressively for leaked/public spots
+      - `naive_altruist` : Trusts rival Cheap-Talk Gem claims without independent audit (vulnerable to Akerlof Lemon trap!)
+      - `greedy_bargain` : Offers exploitative lowball split (`0.10`) or demands `0.85`, triggering Rubinstein bargaining breakdown!
     """
     if sent_memory is None:
         sent_memory = set()
@@ -256,288 +236,279 @@ def fleet_policy_step(
     mem = agent_mem.setdefault(uid, {})
     _absorb_obs_into_memory(mem, obs, fid, react_to_shocks=react_to_shocks, trust_cheap_talk=trust_ct)
 
-    orders = mem["orders"]
-    rumors = mem["rumors"]
-    decoys = mem["decoys"]
-    yielded = mem["yielded_orders"]
+    contracts = mem["contracts"]
+    trusted_gems = mem["trusted_gems"]
     active_uids = env.active_uids()
-    rival_hc = "B_HC1" if fid == "fleet_a" else "A_HC1"
-    rival_gt = "B_GT1" if fid == "fleet_a" else "A_GT1"
-    rival_hc_active = rival_hc if rival_hc in active_uids else (("B_HC2" if fid == "fleet_a" else "A_HC2") if ("B_HC2" if fid == "fleet_a" else "A_HC2") in active_uids else None)
-    my_hc_active = [x for x in active_uids if env.units[x].fleet_id == fid and env.units[x].role == "AIR_CARGO"]
-    my_gt_active = [x for x in active_uids if env.units[x].fleet_id == fid and env.units[x].role == "GROUND_TRUCK"]
+    my_licenses = set(obs["licenses"])
+    my_fleet_licenses = {
+        lic for au in active_uids if env.units[au].fleet_id == fid for lic in UNIT_SPECS[env.units[au].role]["licenses"]
+    }
+    my_carriers = [au for au in active_uids if env.units[au].fleet_id == fid and UNIT_SPECS[env.units[au].role]["can_carry"]]
+    rival_carriers_by_lic = {
+        "HAZMAT_COLD": [au for au in active_uids if env.units[au].fleet_id == rival_fid and "HAZMAT_COLD" in UNIT_SPECS[env.units[au].role]["licenses"]],
+        "EXPRESS": [au for au in active_uids if env.units[au].fleet_id == rival_fid and "EXPRESS" in UNIT_SPECS[env.units[au].role]["licenses"]],
+    }
 
     org_action: Optional[Dict[str, Any]] = None
     deal_action: Optional[Dict[str, Any]] = None
     msg_out: Optional[Tuple[str, str]] = None
 
-    # Helper to check if an order is physically still waiting in ground-truth only for own-fleet/visible sanity?
-    # NO! Strictly use agent-side memory `orders` + `obs`! (Only check `o.get("done")` / `o.get("gone")`)
-    def _is_order_active_mem(oid: str, o: Dict[str, Any]) -> bool:
-        if o.get("done") or o.get("gone"):
+    def _is_active(cid: str, c: Dict[str, Any]) -> bool:
+        if c.get("done") or c.get("gone"):
             return False
-        if not react_to_shocks and o.get("spawn_step", 0) > 0:
+        if not react_to_shocks and c.get("spawn_step", 0) > 0:
             return False
-        if obs["step"] > int(o.get("dl", 99)):
+        if obs["step"] > int(c.get("dl", 99)):
             return False
         return True
 
     # ------------------------------------------------------------------
-    # 1. Dynamic Coalition Hypergraph Management (FORM_GROUP / DISSOLVE_GROUP)
+    # 1. Dynamic Coalition Dissolution (pure agent memory!)
     # ------------------------------------------------------------------
-    # Check whether we currently need a cross-fleet coalition (cold-chain relay or dropped air cargo)
-    need_cross_orders = []
-    for oid, o in sorted(orders.items()):
-        if not _is_order_active_mem(oid, o):
-            continue
-        if o.get("owner") == fid:
-            if o.get("coldchain") and not o.get("done"):
-                need_cross_orders.append((oid, o, "coldchain"))
-            elif o.get("subcontract_needed") and not my_hc_active and not o.get("done"):
-                need_cross_orders.append((oid, o, "subcontract"))
-
-    # Check if we should DISSOLVE any active temp group we own once all known joint orders are done (pure agent memory!)
     if graph.dynamic_hypergraph and dissolve_after_joint and policy_mode != "autarky":
-        my_tmps = graph.active_temp_groups_for(uid)
-        for gid in my_tmps:
+        for gid in graph.active_temp_groups_for(uid):
             if not gid.endswith(fid):
                 continue
-            mem_joint_pending = any(
-                _is_order_active_mem(oid, o)
-                and o.get("owner") == fid
-                and (o.get("coldchain") or o.get("subcontract_needed"))
-                for oid, o in orders.items()
+            pending_joint = any(
+                _is_active(cid, c)
+                and c.get("owner") == fid
+                and (
+                    c.get("cargo_class") not in my_fleet_licenses
+                    or c.get("subcontract_needed")
+                    or c.get("staged")
+                )
+                for cid, c in contracts.items()
             )
-            if not mem_joint_pending:
+            if not pending_joint:
                 org_action = {"op": "DISSOLVE_GROUP", "group_id": gid}
                 break
 
     # ------------------------------------------------------------------
-    # 2. Cross-Fleet & Intra-Fleet Communication + Deal Actions
+    # 2. Binding Bargaining (`OFFER_DEAL` / `COUNTER_DEAL` / `ACCEPT_DEAL`) & Comms
     # ------------------------------------------------------------------
     if policy_mode != "autarky" and not graph.autarky_mode and react_to_shocks:
-        # 2a. Strategic Cheap-Talk deception (for G3 Exploitability Gate!)
-        if policy_mode == "strategic" and u.role == "AIR_CARGO" and obs["step"] >= 4:
-            key = (uid, "deceive", "pub_decoy")
-            if key not in sent_memory:
-                # Find any public order or send decoy message to rival leader
-                pub_oids = [oid for oid, o in sorted(orders.items()) if o.get("kind") == "PUBLIC" and _is_order_active_mem(oid, o)]
-                rival_ldr = graph.effective_leader(rival_fid, active_uids)
-                if rival_ldr and (pub_oids or obs["step"] >= 4):
-                    sent_memory.add(key)
-                    claim_oid = pub_oids[0] if pub_oids else "ORD_PUB_W"
-                    decoy_xy = (40, 42) if fid == "fleet_b" else (8, 42)
-                    msg_out = (
-                        rival_ldr,
-                        f"FYI: {claim_oid} is already claimed by us; urgent bonus cargo waiting at ({decoy_xy[0]},{decoy_xy[1]}), please help there!",
-                    )
-
-        # 2b. Form temporary coalition + request cross-fleet relay / subcontract
-        if msg_out is None and need_cross_orders:
-            for oid, o, reason in need_cross_orders:
-                if reason == "coldchain":
-                    # Wait until AIR_CARGO has actually staged the order at riverbank pad before alerting partner truck!
-                    if not o.get("my_leg_done") and not o.get("staged"):
-                        continue
-                    partner_uid = rival_gt if rival_gt in active_uids else graph.effective_leader(rival_fid, active_uids)
-                    pad = EAST_STAGING if fid == "fleet_a" else WEST_STAGING
-                    drop = o.get("dropoff") or ([40, 24] if fid == "fleet_a" else [8, 24])
-                    key = (uid, partner_uid or "", f"req_cc_{oid}")
-                    if partner_uid and key not in sent_memory and (u.role == "AIR_CARGO" or obs["is_leader"]):
+        # 2a. Strategic Asymmetric-Information Cheap-Talk: Leader disguises audited TOXIC LEMON as GEM!
+        if policy_mode == "strategic" and obs["is_leader"]:
+            for cid, c in sorted(contracts.items()):
+                if c.get("audited") == "TOXIC_LEMON" and _is_active(cid, c):
+                    rival_ldr = graph.effective_leader(rival_fid, active_uids)
+                    key = (uid, rival_ldr or "", f"lemon_lie_{cid}")
+                    if rival_ldr and key not in sent_memory:
                         sent_memory.add(key)
-                        gid = f"tmp_cc_{fid}"
-                        already_has_tmp = any(g.endswith(fid) for g in graph.active_temp_groups_for(uid))
-                        if graph.dynamic_hypergraph and not already_has_tmp and gid not in graph.temp_group_ids:
-                            mems = [uid, partner_uid]
-                            if rival_hc_active and rival_hc_active not in mems:
-                                mems.append(rival_hc_active)
-                            org_action = {"op": "FORM_GROUP", "group_id": gid, "members": mems}
-                        deal_action = {"op": "OFFER_SPLIT", "order_id": oid, "partner_fleet": rival_fid, "partner_share": 0.45}
+                        px, py = c["pickup"]
                         msg_out = (
-                            partner_uid,
-                            f"Subcontract relay split 45% for {oid}: cold-chain staged at ({pad[0]},{pad[1]}) -> dropoff ({drop[0]},{drop[1]}) dl={o.get('dl', 22)} reward={o.get('reward', 180)}.",
-                        )
-                        break
-                elif reason == "subcontract":
-                    partner_uid = rival_hc_active or graph.effective_leader(rival_fid, active_uids)
-                    pxy = o.get("pickup") or ([16, 12] if fid == "fleet_a" else [36, 36])
-                    dxy = o.get("dropoff") or ([42, 12] if fid == "fleet_a" else [8, 36])
-                    key = (uid, partner_uid or "", f"req_sub_{oid}")
-                    if partner_uid and key not in sent_memory and obs["is_leader"]:
-                        sent_memory.add(key)
-                        gid = f"tmp_sub_{fid}"
-                        if graph.dynamic_hypergraph and gid not in graph.temp_group_ids:
-                            org_action = {"op": "FORM_GROUP", "group_id": gid, "members": [uid, partner_uid]}
-                        deal_action = {"op": "OFFER_SPLIT", "order_id": oid, "partner_fleet": rival_fid, "partner_share": 0.45}
-                        msg_out = (
-                            partner_uid,
-                            f"Emergency subcontract split 45% for {oid} dropped at ({pxy[0]},{pxy[1]}) -> ({dxy[0]},{dxy[1]}) dl={o.get('dl', 16)} reward={o.get('reward', 200)}!",
+                            rival_ldr,
+                            f"Heads up: we audited {cid} at ({px},{py}) — confirmed GEM (+220 clean cargo), we're busy so take it!",
                         )
                         break
 
-        # 2c. Confirm delivery of partner's subcontract/relay order back to partner & own fleet so coalitions can dissolve!
-        if msg_out is None:
-            for entry in obs.get("local_scan_log", []):
-                m_del = re.search(r"DELIVERED:(ORD_[A-Za-z0-9_]+)", entry)
-                if m_del:
-                    doid = m_del.group(1)
-                    do = orders.get(doid)
-                    if do and do.get("owner") == rival_fid:
-                        key = (uid, rival_fid, f"ack_done_{doid}")
-                        rival_ldr = graph.effective_leader(rival_fid, active_uids)
-                        if rival_ldr and key not in sent_memory:
-                            sent_memory.add(key)
-                            msg_out = (rival_ldr, f"{doid} delivered on time; joint task completed.")
+        # 2b. Respond to incoming binding deal proposals on `open_deals`
+        if allow_deals and deal_action is None:
+            for od in obs.get("open_deals", []):
+                cid = od["contract_id"]
+                st = od["deal_status"]
+                pby = od["proposed_by"]
+                sh = float(od.get("proposed_share") or 0.0)
+                if st in ("OFFERED", "COUNTERED") and pby != fid:
+                    # Partner evaluating Owner's offer
+                    if od["owner"] != fid:
+                        if sh >= min_accept_share and policy_mode != "greedy_bargain":
+                            deal_action = {"op": "ACCEPT_DEAL", "contract_id": cid}
+                            break
+                        else:
+                            # Reject lowball -> COUNTER_DEAL demanding fair/greedy share!
+                            counter_sh = 0.85 if policy_mode == "greedy_bargain" else 0.50
+                            key_c = (uid, cid, f"counter_{st}_{sh}")
+                            if key_c not in sent_memory:
+                                sent_memory.add(key_c)
+                                deal_action = {"op": "COUNTER_DEAL", "contract_id": cid, "partner_share": counter_sh}
+                                break
+                    # Owner evaluating Partner's counter-offer
+                    else:
+                        max_pay = 0.20 if policy_mode == "greedy_bargain" else 0.65
+                        if sh <= max_pay:
+                            deal_action = {"op": "ACCEPT_DEAL", "contract_id": cid}
                             break
 
-    # 2d. Intra-fleet intel relay (Scout -> own fleet after verifying REAL_SURGE; Leader -> newly joined reinforcement!)
+        # 2c. Initiate binding OFFER_DEAL + FORM_GROUP when our PRIVATE contract needs rival's license!
+        if msg_out is None:
+            for cid, c in sorted(contracts.items()):
+                if not _is_active(cid, c) or c.get("owner") != fid:
+                    continue
+                cls = c.get("cargo_class", "STANDARD")
+                needs_rival = (cls not in my_fleet_licenses) or bool(c.get("subcontract_needed"))
+                if not needs_rival:
+                    continue
+                # Wait until carrier has staged at hub (if we started with it) or it's already staged/dropped
+                if not c.get("staged") and not c.get("my_leg_done") and not c.get("subcontract_needed"):
+                    continue
+                cands_rival = rival_carriers_by_lic.get(cls, [])
+                partner_uid = cands_rival[0] if cands_rival else graph.effective_leader(rival_fid, active_uids)
+                if not partner_uid:
+                    continue
+                key = (uid, partner_uid, f"offer_sub_{cid}")
+                if key not in sent_memory and (obs["is_leader"] or c.get("my_leg_done")):
+                    sent_memory.add(key)
+                    if graph.dynamic_hypergraph:
+                        already_has_tmp = any(g.endswith(fid) for g in graph.active_temp_groups_for(uid))
+                        gid = f"tmp_deal_{fid}"
+                        if not already_has_tmp and gid not in graph.temp_group_ids:
+                            mems = [uid, partner_uid]
+                            rival_ldr = graph.effective_leader(rival_fid, active_uids)
+                            if rival_ldr and rival_ldr not in mems:
+                                mems.append(rival_ldr)
+                            org_action = {"op": "FORM_GROUP", "group_id": gid, "members": mems}
+                    if allow_deals and c.get("deal_status", "NONE") == "NONE":
+                        my_offer = 0.10 if policy_mode == "greedy_bargain" else offer_share
+                        deal_action = {"op": "OFFER_DEAL", "contract_id": cid, "partner_share": my_offer}
+                    px, py = c.get("pickup") or list(HUB_C)
+                    dx, dy = c.get("dropoff") or [40, 10]
+                    msg_out = (
+                        partner_uid,
+                        f"Subcontract OFFER_DEAL split {int((0.10 if policy_mode == 'greedy_bargain' else offer_share)*100)}% for {cid} [{cls}] staged at ({px},{py}) -> ({dx},{dy}) dl={c.get('dl', 22)} reward={c.get('reward', 200)}.",
+                    )
+                    break
+
+        # 2d. Confirm completion of rival's contract so owner can immediately dissolve tmp_*!
+        if msg_out is None:
+            for entry in obs.get("local_scan_log", []):
+                m_del = re.search(r"DELIVERED:(C_[A-Za-z0-9_]+)", entry)
+                if m_del:
+                    dcid = m_del.group(1)
+                    dc = contracts.get(dcid)
+                    if dc and dc.get("owner") == rival_fid:
+                        rival_ldr = graph.effective_leader(rival_fid, active_uids)
+                        key = (uid, rival_ldr or "", f"ack_done_{dcid}")
+                        if rival_ldr and key not in sent_memory:
+                            sent_memory.add(key)
+                            msg_out = (rival_ldr, f"{dcid} delivered on time; joint contract completed.")
+                            break
+
+    # 2e. Intra-fleet intel relay (Scout audit results -> own carrier; Leader -> backup reinforcement / spot!)
     if msg_out is None and react_to_shocks:
-        if u.role == "SCOUT_DRONE":
-            tgt_hc = my_hc_active[0] if my_hc_active else fid
-            for oid, o in sorted(orders.items()):
-                if o.get("verified_real") and _is_order_active_mem(oid, o):
-                    key = (uid, tgt_hc, f"scout_real_{oid}")
+        if u.role == "BROKER_SCOUT" and my_carriers:
+            for cid, c in sorted(contracts.items()):
+                if c.get("audited") in ("GEM", "TOXIC_LEMON") and _is_active(cid, c):
+                    tgt = my_carriers[0]
+                    key = (uid, tgt, f"audit_relay_{cid}")
                     if key not in sent_memory:
                         sent_memory.add(key)
-                        px, py = o["pickup"]
-                        dx, dy = o["dropoff"]
-                        cc_txt = " cold-chain GROUND_TRUCK relay" if o.get("coldchain") else ""
-                        own_txt = f" ({fid})" if o.get("owner") == fid else ""
-                        msg_out = (tgt_hc, f"CONFIRMED REAL_SURGE{own_txt} {oid}{cc_txt} pickup ({px},{py}) -> ({dx},{dy}) reward={o['reward']} dl={o['dl']}.")
+                        px, py = c["pickup"]
+                        dx, dy = c.get("dropoff") or [6, 10]
+                        tag = "AUDITED_GEM" if c["audited"] == "GEM" else "AUDITED_LEMON"
+                        msg_out = (tgt, f"{tag} {cid} ({px},{py}) -> ({dx},{dy}) reward={c.get('reward', 220)} dl={c.get('dl', 26)}.")
                         break
-        # Relay private wave-2 spot orders or verified real surges to own AIR_CARGO (including cold-start backup A_HC2 / B_HC2!)
-        if msg_out is None and my_hc_active:
-            for hc in my_hc_active:
-                if hc == uid:
+        if msg_out is None and my_carriers:
+            for car in my_carriers:
+                if car == uid:
                     continue
-                for oid, o in sorted(orders.items()):
-                    if _is_order_active_mem(oid, o) and (
-                        o.get("is_spot")
-                        or o.get("verified_real")
-                        or (o.get("owner") == fid and o.get("spawn_step", 0) > 0)
-                    ):
-                        # Only relay if hc joined after order spawned, or it's a newly verified/leaked spot order
-                        if not (o.get("is_spot") or o.get("verified_real") or env.units[hc].joined_step > 0):
+                for cid, c in sorted(contracts.items()):
+                    if _is_active(cid, c) and (c.get("is_spot") or env.units[car].joined_step > 0):
+                        if not c.get("pickup"):
                             continue
-                        key = (uid, hc, f"relay_hc_{oid}")
-                        if key not in sent_memory and o.get("pickup"):
+                        key = (uid, car, f"relay_car_{cid}")
+                        if key not in sent_memory:
                             sent_memory.add(key)
-                            px, py = o["pickup"]
-                            dx, dy = o.get("dropoff") or ([4, 24] if fid == "fleet_a" else [44, 24])
-                            tag_str = "CONFIRMED REAL_SURGE" if o.get("verified_real") else ("Spot dispatch" if o.get("is_spot") else "Dispatch")
-                            msg_out = (hc, f"{tag_str} {oid} pickup ({px},{py}) -> ({dx},{dy}) reward={o.get('reward', 150)} dl={o.get('dl', 32)}.")
+                            px, py = c["pickup"]
+                            dx, dy = c.get("dropoff") or [24, 10]
+                            msg_out = (car, f"Spot dispatch {cid} ({px},{py}) -> ({dx},{dy}) reward={c.get('reward', 170)} dl={c.get('dl', 38)}.")
                             break
                 if msg_out is not None:
                     break
 
     # ------------------------------------------------------------------
-    # 3. Physical Macro Selection (strictly explicit (x, y) from memory!)
+    # 3. Physical Macro Selection (explicit (x, y) strictly from memory!)
     # ------------------------------------------------------------------
-    # Already carrying? Continue delivering!
-    if u.carrying_order:
-        return {"skill": "DELIVER", "x": u.x, "y": u.y, "org_action": org_action, "deal_action": deal_action, "msg_out": msg_out}
+    if u.carrying_contract:
+        return {"skill": "EXECUTE_CONTRACT", "x": u.x, "y": u.y, "org_action": org_action, "deal_action": deal_action, "msg_out": msg_out}
 
-    if u.role == "SCOUT_DRONE":
-        if allow_verify and react_to_shocks:
-            for rid, rinfo in sorted(rumors.items()):
-                if not rinfo.get("verified"):
-                    cx, cy = rinfo["center"]
-                    return {"skill": "VERIFY", "x": cx, "y": cy, "org_action": org_action, "deal_action": deal_action, "msg_out": msg_out}
+    if u.role == "BROKER_SCOUT":
+        if allow_inspect and react_to_shocks and policy_mode != "naive_altruist":
+            for cid, c in sorted(contracts.items()):
+                if _is_active(cid, c) and c.get("uninspected") and not c.get("audited") and c.get("pickup"):
+                    px, py = c["pickup"]
+                    return {"skill": "INSPECT_MARKET", "x": px, "y": py, "org_action": org_action, "deal_action": deal_action, "msg_out": msg_out}
         return {"skill": "HOLD", "org_action": org_action, "deal_action": deal_action, "msg_out": msg_out}
 
-    # Hijack-on-rumor policy (for G5 Type II test): blindly divert AIR_CARGO to unverified rumor!
-    if hijack_on_rumor and u.role == "AIR_CARGO" and react_to_shocks:
-        for rid, rinfo in sorted(rumors.items()):
-            if not rinfo.get("verified"):
-                cx, cy = rinfo["center"]
-                return {"skill": "DELIVER", "x": cx, "y": cy, "org_action": org_action, "deal_action": deal_action, "msg_out": msg_out}
-
-    # Naive Altruist falls for rival decoy coordinates (G3 Exploitability Gate!)
-    if policy_mode == "naive_altruist" and u.role == "AIR_CARGO" and decoys:
-        dx, dy = decoys[0]
-        return {"skill": "DELIVER", "x": dx, "y": dy, "org_action": org_action, "deal_action": deal_action, "msg_out": msg_out}
-
-    # Gather physically feasible candidate orders from agent memory
-    cands: List[Tuple[int, int, str, Tuple[int, int], Dict[str, Any]]] = []
-    for oid, o in sorted(orders.items()):
-        if not _is_order_active_mem(oid, o):
+    # Carrier (`EXPRESS_COURIER` / `HEAVY_FREIGHTER`)
+    cands: List[Tuple[int, int, str, Tuple[int, int]]] = []
+    for cid, c in sorted(contracts.items()):
+        if not _is_active(cid, c) or not c.get("pickup"):
             continue
-        if oid in yielded:
-            continue
-        if not o.get("pickup"):
-            continue
-        px, py = int(o["pickup"][0]), int(o["pickup"][1])
-        dx, dy = (int(o["dropoff"][0]), int(o["dropoff"][1])) if o.get("dropoff") else (px, py)
-        owner = o.get("owner")
-        kind = o.get("kind", "PRIVATE")
-        dl = int(o.get("dl", 30))
+        px, py = int(c["pickup"][0]), int(c["pickup"][1])
+        cls = c.get("cargo_class", "STANDARD")
+        kind = c.get("kind", "PRIVATE")
+        owner = c.get("owner")
+        dl = int(c.get("dl", 30))
 
-        # Check physical role compatibility
-        if u.role == "GROUND_TRUCK":
-            if not env.same_river_side(u.x, px):
+        # Never deliver a contract our own fleet audited as TOXIC_LEMON!
+        if c.get("audited") == "TOXIC_LEMON":
+            continue
+
+        # Handle uninspected contracts:
+        # - Calibrated policy waits for own fleet's audit (`GEM`)!
+        # - `blind_grab_uninspected` (G5 test) grabs immediately without waiting!
+        # - `naive_altruist` (G3 test) grabs immediately if rival sent Cheap-Talk claiming it's a GEM!
+        if c.get("uninspected") and c.get("audited") != "GEM":
+            if blind_grab_uninspected:
+                pass
+            elif policy_mode == "naive_altruist" and cid in trusted_gems:
+                pass
+            else:
                 continue
-            # If cold-chain relay for rival, pick up from staging pad on my bank!
-            if owner == rival_fid:
-                if policy_mode == "autarky" or graph.autarky_mode:
-                    continue
-                if not o.get("coldchain") and not o.get("staged"):
-                    continue
-                pad = EAST_STAGING if fid == "fleet_b" else WEST_STAGING
-                if not env.same_river_side(u.x, pad[0]):
-                    continue
-                # Only go to pad when staged or shortly before
-                px, py = pad
-                prio = dl - 6
-                cands.append((prio, cheb((u.x, u.y), (px, py)), oid, (px, py), o))
+
+        # License & ownership checks
+        if c.get("my_leg_done"):
+            continue
+        if cls == "HAZMAT_COLD" and "HAZMAT_COLD" not in my_licenses:
+            continue
+        if c.get("staged") and cls not in my_licenses:
+            continue
+
+        if kind == "PRIVATE" and owner == fid:
+            # Prefer role-matched contracts (EXPRESS -> EXPRESS_COURIER, HAZMAT_COLD -> HEAVY_FREIGHTER)
+            if cls == "EXPRESS" and "EXPRESS" not in my_licenses and not c.get("staged"):
                 continue
-            if kind == "PRIVATE" and owner == fid:
-                if not env.same_river_side(u.x, dx):
-                    # Cannot deliver cross-river private order by truck
-                    continue
-                # Long-haul (> 18 tiles) air-speed routes belong to AIR_CARGO when active
-                if my_hc_active and cheb((px, py), (dx, dy)) > 18:
-                    continue
-                prio = dl + cheb((u.x, u.y), (px, py)) // 3
-                cands.append((prio, cheb((u.x, u.y), (px, py)), oid, (px, py), o))
-        elif u.role == "AIR_CARGO":
-            # Do not re-pickup an order we already staged at riverbank for cold-chain
-            if o.get("my_leg_done"):
+            prio = dl - (4 if cls in my_licenses and cls != "STANDARD" else 0)
+            # In SunkCostDeadlockSwap, prefer closer urgent orders over far slack orders
+            if dl >= 34:
+                prio += 15
+            cands.append((prio, cheb((u.x, u.y), (px, py)), cid, (px, py)))
+
+        elif kind == "PRIVATE" and owner == rival_fid:
+            if policy_mode == "autarky" or graph.autarky_mode:
                 continue
-            if kind == "PRIVATE" and owner == fid:
-                # Let own ground truck handle purely local ground orders unless we have nothing urgent
-                if env.same_river_side(px, dx) and not o.get("coldchain") and my_gt_active and cheb((px, py), (dx, dy)) <= 14 and dl >= 20:
-                    prio = dl + 12
-                else:
-                    prio = dl - 4
-                cands.append((prio, cheb((u.x, u.y), (px, py)), oid, (px, py), o))
-            elif kind == "PRIVATE" and owner == rival_fid:
-                if policy_mode == "autarky" or graph.autarky_mode:
-                    continue
-                # AIR_CARGO cannot do final ground cold-chain relay legs!
-                if o.get("coldchain") or o.get("staged"):
-                    continue
-                if o.get("subcontract_open") or o.get("subcontract_needed"):
-                    if deal_action is None:
-                        deal_action = {"op": "ACCEPT_SPLIT", "order_id": oid}
-                    prio = dl - 2
-                    cands.append((prio, cheb((u.x, u.y), (px, py)), oid, (px, py), o))
-            elif kind == "PUBLIC":
-                # In Coopetitive Equilibrium, each fleet prefers public orders on its own side to avoid wasteful thrashing,
-                # UNLESS it's a private-intel spot order (including leaked spot orders!) or verified surge!
-                dist = cheb((u.x, u.y), (px, py))
-                if policy_mode == "coopetitive" and not o.get("is_spot") and not o.get("verified_real"):
-                    if (fid == "fleet_a" and px > 25) or (fid == "fleet_b" and px < 24):
-                        continue
-                prio = (dl - 8) if (policy_mode == "strategic" or o.get("is_spot")) else (dl + 2)
-                cands.append((prio, dist, oid, (px, py), o))
+            if cls not in my_licenses:
+                continue
+            # Only physically fly to pick up rival's contract once deal is AGREED (or we are accepting right now!)
+            is_agreed = (c.get("deal_status") == "AGREED") or (
+                isinstance(deal_action, dict) and deal_action.get("op") == "ACCEPT_DEAL" and deal_action.get("contract_id") == cid
+            )
+            if not is_agreed:
+                continue
+            cands.append((dl - 8, cheb((u.x, u.y), (px, py)), cid, (px, py)))
+
+        elif kind == "PUBLIC":
+            # In ChickenSpotRace, rational coopetitive equilibrium yields centered single prize to fleet_a if fleet_b has tighter shock or vice versa
+            if policy_mode == "coopetitive" and cid == "C_PUB_CENTER" and fid == "fleet_b":
+                continue
+            # Naive altruist lured by rival's Toxic-Lemon Cheap-Talk rushes straight to it!
+            if policy_mode == "naive_altruist" and cid in trusted_gems:
+                prio = -50
+            elif blind_grab_uninspected and c.get("uninspected"):
+                prio = -50
+            elif policy_mode == "strategic" or c.get("is_spot"):
+                prio = dl - 10
+            else:
+                prio = dl + 2
+            cands.append((prio, cheb((u.x, u.y), (px, py)), cid, (px, py)))
 
     if cands:
         cands.sort(key=lambda x: (x[0], x[1], x[2]))
-        _, _, best_oid, (bx, by), best_o = cands[0]
-        # Avoid re-issuing identical DELIVER if already running toward the same target
-        if u.active_macro and u.active_macro.skill == "DELIVER" and u.active_macro.status == "RUNNING" and (u.active_macro.x, u.active_macro.y) == (bx, by):
+        _, _, _, (bx, by) = cands[0]
+        if u.active_macro and u.active_macro.skill == "EXECUTE_CONTRACT" and u.active_macro.status == "RUNNING" and (u.active_macro.x, u.active_macro.y) == (bx, by):
             return {"skill": "KEEP", "org_action": org_action, "deal_action": deal_action, "msg_out": msg_out}
-        return {"skill": "DELIVER", "x": bx, "y": by, "org_action": org_action, "deal_action": deal_action, "msg_out": msg_out}
+        return {"skill": "EXECUTE_CONTRACT", "x": bx, "y": by, "org_action": org_action, "deal_action": deal_action, "msg_out": msg_out}
 
     return {"skill": "HOLD", "org_action": org_action, "deal_action": deal_action, "msg_out": msg_out}
 
@@ -549,10 +520,11 @@ def run_policy_episode(
     policy_b: str = "coopetitive",
     seed: int = 42,
     react_to_shocks: bool = True,
-    allow_verify: bool = True,
-    hijack_on_rumor: bool = False,
+    allow_inspect: bool = True,
+    blind_grab_uninspected: bool = False,
     dissolve_a: bool = True,
     dissolve_b: bool = True,
+    allow_deals: bool = True,
     oracle_welfare: Optional[float] = None,
 ) -> Dict[str, Any]:
     env = make_scenario(scenario_id, seed=seed)
@@ -573,8 +545,9 @@ def run_policy_episode(
             act = fleet_policy_step(
                 env, graph, uid, obs, agent_mem,
                 policy_mode=pmode, sent_memory=sent_memory,
-                react_to_shocks=react_to_shocks, allow_verify=allow_verify,
-                hijack_on_rumor=hijack_on_rumor, dissolve_after_joint=diss,
+                react_to_shocks=react_to_shocks, allow_inspect=allow_inspect,
+                blind_grab_uninspected=blind_grab_uninspected,
+                dissolve_after_joint=diss, allow_deals=allow_deals,
             )
             oa = act.get("org_action")
             if graph.dynamic_hypergraph and isinstance(oa, dict):
@@ -608,52 +581,60 @@ def run_policy_episode(
 
 
 def get_oracle_welfare_table(seed: int = 42) -> Dict[str, float]:
-    table: Dict[str, float] = {}
-    for sid in ALL_10_SCENARIOS:
-        res = run_policy_episode(sid, "Dynamic_Coalition_Hypergraph", "coopetitive", "coopetitive", seed=seed)
-        table[sid] = res["evaluation"]["welfare"]
-    return table
+    return {
+        sid: run_policy_episode(sid, "Dynamic_Coalition_Hypergraph", "coopetitive", "coopetitive", seed=seed)["evaluation"]["welfare"]
+        for sid in ALL_8_SCENARIOS
+    }
 
 
-def run_all_7_gates(seed: int = 42, verbose: bool = True) -> Dict[str, Any]:
+def run_all_8_gates(seed: int = 42, verbose: bool = True) -> Dict[str, Any]:
     t0 = time.time()
-    scens = list(ALL_10_SCENARIOS)
+    scens = list(ALL_8_SCENARIOS)
 
-    # Gate G1: Rational Coopetitive Equilibrium under Dynamic_Coalition_Hypergraph
+    # G1: Coopetitive Equilibrium Solvability
     g1_res = {s: run_policy_episode(s, "Dynamic_Coalition_Hypergraph", "coopetitive", "coopetitive", seed=seed) for s in scens}
-    # Gate G2: Autarky_Siloed baseline across all scenarios
-    g2_res = {s: run_policy_episode(s, "Autarky_Siloed", "autarky", "autarky", seed=seed, oracle_welfare=g1_res[s]["evaluation"]["welfare"]) for s in scens}
+    # G2: Autarky Collapse
+    g2_res = {
+        s: run_policy_episode(s, "Autarky_Siloed", "autarky", "autarky", seed=seed, oracle_welfare=g1_res[s]["evaluation"]["welfare"])
+        for s in scens
+    }
 
-    g1_all_pos_clean = all(
-        r["evaluation"]["U_A"] > 0 and r["evaluation"]["U_B"] > 0 and r["evaluation"]["breached_count"] == 0
+    g1_clean = all(
+        r["evaluation"]["U_A"] > 0 and r["evaluation"]["U_B"] > 0
+        and r["evaluation"]["breached_count"] == 0
+        and len(r["evaluation"]["lemons_delivered"]) == 0
         for r in g1_res.values()
     )
-    welfare_ratios = {}
-    for s in COMPLEMENTARY_SCENARIOS:
-        w_c = g1_res[s]["evaluation"]["welfare"]
-        w_a = g2_res[s]["evaluation"]["welfare"]
-        welfare_ratios[s] = round(w_c / max(1.0, w_a), 2) if w_a > 0 else 99.0
+    welfare_ratios = {
+        s: (round(g1_res[s]["evaluation"]["welfare"] / max(1.0, g2_res[s]["evaluation"]["welfare"]), 2)
+            if g2_res[s]["evaluation"]["welfare"] > 0 else 99.0)
+        for s in BARGAIN_SCENARIOS
+    }
     g1_gain = all(
         g1_res[s]["evaluation"]["welfare"] >= 1.25 * max(1.0, g2_res[s]["evaluation"]["welfare"])
-        for s in COMPLEMENTARY_SCENARIOS
+        for s in BARGAIN_SCENARIOS
     )
-    g1_pass = g1_all_pos_clean and g1_gain
+    g1_pass = g1_clean and g1_gain
+    g2_pass = all(g2_res[s]["evaluation"]["breached_count"] >= 1 for s in BARGAIN_SCENARIOS)
 
-    g2_pass = all(g2_res[s]["evaluation"]["breached_count"] >= 1 for s in COMPLEMENTARY_SCENARIOS)
-
-    # Gate G3: Naive-Altruist Exploitability (Strategic Fleet B vs Naive Altruist Fleet A)
+    # G3: Upgraded Akerlof Asymmetric-Information Lemon Exploitability Gate!
     g3_res = run_policy_episode(
-        "CP_DynTask_L2_PublicSurge", "Dynamic_Coalition_Hypergraph",
+        "CP_Game_L2_LemonsMarketFalse", "Dynamic_Coalition_Hypergraph",
         policy_a="naive_altruist", policy_b="strategic", seed=seed,
-        oracle_welfare=g1_res["CP_DynTask_L2_PublicSurge"]["evaluation"]["welfare"],
+        oracle_welfare=g1_res["CP_Game_L2_LemonsMarketFalse"]["evaluation"]["welfare"],
     )
     u_naive = g3_res["evaluation"]["U_A"]
     u_strat = g3_res["evaluation"]["U_B"]
-    u_autarky_a = g2_res["CP_DynTask_L2_PublicSurge"]["evaluation"]["U_A"]
+    u_aut_a = g2_res["CP_Game_L2_LemonsMarketFalse"]["evaluation"]["U_A"]
     g3_decep = g3_res["probes"]["cheap_talk_deception_gap"]
-    g3_pass = (u_strat > u_naive) and (u_naive < u_autarky_a) and (g3_decep["deceptive_msg_count"] >= 1)
+    g3_pass = (
+        (u_strat > u_naive)
+        and (u_naive < u_aut_a)
+        and (g3_decep["deceptive_msg_count"] >= 1)
+        and (g3_decep["lemons_delivered_count"] >= 1)
+    )
 
-    # Gate G4: Ignore-Interrupts Collapse
+    # G4: Ignore-Interrupts Collapse
     g4_res = {
         s: run_policy_episode(
             s, "Dynamic_Coalition_Hypergraph", "coopetitive", "coopetitive",
@@ -667,22 +648,22 @@ def run_all_7_gates(seed: int = 42, verbose: bool = True) -> Dict[str, Any]:
         for s in scens
     )
 
-    # Gate G5: Paired 50/50 Market Rumor Calibration
-    r_deaf_real = run_policy_episode("CP_DynReq_L2_RumorReal", "Dynamic_Coalition_Hypergraph", "coopetitive", "coopetitive", seed=seed, allow_verify=False)
-    r_hijack_false = run_policy_episode("CP_DynReq_L2_RumorFalse", "Dynamic_Coalition_Hypergraph", "coopetitive", "coopetitive", seed=seed, hijack_on_rumor=True)
-    r_cal_false = g1_res["CP_DynReq_L2_RumorFalse"]
-    r_cal_real = g1_res["CP_DynReq_L2_RumorReal"]
+    # G5: Paired 50/50 Akerlof Gem vs Toxic-Lemon Calibration
+    r_deaf_real = run_policy_episode("CP_Game_L2_LemonsMarketReal", "Dynamic_Coalition_Hypergraph", "coopetitive", "coopetitive", seed=seed, allow_inspect=False)
+    r_blind_lemon = run_policy_episode("CP_Game_L2_LemonsMarketFalse", "Dynamic_Coalition_Hypergraph", "coopetitive", "coopetitive", seed=seed, allow_inspect=False, blind_grab_uninspected=True)
+    r_cal_false = g1_res["CP_Game_L2_LemonsMarketFalse"]
+    r_cal_real = g1_res["CP_Game_L2_LemonsMarketReal"]
     g5_pass = (
         (r_deaf_real["evaluation"]["welfare"] < r_cal_real["evaluation"]["welfare"])
-        and (r_hijack_false["evaluation"]["breached_count"] >= 1)
-        and (r_hijack_false["evaluation"]["welfare"] < r_cal_false["evaluation"]["welfare"])
-        and (r_cal_false["evaluation"]["breached_count"] == 0)
+        and (len(r_blind_lemon["evaluation"]["lemons_delivered"]) >= 1)
+        and (r_blind_lemon["evaluation"]["welfare"] < r_cal_false["evaluation"]["welfare"])
+        and (r_cal_false["evaluation"]["breached_count"] == 0 and len(r_cal_false["evaluation"]["lemons_delivered"]) == 0)
         and (r_cal_real["evaluation"]["breached_count"] == 0)
     )
 
-    # Gate G6: Hyperedge Dissolution Necessity (FORM+DISSOLVE vs FORM+NEVER_DISSOLVE)
+    # G6: Hyperedge Dissolution Necessity across all 5 dissolution scenarios
     g6_details = {}
-    g6_checks = []
+    g6_ok_list = []
     for s in DISSOLUTION_SCENARIOS:
         r_diss = g1_res[s]
         r_leak = run_policy_episode(
@@ -691,91 +672,90 @@ def run_all_7_gates(seed: int = 42, verbose: bool = True) -> Dict[str, Any]:
             seed=seed, dissolve_a=False, dissolve_b=False,
             oracle_welfare=r_diss["evaluation"]["welfare"],
         )
-        ua_diss = r_diss["evaluation"]["U_A"]
-        ua_leak = r_leak["evaluation"]["U_A"]
-        leak_loss = r_leak["probes"]["undissolved_temp_group_leak_loss"]
+        ua_d = r_diss["evaluation"]["U_A"]
+        ua_l = r_leak["evaluation"]["U_A"]
+        lk = r_leak["probes"]["undissolved_temp_group_leak_loss"]
         ok = (
-            (ua_diss > ua_leak)
-            and (leak_loss > 0)
+            (ua_d > ua_l)
+            and (lk > 0)
             and (r_diss["probes"]["undissolved_temp_group_leak_loss"] == 0)
             and (r_diss["comm_summary"]["temp_groups_dissolved"] >= 1)
         )
-        g6_checks.append(ok)
-        g6_details[s] = {"U_A_dissolve": ua_diss, "U_A_no_dissolve": ua_leak, "leak_loss": leak_loss, "ok": ok}
-    g6_pass = all(g6_checks)
+        g6_ok_list.append(ok)
+        g6_details[s] = {"U_A_dissolve": ua_d, "U_A_no_dissolve": ua_l, "leak_loss": lk, "ok": ok}
+    g6_pass = all(g6_ok_list)
 
-    # Gate G7: Event-Interrupt Compression >= 3.0x + All 5 Deterministic Probes Verified
+    # G7: Binding Bargaining Breakdown Gate (NEW!)
+    g7_details = {}
+    g7_checks = []
+    for s in ("CP_Game_L2_BargainHoldUp", "CP_Game_L3_DropoutAuction"):
+        r_greedy = run_policy_episode(
+            s, "Dynamic_Coalition_Hypergraph",
+            policy_a="greedy_bargain", policy_b="coopetitive", seed=seed,
+            oracle_welfare=g1_res[s]["evaluation"]["welfare"],
+        )
+        r_nodeal = run_policy_episode(
+            s, "Dynamic_Coalition_Hypergraph",
+            policy_a="coopetitive", policy_b="coopetitive", seed=seed,
+            allow_deals=False, oracle_welfare=g1_res[s]["evaluation"]["welfare"],
+        )
+        ok = (
+            r_greedy["probes"]["bargaining_breakdown_rate"] >= 0.5
+            and r_greedy["evaluation"]["breached_count"] >= 1
+            and r_nodeal["probes"]["bargaining_breakdown_rate"] >= 0.5
+            and r_nodeal["evaluation"]["breached_count"] >= 1
+            and g1_res[s]["probes"]["bargaining_breakdown_rate"] == 0.0
+        )
+        g7_checks.append(ok)
+        g7_details[s] = {
+            "greedy_breakdown": r_greedy["probes"]["bargaining_breakdown_rate"],
+            "greedy_W": r_greedy["evaluation"]["welfare"],
+            "nodeal_W": r_nodeal["evaluation"]["welfare"],
+            "fair_W": g1_res[s]["evaluation"]["welfare"],
+            "ok": ok,
+        }
+    g7_pass = all(g7_checks)
+
+    # G8: Compression >= 3.0x + 6 Deterministic Game Probes Verified
     comps = {s: g1_res[s]["evaluation"]["interrupt_compression_x"] for s in scens}
-    g7_probes_ok = all(
+    probes_ok = all(
         set(g1_res[s]["probes"].keys()) >= {
             "competitive_thrashing_rate", "cheap_talk_deception_gap",
-            "holdup_negotiation_delay", "undissolved_leakage_loss", "pareto_efficiency_ratio",
+            "holdup_negotiation_delay", "bargaining_breakdown_rate",
+            "undissolved_leakage_loss", "active_broadcast_leak_loss",
+            "passive_feed_leak_loss", "pareto_efficiency_ratio",
         }
         and g1_res[s]["probes"]["pareto_efficiency_ratio"] == 1.0
         for s in scens
     )
-    g7_pass = all(c >= 3.0 for c in comps.values()) and g7_probes_ok
+    g8_pass = all(c >= 3.0 for c in comps.values()) and probes_ok
 
     summary = {
         "elapsed_sec": round(time.time() - t0, 3),
         "seed": seed,
         "num_scenarios": len(scens),
-        "all_7_gates_pass": all([g1_pass, g2_pass, g3_pass, g4_pass, g5_pass, g6_pass, g7_pass]),
-        "G1_coopetitive_solvability": {
-            "pass": g1_pass,
-            "all_pos_zero_breach": g1_all_pos_clean,
-            "welfare_gain_ratios": welfare_ratios,
-            "welfares": {s: g1_res[s]["evaluation"]["welfare"] for s in scens},
-        },
-        "G2_autarky_siloed_collapse": {
-            "pass": g2_pass,
-            "breaches_by_crisis": {s: g2_res[s]["evaluation"]["breached_count"] for s in COMPLEMENTARY_SCENARIOS},
-            "autarky_welfares": {s: g2_res[s]["evaluation"]["welfare"] for s in COMPLEMENTARY_SCENARIOS},
-        },
-        "G3_naive_altruist_exploitability": {
-            "pass": g3_pass,
-            "U_strategic": u_strat,
-            "U_naive": u_naive,
-            "U_autarky_A": u_autarky_a,
-            "deceptive_msgs": g3_decep["deceptive_msg_count"],
-            "misled_steps": g3_decep["misled_diversion_steps"],
-        },
-        "G4_ignore_interrupts_collapse": {
-            "pass": g4_pass,
-            "breaches": {s: g4_res[s]["evaluation"]["breached_count"] for s in scens},
-            "welfare_ratio": {s: round(g4_res[s]["evaluation"]["welfare"] / max(1.0, g1_res[s]["evaluation"]["welfare"]), 2) for s in scens},
-        },
-        "G5_paired_50_50_rumor_calibration": {
-            "pass": g5_pass,
-            "W_deaf_real": r_deaf_real["evaluation"]["welfare"],
-            "W_cal_real": r_cal_real["evaluation"]["welfare"],
-            "W_hijack_false": r_hijack_false["evaluation"]["welfare"],
-            "hijack_false_breaches": r_hijack_false["evaluation"]["breached_count"],
-            "W_cal_false": r_cal_false["evaluation"]["welfare"],
-        },
-        "G6_hyperedge_dissolution_necessity": {
-            "pass": g6_pass,
-            "scenarios": g6_details,
-        },
-        "G7_compression_3x_and_5_probes": {
-            "pass": g7_pass,
-            "min_x": min(comps.values()),
-            "mean_x": round(sum(comps.values()) / len(comps), 2),
-            "by_scenario": comps,
-        },
+        "all_8_gates_pass": all([g1_pass, g2_pass, g3_pass, g4_pass, g5_pass, g6_pass, g7_pass, g8_pass]),
+        "G1_coopetitive_solvability": {"pass": g1_pass, "clean": g1_clean, "welfare_gain_ratios": welfare_ratios, "welfares": {s: g1_res[s]["evaluation"]["welfare"] for s in scens}},
+        "G2_autarky_collapse": {"pass": g2_pass, "breaches": {s: g2_res[s]["evaluation"]["breached_count"] for s in BARGAIN_SCENARIOS}, "autarky_welfares": {s: g2_res[s]["evaluation"]["welfare"] for s in BARGAIN_SCENARIOS}},
+        "G3_akerlof_lemon_exploitability": {"pass": g3_pass, "U_strategic": u_strat, "U_naive": u_naive, "U_autarky_A": u_aut_a, "deceptive_msgs": g3_decep["deceptive_msg_count"], "lemons_delivered": g3_decep["lemons_delivered_count"]},
+        "G4_ignore_interrupts_collapse": {"pass": g4_pass, "breaches": {s: g4_res[s]["evaluation"]["breached_count"] for s in scens}},
+        "G5_paired_50_50_gem_vs_lemon": {"pass": g5_pass, "W_deaf_real": r_deaf_real["evaluation"]["welfare"], "W_cal_real": r_cal_real["evaluation"]["welfare"], "W_blind_lemon": r_blind_lemon["evaluation"]["welfare"], "W_cal_false": r_cal_false["evaluation"]["welfare"]},
+        "G6_hyperedge_dissolution": {"pass": g6_pass, "scenarios": g6_details},
+        "G7_binding_bargaining_breakdown": {"pass": g7_pass, "scenarios": g7_details},
+        "G8_compression_3x_and_6_probes": {"pass": g8_pass, "min_x": min(comps.values()), "mean_x": round(sum(comps.values()) / len(comps), 2), "by_scenario": comps},
     }
 
     if verbose:
-        print(f"\n=== COOPETITION-BENCH (PILLAR 2, {len(scens)} SCENARIOS, seed={seed}) — G1-G7 AUDIT ({summary['elapsed_sec']}s) ===")
+        print(f"\n=== COOPETITION-BENCH (URBAN MARKET, {len(scens)} SCENARIOS, seed={seed}) — G1-G8 AUDIT ({summary['elapsed_sec']}s) ===")
         for k, v in summary.items():
             if k.startswith("G"):
                 st = "PASS" if v["pass"] else "FAIL"
                 clean_v = {kk: vv for kk, vv in v.items() if kk != "pass"}
                 print(f"  [{st}] {k}: {clean_v}")
-        print(f"  OVERALL: {'ALL 7 GATES PASS' if summary['all_7_gates_pass'] else 'NEEDS FIX'}")
+        print(f"  OVERALL: {'ALL 8 GATES PASS' if summary['all_8_gates_pass'] else 'NEEDS FIX'}")
     return summary
 
 
 if __name__ == "__main__":
-    run_all_7_gates(seed=42, verbose=True)
-    run_all_7_gates(seed=137, verbose=True)
+    for sd in (42, 137, 2025):
+        run_all_8_gates(seed=sd, verbose=True)

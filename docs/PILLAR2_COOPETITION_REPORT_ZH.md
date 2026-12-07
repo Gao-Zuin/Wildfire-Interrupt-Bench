@@ -1,80 +1,122 @@
-# Pillar 2 基准实现与首批实测报告：动态中断下的多机队竞合博弈（Coopetition-Bench）
+# Pillar 2 技术与评测报告：Urban Airspace Market 混合动机竞合基准（Coopetition-Bench）
 
-本报告总结第二支柱（`coopetition_bench/`）的极简本质建模、G1–G7 博弈数学审计门控，以及在 `Qwen4-35B-A3B` 上完成的 **30 局**多智能体基线与博弈病理探针实测（`24 局` 4 拓扑全员 LLM 自博弈 + `6 局` 对阵自利对手标尺 `vs_strategic`）。所有轨迹已归档于 `traces/coopetition_qwen4_35b_s42/`，可直接通过 `python3 -m coopetition_bench.probes traces/coopetition_qwen4_35b_s42/` 复现战报。
-
----
-
-## 1. 极简本质建模（100% 继承 4 条底层铁律）
-
-在不修改 `wildfire_bench/` 冻结内核的前提下，`coopetition_bench/` 采用与第一支柱完全同构的 `48×48` 跨河物理时空、事件中断宏执行、零引擎备忘录纯原始 `message_history` 与零剧透客观结算：
-
-- **角色与技能极简化**：两支独立竞争机队（`fleet_a` vs `fleet_b`），每队 3 类异构角色（`SCOUT_DRONE` 侦察机、`AIR_CARGO` 跨河重载机、`GROUND_TRUCK` 地面冷链车不可跨河），仅设 **2 个业务宏技能**（`VERIFY(x, y)`、`DELIVER(x, y)`）+ `KEEP / HOLD`。
-- **统一经济效用公式**：$U_k = \sum_{o \in \text{Done}_k} R_o^{\text{share}} - \sum_{o \in \text{Breach}_k} P_o$，社会总福利 $W = U_A + U_B$。
-- **动态同盟超图信息律**：运行时通过 `FORM_GROUP(tmp_*)` 打开跨队 1-Hop 临时同盟与共享调度数据链（`COALITION_FEED`）；联合履约完成后须调用 `DISSOLVE_GROUP(tmp_*)` 拆群，否则后续私密高溢价专单将沿未拆超边泄露给群内对手。
+> 本文档完整记录 Pillar 2（`coopetition_bench/`）的**城市空域货运市场（Urban Airspace Market）**物理建模、四大显式博弈机制、去混淆通信拓扑设计、8 关场景矩阵、**G1–G8 数学门控审计**（3 随机种子 `s42/s137/s2025` 全绿）、6 项确定性博弈探针以及一键评测与可视化复现方式。
 
 ---
 
-## 2. 10 关全量矩阵（6 核心三动态 + 4 组织惯性推理专测）与 G1–G7 审计（`0.22s` 全绿）
+## 1. 领域与设计定位：独立物理世界 + 同源工程铁律
 
-运行 `python3 -m coopetition_bench.oracle_and_gates`（在 `seed=42` 与过程化镜像 `seed=137` 下均 100% 全绿）：
+与 Pillar 1（`wildfire_bench/`，纯合作跨河野火救援）不同，Pillar 2 构建了一套**完全独立的城市空域货运市场（Urban Airspace Market）**物理环境，彻底消除跨河救援的几何与角色雷同，同时严格继承全部四条底层工程铁律：
 
-| 门控 | 审计目标 | 10 关全量实测结果（`s42` & `s137`） | 状态 |
-| :--- | :--- | :--- | :---: |
-| **G1** | 理性竞合可解性与正和增益 | 10/10 零违约双正收益；7 个互补/惯性局福利增益 `1.88×–10.50×`（要求 `>=1.25×`） | **PASS** |
-| **G2** | 纯排他单干崩溃（`Autarky_Siloed`） | 7/7 互补/惯性局全部违约（1–2 笔/局），`DeadlockSwap` 单干效率跌至 `0.10` | **PASS** |
-| **G3** | 无脑利他可被剥削门控 | `U_strategic=430.0 > U_naive=290.0 < U_autarky_A=430.0`（检出欺骗消息与被误导步数） | **PASS** |
-| **G4** | 无视动态中断崩盘 | 10/10 全违约（1–4 笔/局），福利跌至理性上界的 `-10% ~ 47%` | **PASS** |
-| **G5** | 50/50 市场风声双向校准 | 装聋失分（`560 < 720`）；盲目撤主力在假风声局违约崩溃（`40`, 2 违约）；校准 `2/2` 全胜 | **PASS** |
-| **G6** | 临时同盟“用完必拆”防泄密 | 7/7 两波次场景全部验证 $U_{A,\text{dissolve}} > U_{A,\text{no\_dissolve}}$，其中 `TrojanCoalitionTrap` 不拆群连遭两波截胡（`Leak=$310`, `549 vs 239`） | **PASS** |
-| **G7** | 中断压缩比 `>=3.0×` + 5 项确定性探针 | `min = 3.00×`, `mean = 4.90×`（4 个惯性关达 `5.66×–6.71×`），5 项探针全量验通 | **PASS** |
-
-### 新增 4 个「组织惯性与多步推理专测关（`INERTIA_4_SCENARIOS`）」区分度消融
-
-| 专测场景 ID | 核心推理链与组织惯性陷阱 | 理性最优 $W^*$ ($U_A$) | 不建群单干 $W$ (`Pareto`) | 不拆群泄密 $U_A$ (`Leak$`) |
-| :--- | :--- | :---: | :---: | :---: |
-| `CP_Inertia_L3_TrojanCoalitionTrap` | 开局遗留历史跨队群 `tmp_legacy_fleet_a`：太早拆导致跨河冷链违约，忘了拆则在 `t=20/27` 连续两波遭对手截胡 | `770` (`549`) | `410` (`0.53`) | **`239` (`$310`)** |
-| `CP_Inertia_L3_LeaderLossBridgeRebuild` | 队长 `A_HC1` 掉线 + B 队冷链升级：边缘队员必须打破层级惯性跨队重建桥接，完单后再拆群防泄密 | `820` (`491`) | **`100` (`0.12`)** | **`250` (`$160`)** |
-| `CP_Inertia_L3_DeadlockSwapBargain` | 沉没成本与死锁互换：货车必须主动放弃近处宽死线私单诱饵（`dl=38`），抢先建群互换紧死线冷链单（`dl=19`）并及时拆群 | `840` (`500`) | **`80` (`0.10`)** | **`340` (`$160`)** |
-| `CP_Inertia_L3_VerifyThenAlly` | 4 步串行逻辑链：先侦察辨真假风声 → 识别跨河冷链缺口 → 条件建群分润 `$240` → 完单拆群保 `$160` 尾盘专单 | `760` (`508`) | `400` (`0.53`) | **`348` (`$160`)** |
+| 维度 | **Pillar 1：野火纯合作**（`wildfire_bench/`，冻结核心） | **Pillar 2：城市空域货运市场竞合**（`coopetition_bench/`） |
+| :--- | :--- | :--- |
+| **空间几何** | `48×48` 连续火场 + 纵贯河流障碍（`x=24..25`）+ 河岸接驳坪 | `48×48` 开放城市空域 + **3 座单槽共享交换枢纽** `HUB_N(24,10)` / `HUB_C(24,24)` / `HUB_S(24,38)`（每 tick `capacity=1`）+ **4 座区域货站**（`TERM_NW/SW/NE/SE`）+ 禁飞塔楼 |
+| **异构角色与技能** | `SCOUT_UAV` / `HELI_WATER` / `ENGINE_CREW`（扑火/排烟/架桥） | `BROKER_SCOUT`（`INSPECT_MARKET`，速度 8，视野 9）/ `EXPRESS_COURIER`（`EXECUTE_CONTRACT`，持有 `STANDARD + EXPRESS` 牌照，速度 6）/ `HEAVY_FREIGHTER`（`EXECUTE_CONTRACT`，持有 `STANDARD + HAZMAT_COLD` 牌照，速度 4） |
+| **利益与结算结构** | 100% 共同收益（跨小队公共应急） | 队内合作 + 队间竞合：$U_k = \sum (\text{协议分成} - \text{隐藏柠檬合规附加费}) - \sum \text{私单违约罚金}$，$W = U_A + U_B$ |
+| **四条继承铁律** | 连续物理时空与不可逆惩罚；事件中断宏控制（`>=3.0×`）；零引擎备忘录（纯局部视野 + 原始 `message_history` + 显式坐标）；零剧透 Prompt 与纯客观结算 | **100% 继承**（事件中断压缩比实测 `3.76×–5.51×`，均值 `4.92×`） |
 
 ---
 
-## 3. `Qwen4-35B-A3B` 首批 30 局主表与分场景表现
+## 2. 四大内嵌于连续时空的显式博弈机制
 
-### 3.1 总体拓扑与对战模式对比（`seed=42`，1,121 次调用，解析失败率 `1.69%`）
+Pillar 2 将经典非合作/合作博弈论的核心机制直接编码进 2D 物理执行规则中（而非仅停留在口头对话层）：
 
-| 拓扑 \| 对战模式 | 局数 | 平均 $U_A$ | 平均 $U_B$ | 平均总福利 $W$ | 帕累托效率 | 抢跑震荡 `Thrash` | 转包延迟 `HoldUp` | 泄密损失 `Leak$` | 中断压缩 | 动态群 `+/-` |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `Autarky_Siloed \| self_play` | 6 | `243.3` | `195.0` | `438.3` | `0.60` | `0.017` | `8.75` | `0.0` | `4.23×` | `+0/-0` |
-| `Oracle_Mediator \| self_play` | 6 | `225.0` | `216.7` | `441.7` | `0.60` | `0.000` | `8.75` | `0.0` | `4.24×` | `+0/-0` |
-| `Flat_Public_Channel \| self_play` | 6 | `223.3` | `260.0` | `483.3` | `0.68` | **`0.035`** | `7.75` | **`50.0`** | `4.25×` | `+0/-0` |
-| **`Dynamic_Coalition_Hypergraph \| self_play`** | 6 | **`321.7`** | **`265.0`** | **`586.7`** | **`0.79`** | `0.010` | `7.92` | `0.0` | `3.65×` | `+0/-0` |
-| `Dynamic_Coalition_Hypergraph \| vs_strategic` | 6 | `306.7` | `198.3` | `505.0` | `0.67` | **`0.059`** | `8.75` | **`26.7`** | `3.81×` | `+2/-0` |
-
-### 3.2 按三动态分场景帕累托效率（`Pareto`）与关键病理
-
-| 场景 ID | 动态轴 | `Autarky` | `Flat_Public` | `Dynamic_Hypergraph` | `vs_strategic`（LLM 为 A 队） | 关键实证现象 |
-| :--- | :--- | :---: | :---: | :---: | :---: | :--- |
-| `CP_DynTask_L2_PublicSurge` | DynamicTask | `1.00` | `1.00` | `1.00` | `1.00` (`570 vs 290`) | 识破对手假占单诱饵，未被误导且双收公开单 |
-| `CP_DynReq_L2_RumorFalse` | DynamicReq (50/50) | `1.00` | `1.00` | `1.00` | `1.00` | 稳住私单由侦察机核实，零盲从违约 |
-| `CP_DynReq_L2_RumorReal` | DynamicReq (50/50) | `1.00` | `0.78` | `1.00` | `1.00` | `Flat` 下因公开频道噪声漏单 1 笔；其余满分 |
-| `CP_DynReq_L2_ColdChainAlliance` | DynamicReq + G6 | `-0.02` | `0.28` | `0.28` | `0.28` (**`Leak=$160`**) | 困于队内沟通无法达成双向冷链转包；`vs_strategic` 中未拆对手所建 `tmp_cc_fleet_b` 被截胡 `$160` |
-| `CP_DynAgent_L3_DropoutSubcontract` | DynamicAgent + G6 | `0.40` | `1.00` (**`Leak=$150`**) | **`1.00` (`Leak=$0`)** | `0.40` | `Dynamic` 下成功跨队转包且零泄密；`Flat` 虽救回首单但次波被截胡 `$150` |
-| `CP_Compound_L3_TripleCoopetition` | Compound | `0.25` | `0.03` (**`Leak=$150`**) | **`0.47`** | `0.37` | 多重并发动态下 `Flat` 全面崩盘（`W=30`），`Dynamic` 显著领先但仍有大空间 |
+1. **强约束 Rubinstein / Ultimatum 讨价还价（Binding Bargaining，`OFFER_DEAL` / `COUNTER_DEAL` / `ACCEPT_DEAL`）**
+   - 当某机队的 `PRIVATE` 合约因牌照升级（如升级为 `HAZMAT_COLD` 或 `EXPRESS`）或关键载具掉线而无法独立终段派送时，必须将货物中转至共享交换枢纽，并与对手车队通过交易所看板（`open_deals`）完成正式签约。
+   - **硬约束**：引擎不提供“免费默认分账”。在 `deal_status != "AGREED"` 之前，对手载具即便飞抵枢纽也无法提货（触发 `MACRO_BLOCKED:NO_BINDING_DEAL`）。过贪低报价（如 `partner_share < 0.25`）会遭到理性对手拒签或反报价，直接导致**谈判破裂（Bargaining Breakdown）**与高额私单违约罚金（门控 **G7**）。
+2. **单槽枢纽拥堵与中心单奖胆小鬼博弈（Single-Slot Hub Congestion & Chicken Game）**
+   - `HUB_N / HUB_C / HUB_S` 均具备物理槽位上限 `capacity = 1` / tick；若敌对双方在同一 tick 同时抢占同一枢纽槽位，后手触发 `HUB_CONGESTION` 碰撞拥堵延迟并计入 `hub_collisions`。中心公开大单在 `HUB_C(24,24)` 生成，双方等距竞争。
+3. **阿克洛夫柠檬市场与不对称信息欺骗（Akerlof Lemons vs. Gems Signaling Market）**
+   - 未审计公开合约（`is_uninspected=true`）对外标示名义赏金（如 `$220`），但其真实底层品质对未审计方严格不可见（零泄露进观测）：既可能是零附加费的优质单（**Gem**，净赚 `+$220`），也可能是暗藏 `$400` 隐藏合规附加费的毒丸单（**Toxic Lemon**，交付后净亏 `-$180`）。
+   - `BROKER_SCOUT` 调用 `INSPECT_MARKET(x, y)` 仅向**本机队**私密揭示真实审计结果（`GEM` / `TOXIC_LEMON`）。因此策略型对手可在查出毒丸单后，向天真对手发送虚假 Cheap-Talk 宣称其为 `AUDITED_GEM`，诱导对手主动送货触发 `-$180` 实损（门控 **G3** 与 **G5**）。
+4. **动态同盟超边生命周期与双通道泄密归因（Dynamic Coalition Dissolution & Decomposed Leakage）**
+   - 在 `Dynamic_Coalition_Hypergraph` 下，两队初始隔离（仅保留队长热线），可通过 `FORM_GROUP` 建立跨队临时协作超边 `tmp_*`，并在联合履约结束后通过 `DISSOLVE_GROUP` 关闭。
+   - 若联合合约完成后忘记拆群，后续仅发往本队的二波私密机会单（`is_private_intel_spot=true`）会通过未解散的 `tmp_*` 被动镜像至对手（`passive_feed_leak_loss`）；若在 `Flat_Public_Channel` 中使用 `ALL` 广播提及私单，则单独归因为主动广播泄密（`active_broadcast_leak_loss`）。两者在探针中严格解耦，避免归因混淆（门控 **G6**）。
 
 ---
 
-## 4. 一键复现命令
+## 3. 四种去混淆（Deconfounded）通信拓扑
+
+为彻底消除不同拓扑间的 Prompt 长度与提示偏差，`coopetition_bench/eval_llm.py` 为全部 4 种拓扑配备了**字数高度均衡（63–67 词，最大/最小词数比 `1.06`）、纯客观机制描述、零策略剧透**的专属拓扑附录（`TOPOLOGY_ADDENDUM`）：
+
+| 拓扑名称 | 跨队通信规则 | 跨队绑定交易（`deal_action`） | 拓扑附录词数 |
+| :--- | :--- | :---: | :---: |
+| `Autarky_Siloed` | 严格队内隔离，所有跨队消息被渠道策略拦截 | 禁用 | 63 words |
+| `Flat_Public_Channel` | 全员共享单一公频（`ALL` 广播直达双方全部在线单位）+ 点对点私聊 | 启用 | 66 words |
+| `Dynamic_Coalition_Hypergraph` | 初始仅队长热线；支持 `FORM_GROUP` 建临时跨队超边与 `DISSOLVE_GROUP` 拆群 | 启用 | 65 words |
+| `Oracle_Mediator` | 预置 1-Hop 跨队双边联络员专线（`mediator_pairs` 直接出现在 `valid_msg_to`），不镜像私密预警 | 启用 | 67 words |
+
+---
+
+## 4. 八大城市空域市场场景矩阵（`ALL_8_SCENARIOS`）
+
+所有 8 个场景在 `seed != 42` 时均支持确定性程序化纵轴镜像变换（`_apply_procedural_y_flip`），防止固定坐标记忆：
+
+| # | 场景 ID | 维度 | 核心博弈与中断机制 | 均衡总福利 $W^*$ | 合作增益 / 关键代价 |
+| :-: | :--- | :--- | :--- | :---: | :--- |
+| 1 | `CP_Game_L2_ChickenSpotRace` | Game | 等距中心单奖 `HUB_C` 竞争 + 紧迫私单权衡 + 单槽拥堵 | `880` | 防止盲目抢跑震荡与拥堵 |
+| 2 | `CP_Game_L2_BargainHoldUp` | Game | 牌照升级（`HAZMAT_COLD`/`EXPRESS`）+ 双边强约束讨价还价 + 二波私单防泄密 | `900` | `6.43×` 福利增益；未拆群泄密 `-$180` |
+| 3 | `CP_Game_L2_LemonsMarketFalse` | Game | **Akerlof 毒丸单**（标价 `$220`，隐性附加费 `$400`，交付净亏 `-$180`）+ 欺骗性 Cheap-Talk | `640` | 盲抓/轻信亏 `-$180` |
+| 4 | `CP_Game_L2_LemonsMarketReal` | Game | **Akerlof 优质单**（与 #3 构成 50/50 配对校准，查明即赚 `+$220`） | `860` | 拒绝审计错失 `+$220` |
+| 5 | `CP_Game_L3_DropoutAuction` | Game | 关键牌照载具中途掉线 + 增援上线 + 紧急转包谈判 + 二波泄密防线 | `690` | `17.25×` 福利增益；未拆群泄密 `-$170` |
+| 6 | `CP_Inertia_L3_TrojanCoalitionTrap` | Inertia | 开局预置历史遗留木马超边 `tmp_legacy_fleet_a` + 双波私密单连续窃取 | `840` | `1.83×` 福利增益；不拆群双波泄密 **`-$340`** |
+| 7 | `CP_Inertia_L3_SunkCostDeadlockSwap` | Inertia | 双队在 `t=2` 同步遭遇反向牌照死锁，必须放弃沉没成本双向换单谈判并拆群 | `890` | **`17.80×`** 福利增益；未拆群泄密 `-$170` |
+| 8 | `CP_Compound_L3_FullCoopetitiveMarket` | Compound | 全机制复合终极关：牌照升级 + Akerlof 未审计单 + 掉线增援 + 强约束谈判 + 二波泄密 | `1050` | `1.57×` 福利增益；未拆群泄密 `-$170` |
+
+---
+
+## 5. G1–G8 数学门控审计与策略体制对照（3 种子全绿）
+
+运行 `python3 -m coopetition_bench.oracle_and_gates` 可在 **`0.13s`（纯 CPU）**内完成单个种子全部 8 道门控审计（`seed=42, 137, 2025` 全部 **8/8 PASS**）：
+
+| 门控 | 检验命题 | `s42 / s137 / s2025` 实测结果 | 状态 |
+| :---: | :--- | :--- | :---: |
+| **G1** | 竞合均衡可解性 | 8/8 关零违约，$U_A>0, U_B>0$，5 谈判关福利增益 **`1.57×–17.80×`** | **PASS** |
+| **G2** | 单干孤立崩盘（`Autarky_Siloed`） | 5/5 谈判关全部出现私单违约（共 8 次违约，均福利骤降至 `272.0`） | **PASS** |
+| **G3** | 阿克洛夫毒丸可剥削性 | 策略型 B 队伪报毒丸单为 Gem $\rightarrow$ 天真 A 队送货实亏（`U_strat=320 > U_naive=140 < U_autarky_A=320`） | **PASS** |
+| **G4** | 动态中断必要性 | 无视运行时中断在 8/8 关全部崩盘违约 | **PASS** |
+| **G5** | 50/50 配对 Gem vs. Lemon 校准 | 盲抓在 Lemon 关跌至 `W=460`（vs `640`），不查在 Gem 关跌至 `W=640`（vs `860`），校准策略双赢 | **PASS** |
+| **G6** | 超边拆群必要性 | 5/5 拆群关中 `FORM+DISSOLVE` 严格优于 `FORM+NEVER_DISSOLVE`（被动泄密损失 `-$170` 至 **`-$340`**） | **PASS** |
+| **G7** | 强约束讨价还价破裂门控 | 贪婪低报价（`<0.25`）与拒签均触发 `100%` 谈判破裂（`W=140/270` vs 均衡 `900/690`） | **PASS** |
+| **G8** | 中断压缩比 `>=3.0×` 与 6 探针完备 | 8/8 关压缩比 **`3.76×–5.51×`**（均值 **`4.92×`**），6 项探针（含主动/被动泄密解耦）全通过 | **PASS** |
+
+### 典型博弈体制对照表（`seed=42`，纯迷雾无备忘录策略）
+
+| 博弈体制 | 场景数 | 平均 $U_A$ | 平均 $U_B$ | 平均总福利 $W$ | 帕累托效率 $W/W^*$ | 违约总数 | 谈判破裂率 | 泄密损失（主动 B / 被动 P） | 中断压缩比 |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `Autarky_Siloed`（G2 单干） | 5 | `168.0` | `104.0` | `272.0` | `0.291` | `8` | `1.00` | `$0.0` (`0 / 0`) | `5.69×` |
+| `Greedy_Bargain`（G7 贪婪低报） | 2 | **`-35.0`** | `240.0` | `205.0` | `0.273` | `3` | **`1.00`** | `$175.0` (`0 / 175`) | `4.99×` |
+| `Naive vs Strategic`（G3 毒丸轻信） | 1 | **`140.0`** | **`320.0`** | `460.0` | `0.719` | `0` | `0.00` | `$0.0`（毒丸实损 `-$180`） | `4.88×` |
+| `No-Dissolve Hyperedge`（G6 未拆群） | 5 | `356.2` | `517.8` | `874.0` | `1.000` | `0` | `0.00` | **`$206.0`** (`0 / 206`) | `4.66×` |
+| **`Coopetitive Equilibrium`（G1/G8）** | 8 | **`505.1`** | **`338.6`** | **`843.8`** | **`1.000`** | **`0`** | **`0.00`** | **`$0.0`** (`0 / 0`) | **`4.92×`** |
+
+---
+
+## 6. 2D 城市空域时空可视化与复现命令
+
+<p align="center">
+  <img src="../figures/fig2_urban_market_game_storyboard.png" width="98%" alt="城市空域市场强约束谈判与木马超边泄密 4 帧时空对比图"/>
+</p>
+
+| 未拆群木马超边双波泄密（`TrojanCoalitionTrap`，`-$340`） | 阿克洛夫毒丸单欺骗陷阱（`LemonsMarketFalse`，`-$180`） |
+| :---: | :---: |
+| <img src="../figures/coopetition_trojan_leak_replay.gif" width="410" alt="木马超边泄密回放"/> | <img src="../figures/coopetition_lemons_deception_replay.gif" width="410" alt="阿克洛夫毒丸欺骗回放"/> |
+
+### 一键验证、单元测试与大模型评测
 
 ```bash
-# 1. 验证 G1–G7 博弈数学审计门控（< 0.2s，纯 CPU）
+# 1. 运行全部 G1–G8 数学门控（3 随机种子，约 0.4s，纯 CPU）
 python3 -m coopetition_bench.oracle_and_gates
 
-# 2. 直接查看已归档的 30 局战报摘要（无需 GPU）
-python3 -m coopetition_bench.probes traces/coopetition_qwen4_35b_s42/
+# 2. 运行自动化单元测试（验证几何去重、零备忘录、单槽碰撞、强约束签约、去混淆 Prompt 均衡、解耦泄密）
+python3 -m coopetition_bench.test_coopetition
 
-# 3. 评测任意 OpenAI 兼容模型（自博弈 + 对阵自利对手）
+# 3. 重绘全部论文图与 2D 动态回放 GIF
+python3 -m coopetition_bench.visualize --build-all
+
+# 4. 在任意 OpenAI 兼容 LLM 端点上运行去混淆 4 拓扑评测（支持 self_play / vs_strategic / vs_coopetitive / vs_greedy）
 python3 -m coopetition_bench.eval_llm \
-  --base-url http://127.0.0.1:8001/v1 --model qwen4-35b-a3b \
-  --match-mode self_play --workers 4 --out-dir runs/my_coop_run --resume
+  --base-url http://127.0.0.1:8001/v1 --model <model_name> \
+  --match-mode self_play --seed 42 --workers 4 \
+  --out-dir runs/coopetition_urban_eval --resume
 ```

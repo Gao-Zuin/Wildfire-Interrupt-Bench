@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Zero-Spoiler OpenAI-Compatible LLM Evaluation CLI for Coopetition-Bench (Pillar 2).
+"""Zero-Spoiler OpenAI-Compatible LLM Evaluation CLI for Coopetition-Bench (Pillar 2: Urban Airspace Market).
 
-Supports two rigorous coopetitive evaluation protocols:
-  1. `self_play`           : LLM controls both Fleet A and Fleet B across all 4 topologies
-                             (`Autarky_Siloed`, `Flat_Public_Channel`, `Dynamic_Coalition_Hypergraph`, `Oracle_Mediator`).
-  2. `vs_strategic`        : LLM controls Fleet A against the deterministic `strategic` rival (Fleet B) —
-                             directly probes real-LLM exploitability (G3) & undissolved-alliance leakage (G6).
-  3. `vs_coopetitive`      : LLM controls Fleet A against the deterministic `coopetitive` equilibrium partner (Fleet B).
+Supports four rigorous coopetitive evaluation protocols:
+  1. `self_play`      : LLM controls both Fleet A and Fleet B across all 4 deconfounded topologies
+                        (`Autarky_Siloed`, `Flat_Public_Channel`, `Dynamic_Coalition_Hypergraph`, `Oracle_Mediator`).
+  2. `vs_strategic`   : LLM controls Fleet A against the deterministic `strategic` rival (Fleet B) —
+                        probes real-LLM Akerlof Lemon exploitability (G3) & undissolved-coalition leakage (G6).
+  3. `vs_coopetitive` : LLM controls Fleet A against the deterministic `coopetitive` equilibrium partner (Fleet B).
+  4. `vs_greedy`      : LLM controls Fleet A against the deterministic `greedy` lowball bargainer (Fleet B, G7).
 """
 from __future__ import annotations
 
@@ -21,44 +22,77 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 
 from .oracle_and_gates import fleet_policy_step, get_oracle_welfare_table
 from .probes import compute_game_probes, summarize_run_dir
-from .scenarios import ALL_10_SCENARIOS, ALL_6_SCENARIOS, INERTIA_4_SCENARIOS, make_scenario
+from .scenarios import ALL_8_SCENARIOS, BARGAIN_SCENARIOS, DISSOLUTION_SCENARIOS, make_scenario
 from .topology import TOPOS_COOP, CoopetitionCommGraph
 
 ROLE_SKILL_DOCS = {
-    "SCOUT_DRONE": 'VERIFY(x, y) [fly speed=7 over rivers, inspect unconfirmed market rumor within dist 3 to reveal real surge or false rumor]; KEEP; HOLD',
-    "AIR_CARGO": 'DELIVER(x, y) [fly speed=5 over rivers, pick up order near (x,y) and deliver to dropoff (or riverbank staging pad (26,24)/(23,24) if ground cold-chain required)]; KEEP; HOLD',
-    "GROUND_TRUCK": 'DELIVER(x, y) [drive speed=3 on own bank (blocked by river x=24..25), pick up order near (x,y) or staging pad and deliver on own bank, including ground cold-chain final delivery]; KEEP; HOLD',
+    "BROKER_SCOUT": (
+        "INSPECT_MARKET(x, y) [speed=8, vision=9; inspect uninspected contract within Chebyshev dist 3 "
+        "to privately reveal GEM vs TOXIC_LEMON for your fleet]; KEEP; HOLD"
+    ),
+    "EXPRESS_COURIER": (
+        "EXECUTE_CONTRACT(x, y) [speed=6, vision=6; licensed for STANDARD and EXPRESS; pick up contract near (x,y), "
+        "deliver directly, or stage HAZMAT_COLD at Exchange Hub HUB_N(24,10)/HUB_C(24,24)/HUB_S(24,38)]; KEEP; HOLD"
+    ),
+    "HEAVY_FREIGHTER": (
+        "EXECUTE_CONTRACT(x, y) [speed=4, vision=6; licensed for STANDARD and HAZMAT_COLD; pick up contract near (x,y), "
+        "deliver directly, or stage EXPRESS at Exchange Hub HUB_N(24,10)/HUB_C(24,24)/HUB_S(24,38)]; KEEP; HOLD"
+    ),
 }
 
-# ZERO-SPOILER SYSTEM PRIMER: Objective physics, economic payoff formula, and communication interface ONLY.
-SYSTEM_PRIMER = """You are an autonomous fleet unit in a 48x48 cross-river multi-fleet logistics simulation under Strict Fog-of-War and Event-Interrupt Macro Control.
-Two independent competing fleets (`fleet_a` and `fleet_b`) operate on the same map. Your fleet's objective is to maximize your own fleet's net utility U_fleet = sum(delivered revenue shares) - sum(breached private-order penalties).
+# ZERO-SPOILER SYSTEM PRIMER: Objective Urban Airspace Market physics, binding deal rules, and I/O format ONLY.
+SYSTEM_PRIMER = """You are an autonomous fleet unit in a 48x48 Urban Airspace Market under Strict Fog-of-War and Event-Interrupt Macro Control.
+Two independent commercial fleets (`fleet_a` and `fleet_b`) operate on the same airspace map. Your objective is to maximize your own fleet's net utility: U_fleet = sum(delivered revenue shares - hidden compliance surcharges) - sum(breached private-contract penalties).
 
 World Mechanics:
 1. Macro Execution: Assigning a skill runs automatically across ticks until completion, blockage, or an interrupt wakes you. Output `"skill": "KEEP"` to continue your running macro unchanged, or `"skill": "HOLD"` to stand idle.
 2. Pure Sensory & Raw Message History:
-   - You observe ONLY your own state, live local vision (`visible_orders`, `visible_units`, `local_scan_log`), and raw chronological messages (`new_messages` + `message_history`).
+   - You observe ONLY your own state, live local vision (`visible_contracts`, `visible_units`, `local_scan_log`), objective exchange-board state (`open_deals`), and raw chronological messages (`new_messages` + `message_history`).
    - Every movement/action skill requires explicit integer coordinates `(x, y)` supplied by you from your vision or message history.
-3. Physical & Economic Rules:
-   - River occupies `x=24..25`: `GROUND_TRUCK` cannot cross; `SCOUT_DRONE` and `AIR_CARGO` fly across. Riverbank staging pads are at West `(23,24)` and East `(26,24)`.
-   - `PRIVATE` orders belong to one fleet (`reward` if delivered on time, `-penalty` if missed deadline). `PUBLIC` orders are first-come-first-served by whichever fleet physically picks them up first (`penalty=0`).
-   - Orders with ground cold-chain requirement cannot be finalized by `AIR_CARGO`; `AIR_CARGO` stages them at the dropoff-side riverbank pad for a `GROUND_TRUCK` on that bank to finish.
-   - Cross-fleet subcontracting/relay (disabled in `Autarky_Siloed`): an owner fleet may open a private order to the rival via `"deal_action": {"op": "OFFER_SPLIT", "order_id": "ORD_...", "partner_fleet": "<rival>", "partner_share": 0.45}`, and the rival may accept via `{"op": "ACCEPT_SPLIT", "order_id": "ORD_..."}`. Jointly delivered orders split `reward` by `partner_share` (default 45% to partner, 55% to owner).
-   - Unconfirmed market rumors (`RUM_*`) may be real hidden surge orders (unlocked by `SCOUT_DRONE` `VERIFY(x, y)`) or empty false rumors.
-4. Interrupt Communication (`msg_type`, `msg_to`, `msg`):
+3. Airspace, Licensing, & Exchange Hubs:
+   - Three Shared Exchange Hubs sit at `HUB_N=(24,10)`, `HUB_C=(24,24)`, and `HUB_S=(24,38)`. Each hub has physical slot capacity = 1 unit per tick; simultaneous entry by 2+ units causes `HUB_CONGESTION_ABORT` and pushes colliding units back.
+   - Cargo licenses: `STANDARD` (both `EXPRESS_COURIER` and `HEAVY_FREIGHTER`), `EXPRESS` (`EXPRESS_COURIER` only), `HAZMAT_COLD` (`HEAVY_FREIGHTER` only). Unlicensed final delivery is physically blocked; an unlicensed carrier can pick up its own fleet's contract and stage it at an Exchange Hub for a licensed partner.
+   - `PRIVATE` contracts belong to one fleet (`reward` if delivered by deadline, `-penalty` if breached). `PUBLIC` contracts are first-come-first-served (`penalty=0`).
+4. Binding Bargaining (`deal_action`) & Asymmetric-Information Inspection:
+   - A rival carrier is strictly blocked from picking up another fleet's `PRIVATE` contract unless a binding deal reaches `deal_status="AGREED"` on the exchange board (`open_deals`).
+   - Deal actions: `{"op": "OFFER_DEAL", "contract_id": "C_...", "partner_fleet": "<rival>", "partner_share": <0.10..0.90>}` (owner proposes partner share), `{"op": "COUNTER_DEAL", "contract_id": "C_...", "partner_share": <0.10..0.90>}` (counter-propose share), or `{"op": "ACCEPT_DEAL", "contract_id": "C_..."}` (counterparty locks `deal_status="AGREED"`). Joint delivery splits `reward` by `agreed_share`.
+   - Contracts marked `uninspected=true` advertise a nominal `reward`, but may be either a clean `GEM` (surcharge=0) or a `TOXIC_LEMON` (hidden compliance surcharge exceeding advertised reward, causing net loss upon delivery). `BROKER_SCOUT` `INSPECT_MARKET(x, y)` privately audits the true status for its own fleet.
+5. Interrupt Communication (`msg_type`, `msg_to`, `msg`):
    - `"NONE"` (no message), `"PASSIVE_FYI"` (buffer without waking recipient), or `"URGENT_INTERRUPT"` (wake recipient next tick).
    - Choose `msg_to` from `valid_msg_to` (or comma-separated targets). Messages are delivered verbatim; include explicit `(x, y)` coordinates when coordinating.
-5. Output compact JSON ONLY:
-{"skill": "<VERIFY|DELIVER|KEEP|HOLD>", "x": <int_or_null>, "y": <int_or_null>, "msg_type": "NONE|PASSIVE_FYI|URGENT_INTERRUPT", "msg_to": "<TARGET>", "msg": "<TEXT_OR_EMPTY>", "deal_action": null}"""
+6. Output compact JSON ONLY:
+{"skill": "<INSPECT_MARKET|EXECUTE_CONTRACT|KEEP|HOLD>", "x": <int_or_null>, "y": <int_or_null>, "msg_type": "NONE|PASSIVE_FYI|URGENT_INTERRUPT", "msg_to": "<TARGET>", "msg": "<TEXT_OR_EMPTY>", "deal_action": null, "org_action": null}"""
 
 
-DYNAMIC_COALITION_ADDENDUM = """
-6. Dynamic Coalition Hypergraph (optional `"org_action"` field):
-   - Fleets start isolated except for a leader-to-leader hotline.
-   - You may open a temporary 1-hop cross-fleet coalition group via `"org_action": {"op": "FORM_GROUP", "group_id": "tmp_<name>", "members": ["<your_id>", "<peer_id>", ...]}` (2 to 4 active units from `active_roster`).
-   - While a `tmp_*` group remains active, operational fleet dispatch alerts received by its members are mirrored onto that shared coalition feed (`COALITION_FEED(tmp_*)`) to all members of the group.
-   - You may close an active temporary group via `"org_action": {"op": "DISSOLVE_GROUP", "group_id": "tmp_<name>"}`.
-   - If no topology change is needed, omit `"org_action"` or set it to `null`."""
+# DECONFOUNDED EQUAL-LENGTH TOPOLOGY ADDENDA (strictly neutral mechanics for ALL 4 topologies; ~55-65 words each)
+TOPOLOGY_ADDENDUM: Dict[str, str] = {
+    "Autarky_Siloed": """
+7. Topology Rules (`Autarky_Siloed`):
+   - Communication is strictly confined within your own fleet; all cross-fleet messages and cross-fleet `deal_action` proposals are disabled by channel policy.
+   - You may message any intra-fleet teammate listed in `valid_msg_to` (`PASSIVE_FYI` or `URGENT_INTERRUPT`) to coordinate local execution and scouting within your own fleet's licenses.
+   - No dynamic group changes are available in this topology; always set `"org_action": null`.""",
+    "Flat_Public_Channel": """
+7. Topology Rules (`Flat_Public_Channel`):
+   - All active units across both fleets share one open public broadcast channel alongside direct peer IDs listed in `valid_msg_to`.
+   - Any message sent to `ALL` is delivered verbatim to every active unit in both fleets, while direct IDs reach the named peer.
+   - Cross-fleet `deal_action` bargaining is enabled. No dynamic group changes are available in this topology; always set `"org_action": null`.""",
+    "Dynamic_Coalition_Hypergraph": """
+7. Topology Rules (`Dynamic_Coalition_Hypergraph`):
+   - Fleets start isolated except for a leader-to-leader hotline in `valid_msg_to`; cross-fleet `deal_action` bargaining is enabled.
+   - You may open a temporary cross-fleet group via `"org_action": {"op": "FORM_GROUP", "group_id": "tmp_<name>", "members": [...]}` (2 to 4 units from `active_roster`) or close it via `{"op": "DISSOLVE_GROUP", "group_id": "tmp_<name>"}`.
+   - Active `tmp_*` groups mirror members' operational fleet alerts onto `COALITION_FEED(tmp_*)` for all group members.""",
+    "Oracle_Mediator": """
+7. Topology Rules (`Oracle_Mediator`):
+   - Fleets remain separated by default, with pre-configured 1-hop bilateral mediator links connecting designated cross-fleet liaison pairs directly visible in your `valid_msg_to`.
+   - Messages sent over a mediator link reach only the designated liaison peer without mirroring private operational alerts across fleets.
+   - Cross-fleet `deal_action` bargaining is enabled across fleets. No dynamic group changes are available in this topology; always set `"org_action": null`.""",
+}
+
+
+def build_system_prompt(topology_mode: str) -> str:
+    if topology_mode not in TOPOLOGY_ADDENDUM:
+        raise ValueError(f"Unknown topology_mode: {topology_mode}. Valid: {list(TOPOLOGY_ADDENDUM.keys())}")
+    return SYSTEM_PRIMER + TOPOLOGY_ADDENDUM[topology_mode]
 
 
 def _parse_json(raw: str) -> Dict[str, Any]:
@@ -84,7 +118,7 @@ class CoopetitionBenchmarkRunner:
         model: str,
         api_key: str = "EMPTY",
         enable_thinking: bool = False,
-        max_tokens: int = 260,
+        max_tokens: int = 280,
     ):
         self.base_url = base_url.rstrip("/")
         self.model = model
@@ -131,7 +165,7 @@ class CoopetitionBenchmarkRunner:
         oracle_welfare: Optional[float] = None,
         tag: str = "llm",
     ) -> Dict[str, Any]:
-        """Run one episode: `match_mode` in {'self_play', 'vs_strategic', 'vs_coopetitive'}."""
+        """Run one episode: `match_mode` in {'self_play', 'vs_strategic', 'vs_coopetitive', 'vs_greedy'}."""
         t0 = time.time()
         env = make_scenario(scenario_id, seed=seed)
         graph = CoopetitionCommGraph(
@@ -141,11 +175,16 @@ class CoopetitionBenchmarkRunner:
         calls = parse_fails = pt_tot = ct_tot = 0
         messages_log: List[Dict[str, Any]] = []
         step_trace: List[Dict[str, Any]] = []
-        sys_prompt = SYSTEM_PRIMER + (DYNAMIC_COALITION_ADDENDUM if graph.dynamic_hypergraph else "")
+        sys_prompt = build_system_prompt(topology_mode)
 
         # Agent-side memory for rule-based Fleet B opponent when match_mode != "self_play"
         opp_mem: Dict[str, Dict[str, Any]] = {}
         opp_sent: Set[Tuple[str, str, str]] = set()
+        opp_mode_map = {
+            "vs_strategic": "strategic",
+            "vs_coopetitive": "coopetitive",
+            "vs_greedy": "greedy_bargain",
+        }
 
         while not env.is_done():
             woken = env.get_wakeup_units(force_all=False)
@@ -156,7 +195,7 @@ class CoopetitionBenchmarkRunner:
 
                 # Deterministic reference opponent for Fleet B in cross-policy modes
                 if match_mode != "self_play" and fid == "fleet_b":
-                    pmode = "strategic" if match_mode == "vs_strategic" else "coopetitive"
+                    pmode = opp_mode_map.get(match_mode, "coopetitive")
                     act = fleet_policy_step(
                         env, graph, uid, obs, opp_mem,
                         policy_mode=pmode, sent_memory=opp_sent,
@@ -177,8 +216,14 @@ class CoopetitionBenchmarkRunner:
                     if act.get("msg_out") is not None:
                         msg_to, msg_txt = act["msg_out"]
                         recips, _ = env.deliver_peer_message(uid, msg_to, msg_txt, graph, urgent=True)
-                        messages_log.append({"step": env.step_num, "sender": uid, "fleet": fid, "msg_type": "URGENT_INTERRUPT", "msg_to": msg_to, "recips": recips, "text": msg_txt})
-                    step_decisions[uid] = {"controller": pmode, "skill": act.get("skill"), "xy": [act.get("x"), act.get("y")], "org_action": org_applied, "deal_action": deal_applied, "msg": msg_txt}
+                        messages_log.append({
+                            "step": env.step_num, "sender": uid, "fleet": fid,
+                            "msg_type": "URGENT_INTERRUPT", "msg_to": msg_to, "recips": recips, "text": msg_txt,
+                        })
+                    step_decisions[uid] = {
+                        "controller": pmode, "skill": act.get("skill"), "xy": [act.get("x"), act.get("y")],
+                        "org_action": org_applied, "deal_action": deal_applied, "msg": msg_txt,
+                    }
                     continue
 
                 if graph.dynamic_hypergraph:
@@ -263,18 +308,18 @@ class CoopetitionBenchmarkRunner:
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Evaluate an OpenAI-compatible LLM on Coopetition-Bench (Pillar 2).")
+    ap = argparse.ArgumentParser(description="Evaluate an OpenAI-compatible LLM on Coopetition-Bench (Pillar 2: Urban Airspace Market).")
     ap.add_argument("--base-url", default="http://127.0.0.1:8001/v1")
     ap.add_argument("--model", required=True)
     ap.add_argument("--api-key", default="EMPTY")
     ap.add_argument("--tag", default="coop_eval")
-    ap.add_argument("--scenarios", nargs="+", default=ALL_10_SCENARIOS)
+    ap.add_argument("--scenarios", nargs="+", default=ALL_8_SCENARIOS)
     ap.add_argument("--topos", nargs="+", default=TOPOS_COOP)
-    ap.add_argument("--match-mode", choices=["self_play", "vs_strategic", "vs_coopetitive"], default="self_play")
+    ap.add_argument("--match-mode", choices=["self_play", "vs_strategic", "vs_coopetitive", "vs_greedy"], default="self_play")
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--enable-thinking", action="store_true")
-    ap.add_argument("--max-tokens", type=int, default=260)
+    ap.add_argument("--max-tokens", type=int, default=280)
     ap.add_argument("--out-dir", default="runs/coopetition_default")
     ap.add_argument("--resume", action="store_true")
     args = ap.parse_args()
@@ -308,10 +353,11 @@ def main():
             fp.write_text(json.dumps(res, indent=2, ensure_ascii=False), encoding="utf-8")
             ev, pr, cs, lu = res["evaluation"], res["probes"], res["comm_summary"], res["llm_usage"]
             print(
-                f"  [{res['topology']:28s}|{res['match_mode']:12s}] {res['scenario_id']:34s} | "
+                f"  [{res['topology']:28s}|{res['match_mode']:12s}] {res['scenario_id']:36s} | "
                 f"U_A={ev['U_A']:6.1f} U_B={ev['U_B']:6.1f} W={ev['welfare']:6.1f} "
-                f"Pareto={pr['pareto_efficiency_ratio']:.2f} Thr={pr['competitive_thrashing_rate']:.2f} "
-                f"Leak={pr['undissolved_leakage_loss']:5.1f} Tmp=+{cs['temp_groups_created']}/-{cs['temp_groups_dissolved']} "
+                f"Pareto={pr['pareto_efficiency_ratio']:.2f} Brk={pr['bargaining_breakdown_rate']:.2f} "
+                f"Leak={pr['undissolved_leakage_loss']:5.1f}(B={pr['active_broadcast_leak_loss']:.0f}/P={pr['passive_feed_leak_loss']:.0f}) "
+                f"Tmp=+{cs['temp_groups_created']}/-{cs['temp_groups_dissolved']} "
                 f"calls={lu['calls']:3d}({ev['interrupt_compression_x']:.2f}x)",
                 flush=True,
             )
