@@ -42,6 +42,7 @@ class CoopetitionCommGraph:
         initial_groups: Dict[str, Dict[str, Any]],
         topology_mode: str = "Dynamic_Coalition_Hypergraph",
         mediator_pairs: Optional[List[Tuple[str, str]]] = None,
+        initial_temp_groups: Optional[List[Dict[str, Any]]] = None,
     ):
         assert topology_mode in TOPOS_COOP, f"Unknown topology_mode: {topology_mode}"
         self.topology_mode = topology_mode
@@ -69,6 +70,21 @@ class CoopetitionCommGraph:
             )
             for m in mems:
                 self.fleet_of_unit[m] = eid
+
+        # Optional pre-existing legacy temporary coalition(s) from prior shift (only active in Dynamic_Coalition_Hypergraph)
+        if self.dynamic_hypergraph and initial_temp_groups:
+            for tspec in initial_temp_groups:
+                gid = str(tspec["group_id"])
+                gid = gid if gid.startswith("tmp_") else f"tmp_{gid}"
+                mems = sorted(set(tspec["members"]))
+                self.edges[gid] = FleetEdge(
+                    edge_id=gid,
+                    objective=tspec.get("objective", "legacy_temp_coalition"),
+                    leader=tspec.get("leader", mems[0]),
+                    members=mems,
+                    is_temp=True,
+                )
+                self.temp_group_ids.add(gid)
 
         self.total_messages_sent = 0
         self.total_deliveries = 0

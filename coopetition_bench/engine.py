@@ -178,6 +178,7 @@ class CoopetitiveAirspaceEnv:
         mediator_pairs: List[Tuple[str, str]],
         initial_briefings: Optional[Dict[str, str]] = None,
         dynamic_events: Optional[List[DynamicEvent]] = None,
+        initial_temp_groups: Optional[List[Dict[str, Any]]] = None,
         max_steps: int = 36,
         seed: int = 42,
         meta: Optional[Dict[str, Any]] = None,
@@ -193,6 +194,7 @@ class CoopetitiveAirspaceEnv:
         self.initial_groups = copy.deepcopy(initial_groups)
         self.mediator_pairs = [tuple(p) for p in mediator_pairs]
         self.dynamic_events = copy.deepcopy(dynamic_events or [])
+        self.initial_temp_groups = copy.deepcopy(initial_temp_groups or [])
         self.rumors: Dict[str, UnverifiedRumor] = {}
         self.max_steps = max_steps
         self.seed = seed
@@ -655,10 +657,11 @@ class CoopetitiveAirspaceEnv:
                 rum.verified_result = "REAL_SURGE"
                 lo = self.orders[rum.linked_order_id]
                 lo.state = "waiting"
+                cc_tag = ",coldchain=true" if lo.requires_ground_coldchain else ""
                 entry = (
                     f"t={self.step_num}:VERIFIED:{rum.rumor_id}@({rum.center[0]},{rum.center[1]})=REAL_SURGE"
                     f"({lo.order_id},pickup=({lo.pickup_xy[0]},{lo.pickup_xy[1]}),"
-                    f"dropoff=({lo.dropoff_xy[0]},{lo.dropoff_xy[1]}),reward={int(lo.reward)},dl={lo.deadline_step})"
+                    f"dropoff=({lo.dropoff_xy[0]},{lo.dropoff_xy[1]}),reward={int(lo.reward)},dl={lo.deadline_step}{cc_tag})"
                 )
                 u.local_scan_log.append(entry)
                 u.last_exec_action = f"VERIFIED_REAL({rum.rumor_id})"
@@ -942,6 +945,8 @@ class CoopetitiveAirspaceEnv:
                     penalty=float(lo_spec.get("penalty", 0.0)),
                     spawn_step=self.step_num,
                     deadline_step=int(lo_spec["deadline_step"]),
+                    requires_ground_coldchain=bool(lo_spec.get("requires_ground_coldchain", False)),
+                    need_cross_fleet_step=self.step_num if lo_spec.get("requires_ground_coldchain") else None,
                     state="hidden",
                 )
                 self.orders[linked_oid] = lo

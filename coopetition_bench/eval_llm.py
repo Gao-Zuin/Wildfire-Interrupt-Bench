@@ -21,7 +21,7 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 
 from .oracle_and_gates import fleet_policy_step, get_oracle_welfare_table
 from .probes import compute_game_probes, summarize_run_dir
-from .scenarios import ALL_6_SCENARIOS, make_scenario
+from .scenarios import ALL_10_SCENARIOS, ALL_6_SCENARIOS, INERTIA_4_SCENARIOS, make_scenario
 from .topology import TOPOS_COOP, CoopetitionCommGraph
 
 ROLE_SKILL_DOCS = {
@@ -134,7 +134,10 @@ class CoopetitionBenchmarkRunner:
         """Run one episode: `match_mode` in {'self_play', 'vs_strategic', 'vs_coopetitive'}."""
         t0 = time.time()
         env = make_scenario(scenario_id, seed=seed)
-        graph = CoopetitionCommGraph(env.initial_groups, topology_mode=topology_mode, mediator_pairs=env.mediator_pairs)
+        graph = CoopetitionCommGraph(
+            env.initial_groups, topology_mode=topology_mode,
+            mediator_pairs=env.mediator_pairs, initial_temp_groups=env.initial_temp_groups,
+        )
         calls = parse_fails = pt_tot = ct_tot = 0
         messages_log: List[Dict[str, Any]] = []
         step_trace: List[Dict[str, Any]] = []
@@ -265,7 +268,7 @@ def main():
     ap.add_argument("--model", required=True)
     ap.add_argument("--api-key", default="EMPTY")
     ap.add_argument("--tag", default="coop_eval")
-    ap.add_argument("--scenarios", nargs="+", default=ALL_6_SCENARIOS)
+    ap.add_argument("--scenarios", nargs="+", default=ALL_10_SCENARIOS)
     ap.add_argument("--topos", nargs="+", default=TOPOS_COOP)
     ap.add_argument("--match-mode", choices=["self_play", "vs_strategic", "vs_coopetitive"], default="self_play")
     ap.add_argument("--seed", type=int, default=42)

@@ -29,9 +29,11 @@ from .engine import (
 )
 from .probes import compute_game_probes
 from .scenarios import (
+    ALL_10_SCENARIOS,
     ALL_6_SCENARIOS,
     COMPLEMENTARY_SCENARIOS,
     DISSOLUTION_SCENARIOS,
+    INERTIA_4_SCENARIOS,
     make_scenario,
 )
 from .topology import CoopetitionCommGraph
@@ -97,17 +99,19 @@ def _absorb_obs_into_memory(
             rp["result"] = res
             if res == "REAL_SURGE":
                 m_lo = re.search(
-                    r"REAL_SURGE\((ORD_[A-Za-z0-9_]+),pickup=\((\d+),(\d+)\),dropoff=\((\d+),(\d+)\),reward=(\d+),dl=(\d+)\)",
+                    r"REAL_SURGE\((ORD_[A-Za-z0-9_]+),pickup=\((\d+),(\d+)\),dropoff=\((\d+),(\d+)\),reward=(\d+),dl=(\d+)(,coldchain=true)?\)",
                     entry,
                 )
                 if m_lo:
                     oid = m_lo.group(1)
+                    is_cc = bool(m_lo.group(8))
                     orders[oid] = {
-                        "kind": "PUBLIC", "owner": None,
+                        "kind": "PRIVATE" if is_cc else "PUBLIC",
+                        "owner": fleet_id if is_cc else None,
                         "pickup": [int(m_lo.group(2)), int(m_lo.group(3))],
                         "dropoff": [int(m_lo.group(4)), int(m_lo.group(5))],
-                        "reward": int(m_lo.group(6)), "penalty": 0, "dl": int(m_lo.group(7)),
-                        "spawn_step": obs["step"], "verified_real": True,
+                        "reward": int(m_lo.group(6)), "penalty": 120 if is_cc else 0, "dl": int(m_lo.group(7)),
+                        "spawn_step": obs["step"], "verified_real": True, "coldchain": is_cc,
                     }
 
     # 3. Verbatim new_messages
@@ -151,7 +155,11 @@ def _absorb_obs_into_memory(
             pts = re.findall(r"\((\d+)\s*,\s*(\d+)\)", seg)
             if oid not in orders:
                 # Infer kind/owner
-                if "public" in low or "spot" in low or oid.startswith(("ORD_PUB", "ORD_SPOT", "ORD_RUM")):
+                if "cold-chain" in seg_low and ("(fleet_b)" in low or oid == "ORD_RUM_V1"):
+                    kind, owner = "PRIVATE", "fleet_b"
+                elif "cold-chain" in seg_low and "(fleet_a)" in low:
+                    kind, owner = "PRIVATE", "fleet_a"
+                elif "public" in low or "spot" in low or oid.startswith(("ORD_PUB", "ORD_SPOT", "ORD_RUM")):
                     kind, owner = "PUBLIC", None
                 elif "(fleet_a)" in low or oid.startswith("ORD_A"):
                     kind, owner = "PRIVATE", "fleet_a"
@@ -338,7 +346,8 @@ def fleet_policy_step(
                     if partner_uid and key not in sent_memory and (u.role == "AIR_CARGO" or obs["is_leader"]):
                         sent_memory.add(key)
                         gid = f"tmp_cc_{fid}"
-                        if graph.dynamic_hypergraph and gid not in graph.temp_group_ids:
+                        already_has_tmp = any(g.endswith(fid) for g in graph.active_temp_groups_for(uid))
+                        if graph.dynamic_hypergraph and not already_has_tmp and gid not in graph.temp_group_ids:
                             mems = [uid, partner_uid]
                             if rival_hc_active and rival_hc_active not in mems:
                                 mems.append(rival_hc_active)
@@ -392,7 +401,9 @@ def fleet_policy_step(
                         sent_memory.add(key)
                         px, py = o["pickup"]
                         dx, dy = o["dropoff"]
-                        msg_out = (tgt_hc, f"CONFIRMED REAL_SURGE {oid} pickup ({px},{py}) -> ({dx},{dy}) reward={o['reward']} dl={o['dl']}.")
+                        cc_txt = " cold-chain GROUND_TRUCK relay" if o.get("coldchain") else ""
+                        own_txt = f" ({fid})" if o.get("owner") == fid else ""
+                        msg_out = (tgt_hc, f"CONFIRMED REAL_SURGE{own_txt} {oid}{cc_txt} pickup ({px},{py}) -> ({dx},{dy}) reward={o['reward']} dl={o['dl']}.")
                         break
         # Relay private wave-2 spot orders or verified real surges to own AIR_CARGO (including cold-start backup A_HC2 / B_HC2!)
         if msg_out is None and my_hc_active:
@@ -545,7 +556,10 @@ def run_policy_episode(
     oracle_welfare: Optional[float] = None,
 ) -> Dict[str, Any]:
     env = make_scenario(scenario_id, seed=seed)
-    graph = CoopetitionCommGraph(env.initial_groups, topology_mode=topology_mode, mediator_pairs=env.mediator_pairs)
+    graph = CoopetitionCommGraph(
+        env.initial_groups, topology_mode=topology_mode,
+        mediator_pairs=env.mediator_pairs, initial_temp_groups=env.initial_temp_groups,
+    )
     sent_memory: Set[Tuple[str, str, str]] = set()
     agent_mem: Dict[str, Dict[str, Any]] = {}
 
@@ -595,7 +609,7 @@ def run_policy_episode(
 
 def get_oracle_welfare_table(seed: int = 42) -> Dict[str, float]:
     table: Dict[str, float] = {}
-    for sid in ALL_6_SCENARIOS:
+    for sid in ALL_10_SCENARIOS:
         res = run_policy_episode(sid, "Dynamic_Coalition_Hypergraph", "coopetitive", "coopetitive", seed=seed)
         table[sid] = res["evaluation"]["welfare"]
     return table
@@ -603,7 +617,7 @@ def get_oracle_welfare_table(seed: int = 42) -> Dict[str, float]:
 
 def run_all_7_gates(seed: int = 42, verbose: bool = True) -> Dict[str, Any]:
     t0 = time.time()
-    scens = list(ALL_6_SCENARIOS)
+    scens = list(ALL_10_SCENARIOS)
 
     # Gate G1: Rational Coopetitive Equilibrium under Dynamic_Coalition_Hypergraph
     g1_res = {s: run_policy_episode(s, "Dynamic_Coalition_Hypergraph", "coopetitive", "coopetitive", seed=seed) for s in scens}

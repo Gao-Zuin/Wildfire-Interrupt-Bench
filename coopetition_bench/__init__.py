@@ -8,7 +8,7 @@
 """
 from .topology import TOPOS_COOP, CoopetitionCommGraph
 from .engine import CoopetitiveAirspaceEnv, UNIT_SPECS
-from .scenarios import ALL_6_SCENARIOS, make_scenario
+from .scenarios import ALL_10_SCENARIOS, ALL_6_SCENARIOS, INERTIA_4_SCENARIOS, make_scenario
 from .probes import compute_game_probes
 
 __all__ = [
@@ -17,6 +17,8 @@ __all__ = [
     "CoopetitiveAirspaceEnv",
     "UNIT_SPECS",
     "ALL_6_SCENARIOS",
+    "INERTIA_4_SCENARIOS",
+    "ALL_10_SCENARIOS",
     "make_scenario",
     "compute_game_probes",
 ]
