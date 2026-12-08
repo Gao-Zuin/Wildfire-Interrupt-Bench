@@ -11,7 +11,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import Any, Dict, List, Tuple
 
-from .scenarios import ALL_11_SCENARIOS, ALL_7_SCENARIOS, make_scenario
+from .scenarios import ALL_11_SCENARIOS, ALL_14_SCENARIOS, ALL_7_SCENARIOS, make_scenario
 from .topology import TOPOS_3, TOPOS_4, WildfireCommGraph
 
 ROLE_SKILL_DOCS = {
@@ -166,7 +166,7 @@ def main():
     ap.add_argument("--model", required=True)
     ap.add_argument("--api-key", default="EMPTY")
     ap.add_argument("--tag", default="eval")
-    ap.add_argument("--scenarios", nargs="+", default=ALL_11_SCENARIOS)
+    ap.add_argument("--scenarios", nargs="+", default=ALL_14_SCENARIOS)
     ap.add_argument("--topos", nargs="+", default=TOPOS_4)
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--workers", type=int, default=4)

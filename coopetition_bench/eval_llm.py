@@ -22,7 +22,7 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 
 from .oracle_and_gates import fleet_policy_step, get_oracle_return_table
 from .probes import compute_game_probes, summarize_run_dir
-from .scenarios import ALL_8_SCENARIOS, BARGAIN_SCENARIOS, DISSOLUTION_SCENARIOS, make_scenario
+from .scenarios import ALL_10_SCENARIOS, ALL_8_SCENARIOS, BARGAIN_SCENARIOS, DISSOLUTION_SCENARIOS, make_scenario
 from .topology import TOPOLOGY_ALIASES, TOPOS_COOP, CoopetitionCommGraph
 
 ROLE_SKILL_DOCS = {
@@ -329,7 +329,7 @@ def main():
     ap.add_argument("--model", required=True)
     ap.add_argument("--api-key", default="EMPTY")
     ap.add_argument("--tag", default="coop_eval")
-    ap.add_argument("--scenarios", nargs="+", default=ALL_8_SCENARIOS)
+    ap.add_argument("--scenarios", nargs="+", default=ALL_10_SCENARIOS)
     ap.add_argument("--topos", nargs="+", default=TOPOS_COOP)
     ap.add_argument("--match-mode", choices=["self_play", "vs_strategic", "vs_coopetitive", "vs_greedy"], default="self_play")
     ap.add_argument("--seed", type=int, default=42)

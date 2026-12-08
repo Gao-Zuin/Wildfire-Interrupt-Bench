@@ -21,7 +21,7 @@ from .engine import (
 )
 from .eval_llm import ROLE_SKILL_DOCS, SYSTEM_PRIMER, TOPOLOGY_ADDENDUM, build_system_prompt
 from .oracle_and_gates import run_all_8_gates, run_policy_episode
-from .scenarios import ALL_8_SCENARIOS, make_scenario
+from .scenarios import ALL_10_SCENARIOS, ALL_8_SCENARIOS, make_scenario
 from .topology import TOPOS_COOP, CoopetitionCommGraph
 
 
@@ -37,7 +37,7 @@ class TestUrbanMarketCoopetition(unittest.TestCase):
         roles = {u.role for u in env.units.values()}
         self.assertTrue(roles.issubset({"BROKER_SCOUT", "EXPRESS_COURIER", "HEAVY_FREIGHTER"}))
         self.assertEqual(set(ROLE_SKILL_DOCS.keys()), {"BROKER_SCOUT", "EXPRESS_COURIER", "HEAVY_FREIGHTER"})
-        self.assertEqual(len(ALL_8_SCENARIOS), 8)
+        self.assertEqual(len(ALL_10_SCENARIOS), 10)
 
     def test_zero_memo_and_fog_of_war_purity(self):
         """Hidden Akerlof lemon flags & hidden surcharges must NEVER leak into raw agent observations."""
@@ -191,8 +191,8 @@ class TestUrbanMarketCoopetition(unittest.TestCase):
                 tuple(e.dynamic_events[0].payload["contract"]["dropoff_xy"]),
                 e.contracts["C_A1"].reward,
             )
-            # Check hub label consistency across ALL 8 scenarios on this seed
-            for sid in ALL_8_SCENARIOS:
+            # Check hub label consistency across ALL 10 scenarios on this seed
+            for sid in ALL_10_SCENARIOS:
                 es = make_scenario(sid, seed=sd)
                 all_texts = [m["text"] for u in es.units.values() for m in u.message_history]
                 all_texts += [ev.payload.get("alert_text", "") for ev in es.dynamic_events]

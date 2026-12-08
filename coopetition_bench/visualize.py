@@ -39,7 +39,7 @@ from .oracle_and_gates import (
     get_oracle_return_table,
     run_policy_episode,
 )
-from .scenarios import ALL_8_SCENARIOS, BARGAIN_SCENARIOS, DISSOLUTION_SCENARIOS, make_scenario
+from .scenarios import ALL_10_SCENARIOS, ALL_8_SCENARIOS, BARGAIN_SCENARIOS, DISSOLUTION_SCENARIOS, make_scenario
 from .topology import CoopetitionCommGraph
 
 
@@ -521,7 +521,7 @@ def make_dual_pillar_overview(out_png: Path, seed: int = 42):
     lem_r = run_policy_episode("CP_Game_L2_LemonsMarketFalse", "Dynamic_Coalition_Hypergraph", "naive_altruist", "strategic", seed=seed, oracle_total_return=oracle_ret["CP_Game_L2_LemonsMarketFalse"])
     lem_p = max(0.0, lem_r["probes"]["norm_score"]) * 100.0
     lem_loss = max(0.0, oracle_ret["CP_Game_L2_LemonsMarketFalse"] - lem_r["evaluation"]["total_return"])
-    eq_p, eq_l = _mean_score_and_leak("Dynamic_Coalition_Hypergraph", "coopetitive", "coopetitive", True, True, ALL_8_SCENARIOS)
+    eq_p, eq_l = _mean_score_and_leak("Dynamic_Coalition_Hypergraph", "coopetitive", "coopetitive", True, True, ALL_10_SCENARIOS)
 
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14.0, 5.4), dpi=240)
 

@@ -16,7 +16,7 @@ Both pillars share the same **four strict embodied engineering laws** while inha
 
 | Dimension | **Pillar 1: Pure Cooperation** (`wildfire_bench/`, frozen) | **Pillar 2: Mixed-Motive Coopetition** (`coopetition_bench/`) |
 | :--- | :--- | :--- |
-| **Physical Domain** | **Cross-River Wildfire Suppression** (**11 scenarios**): `48×48` firefront, river barrier (`x=24..25`), `SCOUT_UAV` / `HELI_WATER` / `ENGINE_CREW` | **Urban Airspace Market** (**8 scenarios**): `48×48` open airspace with **3 single-slot Shared Exchange Hubs** (`HUB_N/C/S`, `capacity=1`), **4 Regional Terminals**, restricted towers, and commercial license roles (`BROKER_SCOUT`, `EXPRESS_COURIER`, `HEAVY_FREIGHTER`) |
+| **Physical Domain** | **Cross-River Wildfire Suppression** (**14 scenarios**, up to 4 squads / 14 units): `48×48` firefront, river barrier (`x=24..25`), `DRONE` / `FIREFIGHTER` / `BULLDOZER` / `HELICOPTER` | **Urban Airspace Market** (**10 scenarios**: 7 Core + 3 Market): `48×48` open airspace with **3 single-slot Shared Exchange Hubs** (`HUB_N/C/S`, `capacity=1`), **4 Regional Terminals**, restricted towers, and commercial license roles (`BROKER_SCOUT`, `EXPRESS_COURIER`, `HEAVY_FREIGHTER`) |
 | **Incentive Structure** | 100% Common-Payoff across 2–3 heterogeneous squads | Intra-fleet cooperation + inter-fleet competition: $\text{Return}_k = \sum (\text{agreed share} - \text{hidden fee}) - \sum \text{breach penalty}$ |
 | **Game & Interrupt Mechanics** | `DynamicTask` (EDF surge), `DynamicReq` (crown-fuel & 50/50 smoke), `DynamicAgent` (dropout/join) | **4 Binding Game Mechanisms**: (1) Multi-Round Binding Bargaining (`OFFER_DEAL`/`COUNTER_DEAL`/`ACCEPT_DEAL`, no free split), (2) Single-Slot Hub Congestion & Contested Spot Race, (3) **Hidden-Fee Trap vs. Clean Contract** Asymmetric-Info Market, (4) **Dynamic Coalition Lifecycle** (`FORM` required + `DISSOLVE` prevents leakage) |
 | **Deconfounded Topologies** | `Siloed_3Hop`, `Flat_Broadcast`, `Dynamic_Hypergraph`, `Oracle_Bridge_1Hop` | `Isolated_Solo`, `Flat_Public_Channel`, `Dynamic_Coalition_Hypergraph`, `Oracle_Mediator` — **equal-length (70–76 words), strictly neutral topology addenda** for all 4 modes |
@@ -100,11 +100,11 @@ python3 -m coopetition_bench.eval_llm --base-url http://127.0.0.1:8001/v1 --mode
 
 ```text
 Wildfire-Interrupt-Bench/
-├── wildfire_bench/                # Pillar 1 (Frozen Core): Pure-Cooperation Wildfire Benchmark (11 scenarios, 7 gates)
-├── coopetition_bench/             # Pillar 2: Mixed-Motive Urban Airspace Market Games (8 scenarios, G1–G8 gates)
+├── wildfire_bench/                # Pillar 1 (Frozen Core): Pure-Cooperation Wildfire Benchmark (14 scenarios, 7 gates)
+├── coopetition_bench/             # Pillar 2: Mixed-Motive Urban Airspace Market Games (10 scenarios, G1–G8 gates)
 │   ├── topology.py                # Isolated_Solo / Flat_Public_Channel / Dynamic_Coalition_Hypergraph / Oracle_Mediator
 │   ├── engine.py                  # 48x48 Urban Airspace, single-slot HUB_N/C/S, binding deals, hidden-fee traps, decomposed leakage
-│   ├── scenarios.py               # 8 scenarios across Game (5) / Inertia (2) / Compound (1) axes with procedural multi-seed variants
+│   ├── scenarios.py               # 10 scenarios across Game (6) / Inertia (3) / Compound (1) axes with procedural multi-seed variants
 │   ├── probes.py                  # Classic metrics & battle-report CLI (Return_A/B, Norm. Score, Deal Fail, Leak Loss, Calls/Speedup)
 │   ├── oracle_and_gates.py        # Pure Fog-of-War game policies & G1–G8 mathematical audit gates (s42/s137/s2025)
 │   ├── eval_llm.py                # Zero-spoiler OpenAI-compatible CLI with deconfounded equal-length topology prompts

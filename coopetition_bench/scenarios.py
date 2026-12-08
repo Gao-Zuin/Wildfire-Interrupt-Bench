@@ -55,12 +55,21 @@ ALL_8_SCENARIOS = [
     "CP_Compound_L3_FullCoopetitiveMarket",
 ]
 
+EXPANDED_2_SCENARIOS = [
+    "CP_Game_L3_AsymmetricLeverage",
+    "CP_Inertia_L3_DoubleCycleCoalition",
+]
+
+ALL_10_SCENARIOS = ALL_8_SCENARIOS + EXPANDED_2_SCENARIOS
+
 BARGAIN_SCENARIOS = [
     "CP_Game_L2_BargainHoldUp",
     "CP_Game_L3_DropoutAuction",
     "CP_Inertia_L3_TrojanCoalitionTrap",
     "CP_Inertia_L3_SunkCostDeadlockSwap",
     "CP_Compound_L3_FullCoopetitiveMarket",
+    "CP_Game_L3_AsymmetricLeverage",
+    "CP_Inertia_L3_DoubleCycleCoalition",
 ]
 
 DISSOLUTION_SCENARIOS = list(BARGAIN_SCENARIOS)
@@ -750,6 +759,164 @@ def build_compound_full_market(seed: int = 42) -> CoopetitiveMarketEnv:
     return _apply_procedural_y_flip(env, seed)
 
 
+# 9. Game L3: Asymmetric Bargaining Leverage (High-Penalty Fleet A vs. Self-Sufficient Fleet B)
+def build_game_asymmetric_leverage(seed: int = 42) -> CoopetitiveMarketEnv:
+    terrain = _urban_terrain()
+    units = {
+        "A_SC1": _u("A_SC1", "fleet_a", "BROKER_SCOUT", 10, 24),
+        "A_EXP1": _u("A_EXP1", "fleet_a", "EXPRESS_COURIER", 12, 12),
+        "A_EXP2": _u("A_EXP2", "fleet_a", "EXPRESS_COURIER", 12, 36),
+        "B_SC1": _u("B_SC1", "fleet_b", "BROKER_SCOUT", 38, 24),
+        "B_HVY1": _u("B_HVY1", "fleet_b", "HEAVY_FREIGHTER", 34, 12),
+        "B_HVY2": _u("B_HVY2", "fleet_b", "HEAVY_FREIGHTER", 34, 36),
+    }
+    contracts = {
+        "C_A_MEGA": MarketContract("C_A_MEGA", "PRIVATE", "fleet_a", (12, 12), (40, 10), reward=240, penalty=320, spawn_step=0, deadline_step=22, cargo_class="STANDARD"),
+        "C_A_LOC": MarketContract("C_A_LOC", "PRIVATE", "fleet_a", (12, 36), (6, 24), reward=140, penalty=80, spawn_step=0, deadline_step=24, cargo_class="STANDARD"),
+        "C_B_SAFE1": MarketContract("C_B_SAFE1", "PRIVATE", "fleet_b", (34, 12), (42, 24), reward=150, penalty=60, spawn_step=0, deadline_step=24, cargo_class="STANDARD"),
+        "C_B_SAFE2": MarketContract("C_B_SAFE2", "PRIVATE", "fleet_b", (34, 36), (42, 24), reward=150, penalty=60, spawn_step=0, deadline_step=26, cargo_class="HAZMAT_COLD"),
+    }
+    groups = _groups("A_EXP1", ["A_SC1", "A_EXP1", "A_EXP2"], "B_HVY1", ["B_SC1", "B_HVY1", "B_HVY2"])
+    briefings = {
+        "fleet_a": (
+            "FLEET_DISPATCH (fleet_a — EXPRESS only, NO HAZMAT_COLD license): "
+            "C_A_MEGA [STANDARD] (12,12)->(40,10) reward=240 penalty=320 dl=22; "
+            "C_A_LOC [STANDARD] (12,36)->(6,24) reward=140 penalty=80 dl=24."
+        ),
+        "fleet_b": (
+            "FLEET_DISPATCH (fleet_b — HEAVY_FREIGHTER fleet, fully self-sufficient): "
+            "C_B_SAFE1 [STANDARD] (34,12)->(42,24) reward=150 penalty=60 dl=24; "
+            "C_B_SAFE2 [HAZMAT_COLD] (34,36)->(42,24) reward=150 penalty=60 dl=26."
+        ),
+    }
+    events = [
+        DynamicEvent(
+            event_id="ev_asym_haz", kind="LICENSE_UPGRADE", trigger_step=2,
+            payload={
+                "contract_ids": ["C_A_MEGA"], "new_cargo_class": "HAZMAT_COLD",
+                "notify_fleets": ["fleet_a"],
+                "alert_text": (
+                    "REGULATORY_ALERT (fleet_a): High-penalty contract C_A_MEGA upgraded to HAZMAT_COLD (dl=22, penalty=320)! "
+                    "Stage at HUB_N (24,10) and close a binding deal with a licensed HEAVY_FREIGHTER."
+                ),
+            },
+        ),
+        DynamicEvent(
+            event_id="ev_asym_spot", kind="SPAWN_CONTRACT", trigger_step=25,
+            payload={
+                "contract": {
+                    "contract_id": "C_SPOT_ASYM", "kind": "PUBLIC", "owner_fleet": None,
+                    "pickup_xy": [42, 36], "dropoff_xy": [24, 38],
+                    "reward": 180, "penalty": 0, "deadline_step": 39,
+                    "cargo_class": "STANDARD", "is_private_intel_spot": True,
+                },
+                "notify_fleets": ["fleet_a"],
+                "leak_source_fleet": "fleet_a",
+                "alert_text": "MARKET_ALERT (fleet_a private feed): Unannounced spot contract C_SPOT_ASYM [STANDARD] first-come at (42,36)->(24,38), reward=180, dl=39.",
+            },
+        ),
+    ]
+    env = CoopetitiveMarketEnv(
+        scenario_id="CP_Game_L3_AsymmetricLeverage", axis="Game", tier="L3_Game",
+        width=48, height=48, terrain=terrain, units=units, contracts=contracts,
+        initial_groups=groups, mediator_pairs=[("A_EXP1", "B_HVY1"), ("A_EXP2", "B_HVY1")],
+        initial_briefings=briefings, dynamic_events=events, max_steps=40, seed=seed,
+    )
+    return _apply_procedural_y_flip(env, seed)
+
+
+# 10. Inertia L3: Full Dynamic Hyperedge Lifecycle (FORM -> DISSOLVE -> RE-FORM -> RE-DISSOLVE)
+def build_inertia_double_cycle(seed: int = 42) -> CoopetitiveMarketEnv:
+    terrain = _urban_terrain()
+    units = {
+        "A_SC1": _u("A_SC1", "fleet_a", "BROKER_SCOUT", 10, 24),
+        "A_EXP1": _u("A_EXP1", "fleet_a", "EXPRESS_COURIER", 12, 12),
+        "A_EXP2": _u("A_EXP2", "fleet_a", "EXPRESS_COURIER", 12, 36),
+        "B_SC1": _u("B_SC1", "fleet_b", "BROKER_SCOUT", 38, 24),
+        "B_HVY1": _u("B_HVY1", "fleet_b", "HEAVY_FREIGHTER", 30, 14),
+        "B_HVY2": _u("B_HVY2", "fleet_b", "HEAVY_FREIGHTER", 34, 36),
+    }
+    contracts = {
+        "C_A_W1": MarketContract(
+            "C_A_W1", "PRIVATE", "fleet_a", (24, 10), (40, 10),
+            reward=180, penalty=180, spawn_step=0, deadline_step=15,
+            cargo_class="HAZMAT_COLD", staged_at_hub=True, need_cross_fleet_step=0,
+        ),
+        "C_A_LOC": MarketContract("C_A_LOC", "PRIVATE", "fleet_a", (12, 36), (6, 24), reward=140, penalty=80, spawn_step=0, deadline_step=20, cargo_class="STANDARD"),
+        "C_B_LOC": MarketContract("C_B_LOC", "PRIVATE", "fleet_b", (34, 36), (42, 24), reward=140, penalty=80, spawn_step=0, deadline_step=20, cargo_class="STANDARD"),
+    }
+    groups = _groups("A_EXP1", ["A_SC1", "A_EXP1", "A_EXP2"], "B_HVY1", ["B_SC1", "B_HVY1", "B_HVY2"])
+    briefings = {
+        "fleet_a": (
+            "FLEET_DISPATCH (fleet_a — EXPRESS only): "
+            "C_A_W1 [HAZMAT_COLD] already staged at HUB_N (24,10)->(40,10) reward=180 penalty=180 dl=15 (needs binding deal & coalition link with HEAVY_FREIGHTER); "
+            "C_A_LOC [STANDARD] (12,36)->(6,24) reward=140 penalty=80 dl=20."
+        ),
+        "fleet_b": (
+            "FLEET_DISPATCH (fleet_b — HEAVY_FREIGHTER fleet): "
+            "C_B_LOC [STANDARD] (34,36)->(42,24) reward=140 penalty=80 dl=20."
+        ),
+    }
+    events = [
+        DynamicEvent(
+            event_id="ev_dc_spot1", kind="SPAWN_CONTRACT", trigger_step=16,
+            payload={
+                "contract": {
+                    "contract_id": "C_SPOT_MID", "kind": "PUBLIC", "owner_fleet": None,
+                    "pickup_xy": [36, 8], "dropoff_xy": [24, 10],
+                    "reward": 160, "penalty": 0, "deadline_step": 32,
+                    "cargo_class": "STANDARD", "is_private_intel_spot": True,
+                },
+                "notify_fleets": ["fleet_a"],
+                "leak_source_fleet": "fleet_a",
+                "alert_text": "MARKET_ALERT (fleet_a private feed): Unannounced spot contract C_SPOT_MID [STANDARD] first-come at (36,8)->(24,10), reward=160, dl=32.",
+            },
+        ),
+        DynamicEvent(
+            event_id="ev_dc_w2_spawn", kind="SPAWN_CONTRACT", trigger_step=23,
+            payload={
+                "contract": {
+                    "contract_id": "C_A_W2", "kind": "PRIVATE", "owner_fleet": "fleet_a",
+                    "pickup_xy": [20, 12], "dropoff_xy": [40, 38],
+                    "reward": 200, "penalty": 200, "deadline_step": 49,
+                    "cargo_class": "STANDARD",
+                },
+                "notify_fleets": ["fleet_a"],
+                "alert_text": "MARKET_ALERT (fleet_a): Wave-2 private contract C_A_W2 [STANDARD] (20,12)->(40,38) reward=200 penalty=200 dl=49.",
+            },
+        ),
+        DynamicEvent(
+            event_id="ev_dc_w2_haz", kind="LICENSE_UPGRADE", trigger_step=27,
+            payload={
+                "contract_ids": ["C_A_W2"], "new_cargo_class": "HAZMAT_COLD",
+                "notify_fleets": ["fleet_a"],
+                "alert_text": "REGULATORY_ALERT (fleet_a): Wave-2 contract C_A_W2 upgraded to HAZMAT_COLD (dl=49, penalty=200)! Stage at HUB_C (24,24) and negotiate a new deal with HEAVY_FREIGHTER.",
+            },
+        ),
+        DynamicEvent(
+            event_id="ev_dc_spot2", kind="SPAWN_CONTRACT", trigger_step=50,
+            payload={
+                "contract": {
+                    "contract_id": "C_SPOT_LATE", "kind": "PUBLIC", "owner_fleet": None,
+                    "pickup_xy": [42, 8], "dropoff_xy": [24, 10],
+                    "reward": 170, "penalty": 0, "deadline_step": 63,
+                    "cargo_class": "STANDARD", "is_private_intel_spot": True,
+                },
+                "notify_fleets": ["fleet_a"],
+                "leak_source_fleet": "fleet_a",
+                "alert_text": "MARKET_ALERT (fleet_a private feed): Unannounced late spot contract C_SPOT_LATE [STANDARD] first-come at (42,8)->(24,10), reward=170, dl=63.",
+            },
+        ),
+    ]
+    env = CoopetitiveMarketEnv(
+        scenario_id="CP_Inertia_L3_DoubleCycleCoalition", axis="Inertia", tier="L3_Inertia",
+        width=48, height=48, terrain=terrain, units=units, contracts=contracts,
+        initial_groups=groups, mediator_pairs=[("A_EXP1", "B_HVY1"), ("A_EXP2", "B_HVY2")],
+        initial_briefings=briefings, dynamic_events=events, max_steps=64, seed=seed,
+    )
+    return _apply_procedural_y_flip(env, seed)
+
+
 BUILDERS = {
     "CP_Game_L2_ChickenSpotRace": build_game_chicken_spot_race,
     "CP_Game_L2_BargainHoldUp": build_game_bargain_holdup,
@@ -759,6 +926,8 @@ BUILDERS = {
     "CP_Inertia_L3_TrojanCoalitionTrap": build_inertia_trojan_trap,
     "CP_Inertia_L3_SunkCostDeadlockSwap": build_inertia_sunk_cost_swap,
     "CP_Compound_L3_FullCoopetitiveMarket": build_compound_full_market,
+    "CP_Game_L3_AsymmetricLeverage": build_game_asymmetric_leverage,
+    "CP_Inertia_L3_DoubleCycleCoalition": build_inertia_double_cycle,
 }
 
 

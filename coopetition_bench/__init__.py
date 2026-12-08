@@ -12,7 +12,7 @@ Distinct market-native spatial & game-theoretic domain (ZERO Wildfire river/role
 """
 from .topology import TOPOS_COOP, CoopetitionCommGraph
 from .engine import CoopetitiveMarketEnv, EXCHANGE_HUBS, UNIT_SPECS
-from .scenarios import ALL_8_SCENARIOS, BARGAIN_SCENARIOS, DISSOLUTION_SCENARIOS, make_scenario
+from .scenarios import ALL_10_SCENARIOS, ALL_8_SCENARIOS, BARGAIN_SCENARIOS, DISSOLUTION_SCENARIOS, make_scenario
 from .probes import compute_game_probes
 
 __all__ = [
@@ -21,6 +21,7 @@ __all__ = [
     "CoopetitiveMarketEnv",
     "EXCHANGE_HUBS",
     "UNIT_SPECS",
+    "ALL_10_SCENARIOS",
     "ALL_8_SCENARIOS",
     "BARGAIN_SCENARIOS",
     "DISSOLUTION_SCENARIOS",

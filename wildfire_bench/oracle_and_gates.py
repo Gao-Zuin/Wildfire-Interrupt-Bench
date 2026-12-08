@@ -26,7 +26,7 @@ import time
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 from .engine import WildfireInterruptEnv, cheb
-from .scenarios import ALL_11_SCENARIOS, ALL_7_SCENARIOS, make_scenario
+from .scenarios import ALL_11_SCENARIOS, ALL_14_SCENARIOS, ALL_7_SCENARIOS, make_scenario
 from .topology import WildfireCommGraph
 
 
@@ -457,7 +457,7 @@ def run_oracle_episode(
 
 def run_all_7_gates(seed: int = 42, verbose: bool = True, scenarios: Optional[List[str]] = None) -> Dict[str, Any]:
     t0 = time.time()
-    scens = list(scenarios or ALL_11_SCENARIOS)
+    scens = list(scenarios or ALL_14_SCENARIOS)
     n = len(scens)
     g1 = [run_oracle_episode(make_scenario(s, seed), "Oracle_Bridge_1Hop") for s in scens]
     g2 = [run_oracle_episode(make_scenario(s, seed), "Siloed_3Hop") for s in scens]

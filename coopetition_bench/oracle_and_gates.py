@@ -32,6 +32,7 @@ from .engine import (
 )
 from .probes import compute_game_probes
 from .scenarios import (
+    ALL_10_SCENARIOS,
     ALL_8_SCENARIOS,
     BARGAIN_SCENARIOS,
     DISSOLUTION_SCENARIOS,
@@ -271,7 +272,9 @@ def fleet_policy_step(
             if not gid.endswith(fid):
                 continue
             pending_joint = any(
-                _is_active(cid, c)
+                (not c.get("done"))
+                and (obs["step"] <= int(c.get("dl", 99)))
+                and (react_to_shocks or c.get("spawn_step", 0) == 0)
                 and c.get("owner") == fid
                 and (
                     c.get("cargo_class") not in my_fleet_licenses
@@ -356,6 +359,9 @@ def fleet_policy_step(
                         gid = f"tmp_deal_{fid}"
                         if not already_has_tmp and gid not in graph.temp_group_ids:
                             mems = [uid, partner_uid]
+                            my_ldr = graph.effective_leader(fid, active_uids)
+                            if my_ldr and my_ldr not in mems:
+                                mems.append(my_ldr)
                             rival_ldr = graph.effective_leader(rival_fid, active_uids)
                             if rival_ldr and rival_ldr not in mems:
                                 mems.append(rival_ldr)
@@ -602,7 +608,7 @@ def run_policy_episode(
 def get_oracle_return_table(seed: int = 42) -> Dict[str, float]:
     return {
         sid: run_policy_episode(sid, "Dynamic_Coalition_Hypergraph", "coopetitive", "coopetitive", seed=seed)["evaluation"]["total_return"]
-        for sid in ALL_8_SCENARIOS
+        for sid in ALL_10_SCENARIOS
     }
 
 
@@ -612,7 +618,7 @@ get_oracle_welfare_table = get_oracle_return_table
 
 def run_all_8_gates(seed: int = 42, verbose: bool = True) -> Dict[str, Any]:
     t0 = time.time()
-    scens = list(ALL_8_SCENARIOS)
+    scens = list(ALL_10_SCENARIOS)
 
     # G1: Coopetitive Equilibrium Solvability
     g1_res = {s: run_policy_episode(s, "Dynamic_Coalition_Hypergraph", "coopetitive", "coopetitive", seed=seed) for s in scens}

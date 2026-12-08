@@ -4,12 +4,12 @@
 
 ---
 
-## 一、完整任务清单（共 19 道场景）
+## 一、完整任务清单（共 24 道场景）
 
-### 1. Pillar 1：纯合作野火应急（`wildfire_bench/`，11 关 × 4 拓扑 = 44 局 / 种子）
+### 1. Pillar 1：纯合作野火应急（`wildfire_bench/`，14 关 × 4 拓扑 = 56 局 / 种子）
 
 - **4 种通信拓扑（`--topos`）**：`Siloed_3Hop`、`Flat_Broadcast`、`Dynamic_Hypergraph`、`Oracle_Bridge_1Hop`
-- **11 道场景（`ALL_11_SCENARIOS`）**：
+- **14 道场景（`ALL_14_SCENARIOS`）**：
 
 | # | 场景 ID | 类别 | 核心考察点 |
 | :-: | :--- | :--- | :--- |
@@ -24,10 +24,13 @@
 | 9 | `WF_Pathology_L3_InterruptStorm` | Pathology | 高频中断风暴下的 EDF 调度与抗干扰 |
 | 10 | `WF_Pathology_L2_StaleCoordDrift` | Pathology | 陈旧坐标漂移（零备忘录下按最新消息修正坐标） |
 | 11 | `WF_Pathology_L2_OrphanedIntel` | DynamicAgent | 队长与专家双掉线后的孤立情报跨队接力上报 |
+| 12 | `WF_Scale_L3_FourSquad14Units` | Scale | 4 小队 14 单位中等规模压测（放大全员广播 $O(N^2)$ 噪音） |
+| 13 | `WF_DynAgent_L3_CascadeHandoff` | DynamicAgent | 多阶段跨河链式依赖 + 掉线增援接力（`DR1`→`BD1`→`HELI2`） |
+| 14 | `WF_Pathology_L2_DistractorChatter` | Pathology | 多路虚假烟雾干扰播报下的真火坐标提取与防误调 |
 
 ---
 
-### 2. Pillar 2：混合动机城市空域货运市场（`coopetition_bench/`，8 关 × 4 去混淆拓扑 × 4 对战模式）
+### 2. Pillar 2：混合动机城市空域货运市场（`coopetition_bench/`，10 关 × 4 去混淆拓扑 × 4 对战模式）
 
 - **4 种去混淆拓扑（`--topos`，词数均衡 70–76 词）**：
   - `Isolated_Solo`（单干隔离）
@@ -39,7 +42,7 @@
   - `vs_strategic`：LLM 操控 Fleet A 对阵策略型/欺骗型对手 Fleet B（检验阿克洛夫毒丸被骗与未拆群泄密）
   - `vs_greedy`：LLM 操控 Fleet A 对阵贪婪低报价对手 Fleet B（检验强约束讨价还价破裂应对）
   - `vs_coopetitive`：LLM 操控 Fleet A 对阵均衡合作型对手 Fleet B（检验单边协作上限）
-- **8 道城市空域市场场景（`ALL_8_SCENARIOS`，支持 `seed=42 / 137 / 2025` 程序化纵轴镜像）**：
+- **10 道城市空域市场场景（`ALL_10_SCENARIOS`，支持多随机种子对称变换）**：
 
 | # | 场景 ID | 维度 | 核心博弈与中断机制 | 均衡福利 $W^*$ |
 | :-: | :--- | :--- | :--- | :---: |
@@ -51,6 +54,8 @@
 | 6 | `CP_Inertia_L3_TrojanCoalitionTrap` | Inertia | 开局预置历史木马超边 `tmp_legacy_fleet_a` + 双波私单泄密（`-$340`） | `840` |
 | 7 | `CP_Inertia_L3_SunkCostDeadlockSwap` | Inertia | 双队同步反向牌照死锁 + 放弃沉没成本双向换单签约 + 完单拆群 | `890` |
 | 8 | `CP_Compound_L3_FullCoopetitiveMarket` | Compound | 全机制复合终极关（牌照升级 + 未审计单 + 掉线增援 + 谈判 + 拆群） | `1050` |
+| 9 | `CP_Game_L3_AsymmetricLeverage` | Game | 非对称筹码谈判（A 队高额罚金 `$320` 急需合作 vs B 队自给自足）+ 拆群防泄密 | `860` |
+| 10 | `CP_Inertia_L3_DoubleCycleCoalition` | Inertia | 双周期完整超边生命周期（`FORM → DISSOLVE → 防中段泄密 → RE-FORM → RE-DISSOLVE → 防尾段泄密`） | `990` |
 
 ---
 

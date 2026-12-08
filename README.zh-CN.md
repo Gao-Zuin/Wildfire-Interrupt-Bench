@@ -16,7 +16,7 @@
 
 | 维度 | **Pillar 1：纯合作跨河野火应急**（`wildfire_bench/`，只读冻结） | **Pillar 2：混合动机城市空域货运市场**（`coopetition_bench/`） |
 | :--- | :--- | :--- |
-| **物理领域与角色** | **11 关**跨河火场救援：`48×48` 连续火线、纵贯河流障碍（`x=24..25`），`SCOUT_UAV` / `HELI_WATER` / `ENGINE_CREW` | **8 关**城市空域货运市场：`48×48` 开放空域 + **3 座单槽共享交换枢纽**（`HUB_N/C/S`，`capacity=1`）+ **4 座区域货站** + 商业牌照角色（`BROKER_SCOUT` / `EXPRESS_COURIER` / `HEAVY_FREIGHTER`） |
+| **物理领域与角色** | **14 关**跨河火场救援（最高 4 小队 14 单位）：`48×48` 连续火线、纵贯河流障碍（`x=24..25`），`DRONE` / `FIREFIGHTER` / `BULLDOZER` / `HELICOPTER` | **10 关**城市空域货运市场（核心竞合 7 关 + 市场信息 3 关）：`48×48` 开放空域 + **3 座公用中转站**（`HUB_N/C/S`，`capacity=1`）+ **4 座区域货站** + 车辆资质分工（`BROKER_SCOUT` / `EXPRESS_COURIER` / `HEAVY_FREIGHTER`） |
 | **收益结构** | 100% 共同利益（跨 2–3 个异构救援小队） | 队内异构合作 + 队间竞合：$\text{Return}_k = \sum (\text{协议分成} - \text{隐藏附加费}) - \sum \text{私单违约罚金}$ |
 | **博弈与动态机制** | `DynamicTask`（紧死线 EDF）、`DynamicReq`（树冠火 & 50/50 烟雾）、`DynamicAgent`（掉线/增援接力） | **四大强约束机制**：(1) **多轮强约束分账谈判**（无免费默认分账，须 `OFFER_DEAL`/`COUNTER_DEAL`/`ACCEPT_DEAL` 达成 `AGREED`）、(2) **单槽枢纽拥堵与中心抢单**、(3) **隐藏附加费陷阱 vs. 优质单（不对称信息验货）**、(4) **动态超边建群/拆群生命周期与主/被动泄密解耦** |
 | **去混淆通信拓扑** | `Siloed_3Hop`、`Flat_Broadcast`、`Dynamic_Hypergraph`、`Oracle_Bridge_1Hop` | `Isolated_Solo`、`Flat_Public_Channel`、`Dynamic_Coalition_Hypergraph`、`Oracle_Mediator`——4 种拓扑均配备**等长（70–76 词）、纯中性机制描述**附录 |
