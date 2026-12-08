@@ -149,7 +149,7 @@ def summarize_run_dir(run_dir: Path):
     _print_table(f"PILLAR 2 REPORT — ALL SCENARIOS ({run_dir}, {len(files)} episodes)", by_mode_all)
     if by_mode_core:
         n_core = sum(len(v) for v in by_mode_core.values())
-        _print_table(f"PILLAR 2 REPORT — CORE COOPETITION 5 SCENARIOS ({n_core} episodes)", by_mode_core)
+        _print_table(f"PILLAR 2 REPORT — CORE COOPETITION {len(BARGAIN_SCENARIOS)} SCENARIOS ({n_core} episodes)", by_mode_core)
 
 
 if __name__ == "__main__":

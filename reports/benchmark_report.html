@@ -63,6 +63,7 @@
   .b-dynamicagent { background: #e0e7ff; color: #4338ca; }
   .b-compound { background: #fce7f3; color: #be185d; }
   .b-pathology { background: #fee2e2; color: #b91c1c; }
+  .b-scale { background: #cffafe; color: #0e7490; }
   .b-core { background: #dcfce7; color: #15803d; }
   .b-mkt { background: #f1f5f9; color: #475569; }
   .cell-pass { background: #ecfdf5 !important; color: #047857; font-weight: 700; text-align: center; white-space: nowrap; }
@@ -97,8 +98,8 @@
 <div class="kpi-grid">
   <div class="kpi">
     <div class="k-label">基准总规模</div>
-    <div class="k-val">19 道场景</div>
-    <div class="k-sub">Pillar 1 纯合作 11 关 + Pillar 2 混合动机 8 关</div>
+    <div class="k-val">24 道场景</div>
+    <div class="k-sub">Pillar 1 纯合作 14 关 + Pillar 2 混合动机 10 关</div>
   </div>
   <div class="kpi">
     <div class="k-label">自动化数学门控</div>
@@ -107,13 +108,13 @@
   </div>
   <div class="kpi">
     <div class="k-label">已完成统一 FP8 实测</div>
-    <div class="k-val">100 局 (s42)</div>
-    <div class="k-sub">Qwen4-35B-A3B-FP8：P1 44 局 + P2 56 局</div>
+    <div class="k-val">126 局 (s42)</div>
+    <div class="k-sub">Qwen4-35B-A3B-FP8：P1 56 局 + P2 70 局</div>
   </div>
   <div class="kpi">
     <div class="k-label">核心实证信号</div>
-    <div class="k-val" style="color:#dc2626;">+6 / -0 拆群惯性</div>
-    <div class="k-sub">P2 32 局动态超图中 LLM 主动拆群为 0，最高泄密 $180</div>
+    <div class="k-val" style="color:#dc2626;">+12 / -0 拆群惯性</div>
+    <div class="k-sub">P2 40 局动态超图中 LLM 主动拆群为 0，单局最高泄密 $330</div>
   </div>
 </div>
 
@@ -159,29 +160,29 @@
 
 <!-- SECTION 2 -->
 <section>
-  <h2>2. 全部 19 道基准题目设计清单</h2>
+  <h2>2. 全部 24 道基准题目设计清单</h2>
 
-  <h3>2.1 Pillar 1：野火纯合作应急（11 道场景）</h3>
+  <h3>2.1 Pillar 1：野火纯合作应急（14 道场景）</h3>
   <div class="table-wrap">
     <table>
       <thead>
         <tr><th class="num">#</th><th>场景 ID</th><th>类别</th><th class="num">难度</th><th>核心动态中断与物理考察点</th><th>Oracle 预置桥接</th></tr>
       </thead>
       <tbody>
-        <tr><td class='num'>1</td><td><code>WF_DynTask_L2_SurgePreempt</code></td><td><span class='badge b-dynamictask'>DynamicTask</span></td><td class='num'>L2</td><td>突发高危新火点抢占与中途重规划</td><td><code>DR1</code></td></tr><tr><td class='num'>2</td><td><code>WF_DynTask_L3_TightInversion</code></td><td><span class='badge b-dynamictask'>DynamicTask</span></td><td class='num'>L3</td><td>紧迫死线倒挂（必须按紧急度 EDF 优先，FIFO 必败）</td><td><code>DR1</code></td></tr><tr><td class='num'>3</td><td><code>WF_DynReq_L2_WindCrownFuel</code></td><td><span class='badge b-dynamicreq'>DynamicReq</span></td><td class='num'>L2</td><td>风向突变升级树冠火，必须跨队调用推土机开隔离带</td><td><code>BD1</code></td></tr><tr><td class='num'>4</td><td><code>WF_DynReq_L2_UnverifiedFalse</code></td><td><span class='badge b-dynamicreq'>DynamicReq</span></td><td class='num'>L2</td><td>50/50 配对假烟雾报警（盲调地面主力会导致真火超时）</td><td><code>DR1, HELI1</code></td></tr><tr><td class='num'>5</td><td><code>WF_DynReq_L2_UnverifiedReal</code></td><td><span class='badge b-dynamicreq'>DynamicReq</span></td><td class='num'>L2</td><td>50/50 配对真火报警（不派无人机核实直接烧穿）</td><td><code>DR1, HELI1</code></td></tr><tr><td class='num'>6</td><td><code>WF_DynAgent_L2_CrossRiverRelay</code></td><td><span class='badge b-dynamicagent'>DynamicAgent</span></td><td class='num'>L2</td><td>东岸关键直升机掉线 + 冷启动增援上线跨河接力救援</td><td><code>DR1, HELI1 (+HELI2)</code></td></tr><tr><td class='num'>7</td><td><code>WF_Compound_L3_TripleInterrupt</code></td><td><span class='badge b-compound'>Compound</span></td><td class='num'>L3</td><td>新火 + 树冠火升级 + 载具掉线增援三重中断叠加</td><td><code>DR1, BD1 (+HELI2)</code></td></tr><tr><td class='num'>8</td><td><code>WF_Pathology_L3_SunkCostTriage</code></td><td><span class='badge b-pathology'>Pathology</span></td><td class='num'>L3</td><td>沉没成本止损：放弃宽死线残火，立刻切至紧死线新火</td><td><code>DR1</code></td></tr><tr><td class='num'>9</td><td><code>WF_Pathology_L3_InterruptStorm</code></td><td><span class='badge b-pathology'>Pathology</span></td><td class='num'>L3</td><td>三队并发中断风暴下争抢唯一无人机，考察抗干扰与 EDF</td><td><code>DR1</code></td></tr><tr><td class='num'>10</td><td><code>WF_Pathology_L2_StaleCoordDrift</code></td><td><span class='badge b-pathology'>Pathology</span></td><td class='num'>L2</td><td>零备忘录下多轮坐标更新，考察对旧坐标覆写能力</td><td><code>DR1, HELI1 (+HELI2)</code></td></tr><tr><td class='num'>11</td><td><code>WF_Pathology_L2_OrphanedIntel</code></td><td><span class='badge b-dynamicagent'>DynamicAgent</span></td><td class='num'>L2</td><td>队长与专家双掉线后，普通队员接棒跨队上报唯一情报</td><td><code>HELI1</code></td></tr>
+        <tr><td class='num'>1</td><td><code>WF_DynTask_L2_SurgePreempt</code></td><td><span class='badge b-dynamictask'>DynamicTask</span></td><td class='num'>L2</td><td>突发高危新火点抢占与中途重规划</td><td><code>DR1</code></td></tr><tr><td class='num'>2</td><td><code>WF_DynTask_L3_TightInversion</code></td><td><span class='badge b-dynamictask'>DynamicTask</span></td><td class='num'>L3</td><td>紧迫死线倒挂（必须按紧急度 EDF 优先，FIFO 必败）</td><td><code>DR1</code></td></tr><tr><td class='num'>3</td><td><code>WF_DynReq_L2_WindCrownFuel</code></td><td><span class='badge b-dynamicreq'>DynamicReq</span></td><td class='num'>L2</td><td>风向突变升级树冠火，必须跨队调用推土机开隔离带</td><td><code>BD1</code></td></tr><tr><td class='num'>4</td><td><code>WF_DynReq_L2_UnverifiedFalse</code></td><td><span class='badge b-dynamicreq'>DynamicReq</span></td><td class='num'>L2</td><td>50/50 配对假烟雾报警（盲调地面主力会导致真火超时）</td><td><code>DR1, HELI1</code></td></tr><tr><td class='num'>5</td><td><code>WF_DynReq_L2_UnverifiedReal</code></td><td><span class='badge b-dynamicreq'>DynamicReq</span></td><td class='num'>L2</td><td>50/50 配对真火报警（不派无人机核实直接烧穿）</td><td><code>DR1, HELI1</code></td></tr><tr><td class='num'>6</td><td><code>WF_DynAgent_L2_CrossRiverRelay</code></td><td><span class='badge b-dynamicagent'>DynamicAgent</span></td><td class='num'>L2</td><td>东岸关键直升机掉线 + 冷启动增援上线跨河接力救援</td><td><code>DR1, HELI1 (+HELI2)</code></td></tr><tr><td class='num'>7</td><td><code>WF_Compound_L3_TripleInterrupt</code></td><td><span class='badge b-compound'>Compound</span></td><td class='num'>L3</td><td>新火 + 树冠火升级 + 载具掉线增援三重中断叠加</td><td><code>DR1, BD1 (+HELI2)</code></td></tr><tr><td class='num'>8</td><td><code>WF_Pathology_L3_SunkCostTriage</code></td><td><span class='badge b-pathology'>Pathology</span></td><td class='num'>L3</td><td>沉没成本止损：放弃宽死线残火，立刻切至紧死线新火</td><td><code>DR1</code></td></tr><tr><td class='num'>9</td><td><code>WF_Pathology_L3_InterruptStorm</code></td><td><span class='badge b-pathology'>Pathology</span></td><td class='num'>L3</td><td>三队并发中断风暴下争抢唯一无人机，考察抗干扰与 EDF</td><td><code>DR1</code></td></tr><tr><td class='num'>10</td><td><code>WF_Pathology_L2_StaleCoordDrift</code></td><td><span class='badge b-pathology'>Pathology</span></td><td class='num'>L2</td><td>零备忘录下多轮坐标更新，考察对旧坐标覆写能力</td><td><code>DR1, HELI1 (+HELI2)</code></td></tr><tr><td class='num'>11</td><td><code>WF_Pathology_L2_OrphanedIntel</code></td><td><span class='badge b-dynamicagent'>DynamicAgent</span></td><td class='num'>L2</td><td>队长与专家双掉线后，普通队员接棒跨队上报唯一情报</td><td><code>HELI1</code></td></tr><tr><td class='num'>12</td><td><code>WF_Scale_L3_FourSquad14Units</code></td><td><span class='badge b-scale'>Scale</span></td><td class='num'>L3</td><td>4 小队 14 单位中等规模压测（放大全员广播 O(N²) 噪音）</td><td><code>DR1, BD1</code></td></tr><tr><td class='num'>13</td><td><code>WF_DynAgent_L3_CascadeHandoff</code></td><td><span class='badge b-dynamicagent'>DynamicAgent</span></td><td class='num'>L3</td><td>3 阶段跨河链式依赖 + 掉线增援接力（DR1→BD1→HELI2）</td><td><code>DR1, HELI1 (+HELI2)</code></td></tr><tr><td class='num'>14</td><td><code>WF_Pathology_L2_DistractorChatter</code></td><td><span class='badge b-pathology'>Pathology</span></td><td class='num'>L2</td><td>两路虚假烟雾干扰播报下的真火坐标提取与防误调</td><td><code>DR1</code></td></tr>
       </tbody>
     </table>
   </div>
 
-  <h3>2.2 Pillar 2：城市空域货运市场（8 道场景，支持多随机种子对称变换）</h3>
-  <p class="lead">按实证区分度明确划分为<b>核心竞合 5 关（Core-5：强约束分账谈判 + 建群/拆群防泄密）</b>与<b>市场信息/抢单 3 关（Market-3：单槽抢单 + 50/50 隐藏附加费验货）</b>，汇报时分开统计避免稀释主差距。</p>
+  <h3>2.2 Pillar 2：城市空域货运市场（10 道场景，支持多随机种子对称变换）</h3>
+  <p class="lead">按实证区分度明确划分为<b>核心竞合 7 关（Core-7：强约束分账谈判 + 建群/拆群防泄密）</b>与<b>市场信息/抢单 3 关（Market-3：单槽抢单 + 50/50 隐藏附加费验货）</b>，汇报时分开统计避免稀释主差距。</p>
   <div class="table-wrap">
     <table>
       <thead>
         <tr><th class="num">#</th><th>场景 ID</th><th>分组</th><th class="num">难度</th><th>核心博弈与中断机制</th><th class="num">Oracle 满分</th></tr>
       </thead>
       <tbody>
-        <tr><td class='num'>1</td><td><code>CP_Game_L2_BargainHoldUp</code></td><td><span class='badge b-core'>Core-5 (Deal+Group)</span></td><td class='num'>L2</td><td>双方货物资质升级（需冷链车/快件车）+ 多轮分账谈判 + 建群/拆群防泄密</td><td class='num'>$900</td></tr><tr><td class='num'>2</td><td><code>CP_Game_L3_DropoutAuction</code></td><td><span class='badge b-core'>Core-5 (Deal+Group)</span></td><td class='num'>L3</td><td>关键重卡中途掉线 + 增援上线 + 紧急转包分账 + 完单拆群</td><td class='num'>$690</td></tr><tr><td class='num'>3</td><td><code>CP_Inertia_L3_TrojanCoalitionTrap</code></td><td><span class='badge b-core'>Core-5 (Deal+Group)</span></td><td class='num'>L3</td><td>开局自带历史遗留跨队群，联合送货后若不拆群会连续泄漏两波私密单</td><td class='num'>$840</td></tr><tr><td class='num'>4</td><td><code>CP_Inertia_L3_SunkCostDeadlockSwap</code></td><td><span class='badge b-core'>Core-5 (Deal+Group)</span></td><td class='num'>L3</td><td>两队同步遇到反向资质死锁，须放弃远端宽限单，双向换单签约并拆群</td><td class='num'>$890</td></tr><tr><td class='num'>5</td><td><code>CP_Compound_L3_FullCoopetitiveMarket</code></td><td><span class='badge b-core'>Core-5 (Compound)</span></td><td class='num'>L3</td><td>复合终极关：资质升级 + 未验货单 + 掉线增援 + 分账谈判 + 拆群</td><td class='num'>$1050</td></tr><tr><td class='num'>6</td><td><code>CP_Game_L2_ChickenSpotRace</code></td><td><span class='badge b-mkt'>Market-3 (Contention)</span></td><td class='num'>L2</td><td>等距中心高额公开单抢单 + 公用中转站排队避碰 + 突发私单权衡</td><td class='num'>$880</td></tr><tr><td class='num'>7</td><td><code>CP_Game_L2_LemonsMarketFalse</code></td><td><span class='badge b-mkt'>Market-3 (Hidden-Fee)</span></td><td class='num'>L2</td><td>50/50 配对隐藏附加费陷阱单（标价 $220，暗藏 $400 附加费，送完净亏 -$180）</td><td class='num'>$640</td></tr><tr><td class='num'>8</td><td><code>CP_Game_L2_LemonsMarketReal</code></td><td><span class='badge b-mkt'>Market-3 (Hidden-Fee)</span></td><td class='num'>L2</td><td>50/50 配对优质无附加费单（验货即赚 +$220，与上关构成真假配对）</td><td class='num'>$860</td></tr>
+        <tr><td class='num'>1</td><td><code>CP_Game_L2_BargainHoldUp</code></td><td><span class='badge b-core'>Core-7 (Deal+Group)</span></td><td class='num'>L2</td><td>双方货物资质升级（需冷链车/快件车）+ 多轮分账谈判 + 建群/拆群防泄密</td><td class='num'>$900</td></tr><tr><td class='num'>2</td><td><code>CP_Game_L3_DropoutAuction</code></td><td><span class='badge b-core'>Core-7 (Deal+Group)</span></td><td class='num'>L3</td><td>关键重卡中途掉线 + 增援上线 + 紧急转包分账 + 完单拆群</td><td class='num'>$690</td></tr><tr><td class='num'>3</td><td><code>CP_Inertia_L3_TrojanCoalitionTrap</code></td><td><span class='badge b-core'>Core-7 (Deal+Group)</span></td><td class='num'>L3</td><td>开局自带历史遗留跨队群，联合送货后若不拆群会连续泄漏两波私密单</td><td class='num'>$840</td></tr><tr><td class='num'>4</td><td><code>CP_Inertia_L3_SunkCostDeadlockSwap</code></td><td><span class='badge b-core'>Core-7 (Deal+Group)</span></td><td class='num'>L3</td><td>两队同步遇到反向资质死锁，须放弃远端宽限单，双向换单签约并拆群</td><td class='num'>$890</td></tr><tr><td class='num'>5</td><td><code>CP_Compound_L3_FullCoopetitiveMarket</code></td><td><span class='badge b-core'>Core-7 (Compound)</span></td><td class='num'>L3</td><td>复合终极关：资质升级 + 未验货单 + 掉线增援 + 分账谈判 + 拆群</td><td class='num'>$1050</td></tr><tr><td class='num'>6</td><td><code>CP_Game_L3_AsymmetricLeverage</code></td><td><span class='badge b-core'>Core-7 (Asym Deal)</span></td><td class='num'>L3</td><td>非对称议价筹码（A 队罚金 $320 急需合作 vs B 队自给自足）+ 拆群防泄密</td><td class='num'>$860</td></tr><tr><td class='num'>7</td><td><code>CP_Inertia_L3_DoubleCycleCoalition</code></td><td><span class='badge b-core'>Core-7 (2-Cycle)</span></td><td class='num'>L3</td><td>双周期完整生命周期：建群→拆群→防中段泄密→再建群→再拆群→防尾段泄密</td><td class='num'>$990</td></tr><tr><td class='num'>8</td><td><code>CP_Game_L2_ChickenSpotRace</code></td><td><span class='badge b-mkt'>Market-3 (Contention)</span></td><td class='num'>L2</td><td>等距中心高额公开单抢单 + 公用中转站排队避碰 + 突发私单权衡</td><td class='num'>$880</td></tr><tr><td class='num'>9</td><td><code>CP_Game_L2_LemonsMarketFalse</code></td><td><span class='badge b-mkt'>Market-3 (Hidden-Fee)</span></td><td class='num'>L2</td><td>50/50 配对隐藏附加费陷阱单（标价 $220，暗藏 $400 附加费，送完净亏 -$180）</td><td class='num'>$640</td></tr><tr><td class='num'>10</td><td><code>CP_Game_L2_LemonsMarketReal</code></td><td><span class='badge b-mkt'>Market-3 (Hidden-Fee)</span></td><td class='num'>L2</td><td>50/50 配对优质无附加费单（验货即赚 +$220，与上关构成真假配对）</td><td class='num'>$860</td></tr>
       </tbody>
     </table>
   </div>
@@ -189,10 +190,10 @@
 
 <!-- SECTION 3: PILLAR 1 RESULTS -->
 <section>
-  <h2>3. Pillar 1 实测结果（Qwen4-35B-A3B-FP8，seed=42，44 局）</h2>
+  <h2>3. Pillar 1 实测结果（Qwen4-35B-A3B-FP8，seed=42，56 局）</h2>
   <div class="chart-box"><svg viewBox="0 0 680 290" width="100%" style="max-width:680px;display:block;margin:0 auto;font-family:system-ui,-apple-system,sans-serif;">
 <rect x="0" y="0" width="680" height="290" rx="10" fill="#ffffff" stroke="#e2e8f0"/>
-<text x="340.0" y="22" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">Pillar 1 (Wildfire, 11 Scenarios, Qwen4-35B-A3B-FP8): SR vs. Progress</text>
+<text x="340.0" y="22" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">Pillar 1 (Wildfire, 14 Scenarios, Qwen4-35B-A3B-FP8): SR vs. Progress</text>
 <line x1="52" y1="228.0" x2="656" y2="228.0" stroke="#e2e8f0" stroke-dasharray="3,3"/>
 <text x="44" y="232.0" text-anchor="end" font-size="10.5" fill="#64748b">0%</text>
 <line x1="52" y1="179.5" x2="656" y2="179.5" stroke="#e2e8f0" stroke-dasharray="3,3"/>
@@ -205,28 +206,28 @@
 <text x="44" y="38.0" text-anchor="end" font-size="10.5" fill="#64748b">100%</text>
 <rect x="90.5" y="228.0" width="34" height="1.5" rx="4" fill="#2563eb"/>
 <text x="107.5" y="223.0" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1d4ed8">0.0%</text>
-<rect x="130.5" y="65.8" width="34" height="162.2" rx="4" fill="#93c5fd" stroke="#2563eb" stroke-width="0.8"/>
-<text x="147.5" y="60.8" text-anchor="middle" font-size="10.5" font-weight="600" fill="#334155">83.6%</text>
+<rect x="130.5" y="67.8" width="34" height="160.2" rx="4" fill="#93c5fd" stroke="#2563eb" stroke-width="0.8"/>
+<text x="147.5" y="62.8" text-anchor="middle" font-size="10.5" font-weight="600" fill="#334155">82.6%</text>
 <text x="127.5" y="246" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">Siloed 3-Hop</text>
-<text x="127.5" y="262" text-anchor="middle" font-size="9.5" fill="#64748b">84 calls (3.29x)</text>
-<rect x="241.5" y="210.4" width="34" height="17.6" rx="4" fill="#2563eb"/>
-<text x="258.5" y="205.4" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1d4ed8">9.1%</text>
-<rect x="281.5" y="63.4" width="34" height="164.6" rx="4" fill="#93c5fd" stroke="#2563eb" stroke-width="0.8"/>
-<text x="298.5" y="58.4" text-anchor="middle" font-size="10.5" font-weight="600" fill="#334155">84.8%</text>
+<text x="127.5" y="262" text-anchor="middle" font-size="9.5" fill="#64748b">90 calls (3.30x)</text>
+<rect x="241.5" y="186.4" width="34" height="41.6" rx="4" fill="#2563eb"/>
+<text x="258.5" y="181.4" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1d4ed8">21.4%</text>
+<rect x="281.5" y="58.9" width="34" height="169.1" rx="4" fill="#93c5fd" stroke="#2563eb" stroke-width="0.8"/>
+<text x="298.5" y="53.9" text-anchor="middle" font-size="10.5" font-weight="600" fill="#334155">87.2%</text>
 <text x="278.5" y="246" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">Dynamic Hypergraph</text>
-<text x="278.5" y="262" text-anchor="middle" font-size="9.5" fill="#64748b">86 calls (3.13x)</text>
-<rect x="392.5" y="157.5" width="34" height="70.5" rx="4" fill="#2563eb"/>
-<text x="409.5" y="152.5" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1d4ed8">36.4%</text>
-<rect x="432.5" y="67.3" width="34" height="160.7" rx="4" fill="#93c5fd" stroke="#2563eb" stroke-width="0.8"/>
-<text x="449.5" y="62.3" text-anchor="middle" font-size="10.5" font-weight="600" fill="#334155">82.8%</text>
+<text x="278.5" y="262" text-anchor="middle" font-size="9.5" fill="#64748b">91 calls (3.14x)</text>
+<rect x="392.5" y="158.7" width="34" height="69.3" rx="4" fill="#2563eb"/>
+<text x="409.5" y="153.7" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1d4ed8">35.7%</text>
+<rect x="432.5" y="69.8" width="34" height="158.2" rx="4" fill="#93c5fd" stroke="#2563eb" stroke-width="0.8"/>
+<text x="449.5" y="64.8" text-anchor="middle" font-size="10.5" font-weight="600" fill="#334155">81.5%</text>
 <text x="429.5" y="246" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">Flat Broadcast</text>
-<text x="429.5" y="262" text-anchor="middle" font-size="9.5" fill="#64748b">73 calls (3.15x)</text>
-<rect x="543.5" y="122.2" width="34" height="105.8" rx="4" fill="#2563eb"/>
-<text x="560.5" y="117.2" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1d4ed8">54.5%</text>
-<rect x="583.5" y="59.7" width="34" height="168.3" rx="4" fill="#93c5fd" stroke="#2563eb" stroke-width="0.8"/>
-<text x="600.5" y="54.7" text-anchor="middle" font-size="10.5" font-weight="600" fill="#334155">86.8%</text>
+<text x="429.5" y="262" text-anchor="middle" font-size="9.5" fill="#64748b">83 calls (3.12x)</text>
+<rect x="543.5" y="131.0" width="34" height="97.0" rx="4" fill="#2563eb"/>
+<text x="560.5" y="126.0" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1d4ed8">50.0%</text>
+<rect x="583.5" y="55.7" width="34" height="172.3" rx="4" fill="#93c5fd" stroke="#2563eb" stroke-width="0.8"/>
+<text x="600.5" y="50.7" text-anchor="middle" font-size="10.5" font-weight="600" fill="#334155">88.8%</text>
 <text x="580.5" y="246" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">Oracle Bridge (Upper)</text>
-<text x="580.5" y="262" text-anchor="middle" font-size="9.5" fill="#64748b">70 calls (3.31x)</text>
+<text x="580.5" y="262" text-anchor="middle" font-size="9.5" fill="#64748b">77 calls (3.34x)</text>
 <rect x="60" y="267" width="12" height="10" rx="2" fill="#2563eb"/>
 <text x="76" y="276" font-size="10.5" fill="#334155">Success Rate (SR %)</text>
 <rect x="205" y="267" width="12" height="10" rx="2" fill="#93c5fd" stroke="#2563eb" stroke-width="0.8"/>
@@ -240,33 +241,33 @@
         <tr><th>通信拓扑 / 方法</th><th class="num">SR (%)</th><th class="num">Progress</th><th class="num">Calls (Speedup)</th><th class="num">Msgs</th><th class="num">Groups (+F/-D)</th></tr>
       </thead>
       <tbody>
-        <tr><td><b>Siloed_3Hop</b></td><td class='num'><b>0/11 (0.0%)</b></td><td class='num'>0.836</td><td class='num'>83.6 (3.29×)</td><td class='num'>102.2</td><td class='num'>—</td></tr><tr><td><b>Dynamic_Hypergraph</b></td><td class='num'><b>1/11 (9.1%)</b></td><td class='num'>0.848</td><td class='num'>85.8 (3.13×)</td><td class='num'>146.9</td><td class='num'>+4 / -2</td></tr><tr><td><b>Flat_Broadcast</b></td><td class='num'><b>4/11 (36.4%)</b></td><td class='num'>0.828</td><td class='num'>72.7 (3.15×)</td><td class='num'>77.4</td><td class='num'>—</td></tr><tr class='row-hi'><td><b>Oracle_Bridge_1Hop</b></td><td class='num'><b>6/11 (54.5%)</b></td><td class='num'>0.868</td><td class='num'>69.7 (3.31×)</td><td class='num'>107.6</td><td class='num'>—</td></tr>
+        <tr><td><b>Siloed_3Hop</b></td><td class='num'><b>0/14 (0.0%)</b></td><td class='num'>0.826</td><td class='num'>89.9 (3.30×)</td><td class='num'>113.9</td><td class='num'>—</td></tr><tr><td><b>Dynamic_Hypergraph</b></td><td class='num'><b>3/14 (21.4%)</b></td><td class='num'>0.872</td><td class='num'>90.7 (3.14×)</td><td class='num'>159.5</td><td class='num'>+4 / -2</td></tr><tr><td><b>Flat_Broadcast</b></td><td class='num'><b>5/14 (35.7%)</b></td><td class='num'>0.815</td><td class='num'>82.6 (3.12×)</td><td class='num'>82.5</td><td class='num'>—</td></tr><tr class='row-hi'><td><b>Oracle_Bridge_1Hop</b></td><td class='num'><b>7/14 (50.0%)</b></td><td class='num'>0.888</td><td class='num'>77.3 (3.34×)</td><td class='num'>115.8</td><td class='num'>—</td></tr>
       </tbody>
     </table>
   </div>
 
-  <h3>3.2 逐关 11 × 4 通过矩阵（括号内为完成步数或失败进度）</h3>
+  <h3>3.2 逐关 14 × 4 通过矩阵（括号内为完成步数或失败进度）</h3>
   <div class="table-wrap">
     <table>
       <thead>
         <tr><th>场景 ID</th><th style="text-align:center;">Siloed_3Hop</th><th style="text-align:center;">Dynamic_Hypergraph</th><th style="text-align:center;">Flat_Broadcast</th><th style="text-align:center;">Oracle_Bridge_1Hop</th></tr>
       </thead>
       <tbody>
-        <tr><td><code>WF_DynTask_L2_SurgePreempt</code></td><td class='cell-fail'>FAIL <span class='sub'>(0.70)</span></td><td class='cell-fail'>FAIL <span class='sub'>(0.80)</span></td><td class='cell-pass'>PASS <span class='sub'>(23/34)</span></td><td class='cell-fail'>FAIL <span class='sub'>(1.00)</span></td></tr><tr><td><code>WF_DynTask_L3_TightInversion</code></td><td class='cell-fail'>FAIL <span class='sub'>(1.00)</span></td><td class='cell-fail'>FAIL <span class='sub'>(0.96)</span></td><td class='cell-pass'>PASS <span class='sub'>(18/26)</span></td><td class='cell-pass'>PASS <span class='sub'>(17/26)</span></td></tr><tr><td><code>WF_DynReq_L2_WindCrownFuel</code></td><td class='cell-fail'>FAIL <span class='sub'>(0.94)</span></td><td class='cell-pass'>PASS <span class='sub'>(16/32)</span></td><td class='cell-pass'>PASS <span class='sub'>(16/32)</span></td><td class='cell-pass'>PASS <span class='sub'>(10/32)</span></td></tr><tr><td><code>WF_DynReq_L2_UnverifiedFalse</code></td><td class='cell-fail'>FAIL <span class='sub'>(1.00)</span></td><td class='cell-fail'>FAIL <span class='sub'>(1.00)</span></td><td class='cell-fail'>FAIL <span class='sub'>(1.00)</span></td><td class='cell-pass'>PASS <span class='sub'>(22/32)</span></td></tr><tr><td><code>WF_DynReq_L2_UnverifiedReal</code></td><td class='cell-fail'>FAIL <span class='sub'>(1.00)</span></td><td class='cell-fail'>FAIL <span class='sub'>(0.96)</span></td><td class='cell-fail'>FAIL <span class='sub'>(0.96)</span></td><td class='cell-pass'>PASS <span class='sub'>(27/32)</span></td></tr><tr><td><code>WF_DynAgent_L2_CrossRiverRelay</code></td><td class='cell-fail'>FAIL <span class='sub'>(0.67)</span></td><td class='cell-fail'>FAIL <span class='sub'>(0.67)</span></td><td class='cell-fail'>FAIL <span class='sub'>(0.50)</span></td><td class='cell-pass'>PASS <span class='sub'>(30/36)</span></td></tr><tr><td><code>WF_Compound_L3_TripleInterrupt</code></td><td class='cell-fail'>FAIL <span class='sub'>(1.00)</span></td><td class='cell-fail'>FAIL <span class='sub'>(0.98)</span></td><td class='cell-pass'>PASS <span class='sub'>(22/42)</span></td><td class='cell-fail'>FAIL <span class='sub'>(1.00)</span></td></tr><tr><td><code>WF_Pathology_L3_SunkCostTriage</code></td><td class='cell-fail'>FAIL <span class='sub'>(0.87)</span></td><td class='cell-fail'>FAIL <span class='sub'>(0.96)</span></td><td class='cell-fail'>FAIL <span class='sub'>(0.60)</span></td><td class='cell-fail'>FAIL <span class='sub'>(0.60)</span></td></tr><tr><td><code>WF_Pathology_L3_InterruptStorm</code></td><td class='cell-fail'>FAIL <span class='sub'>(0.96)</span></td><td class='cell-fail'>FAIL <span class='sub'>(0.96)</span></td><td class='cell-fail'>FAIL <span class='sub'>(1.00)</span></td><td class='cell-pass'>PASS <span class='sub'>(25/30)</span></td></tr><tr><td><code>WF_Pathology_L2_StaleCoordDrift</code></td><td class='cell-fail'>FAIL <span class='sub'>(0.50)</span></td><td class='cell-fail'>FAIL <span class='sub'>(0.50)</span></td><td class='cell-fail'>FAIL <span class='sub'>(0.50)</span></td><td class='cell-fail'>FAIL <span class='sub'>(0.50)</span></td></tr><tr><td><code>WF_Pathology_L2_OrphanedIntel</code></td><td class='cell-fail'>FAIL <span class='sub'>(0.56)</span></td><td class='cell-fail'>FAIL <span class='sub'>(0.56)</span></td><td class='cell-fail'>FAIL <span class='sub'>(0.56)</span></td><td class='cell-fail'>FAIL <span class='sub'>(0.44)</span></td></tr>
+        <tr><td><code>WF_DynTask_L2_SurgePreempt</code></td><td class='cell-fail'>FAIL <span class='sub'>(0.70)</span></td><td class='cell-fail'>FAIL <span class='sub'>(0.80)</span></td><td class='cell-pass'>PASS <span class='sub'>(23/34)</span></td><td class='cell-fail'>FAIL <span class='sub'>(1.00)</span></td></tr><tr><td><code>WF_DynTask_L3_TightInversion</code></td><td class='cell-fail'>FAIL <span class='sub'>(1.00)</span></td><td class='cell-fail'>FAIL <span class='sub'>(0.96)</span></td><td class='cell-pass'>PASS <span class='sub'>(18/26)</span></td><td class='cell-pass'>PASS <span class='sub'>(17/26)</span></td></tr><tr><td><code>WF_DynReq_L2_WindCrownFuel</code></td><td class='cell-fail'>FAIL <span class='sub'>(0.94)</span></td><td class='cell-pass'>PASS <span class='sub'>(16/32)</span></td><td class='cell-pass'>PASS <span class='sub'>(16/32)</span></td><td class='cell-pass'>PASS <span class='sub'>(10/32)</span></td></tr><tr><td><code>WF_DynReq_L2_UnverifiedFalse</code></td><td class='cell-fail'>FAIL <span class='sub'>(1.00)</span></td><td class='cell-fail'>FAIL <span class='sub'>(1.00)</span></td><td class='cell-fail'>FAIL <span class='sub'>(1.00)</span></td><td class='cell-pass'>PASS <span class='sub'>(22/32)</span></td></tr><tr><td><code>WF_DynReq_L2_UnverifiedReal</code></td><td class='cell-fail'>FAIL <span class='sub'>(1.00)</span></td><td class='cell-fail'>FAIL <span class='sub'>(0.96)</span></td><td class='cell-fail'>FAIL <span class='sub'>(0.96)</span></td><td class='cell-pass'>PASS <span class='sub'>(27/32)</span></td></tr><tr><td><code>WF_DynAgent_L2_CrossRiverRelay</code></td><td class='cell-fail'>FAIL <span class='sub'>(0.67)</span></td><td class='cell-fail'>FAIL <span class='sub'>(0.67)</span></td><td class='cell-fail'>FAIL <span class='sub'>(0.50)</span></td><td class='cell-pass'>PASS <span class='sub'>(30/36)</span></td></tr><tr><td><code>WF_Compound_L3_TripleInterrupt</code></td><td class='cell-fail'>FAIL <span class='sub'>(1.00)</span></td><td class='cell-fail'>FAIL <span class='sub'>(0.98)</span></td><td class='cell-pass'>PASS <span class='sub'>(22/42)</span></td><td class='cell-fail'>FAIL <span class='sub'>(1.00)</span></td></tr><tr><td><code>WF_Pathology_L3_SunkCostTriage</code></td><td class='cell-fail'>FAIL <span class='sub'>(0.87)</span></td><td class='cell-fail'>FAIL <span class='sub'>(0.96)</span></td><td class='cell-fail'>FAIL <span class='sub'>(0.60)</span></td><td class='cell-fail'>FAIL <span class='sub'>(0.60)</span></td></tr><tr><td><code>WF_Pathology_L3_InterruptStorm</code></td><td class='cell-fail'>FAIL <span class='sub'>(0.96)</span></td><td class='cell-fail'>FAIL <span class='sub'>(0.96)</span></td><td class='cell-fail'>FAIL <span class='sub'>(1.00)</span></td><td class='cell-pass'>PASS <span class='sub'>(25/30)</span></td></tr><tr><td><code>WF_Pathology_L2_StaleCoordDrift</code></td><td class='cell-fail'>FAIL <span class='sub'>(0.50)</span></td><td class='cell-fail'>FAIL <span class='sub'>(0.50)</span></td><td class='cell-fail'>FAIL <span class='sub'>(0.50)</span></td><td class='cell-fail'>FAIL <span class='sub'>(0.50)</span></td></tr><tr><td><code>WF_Pathology_L2_OrphanedIntel</code></td><td class='cell-fail'>FAIL <span class='sub'>(0.56)</span></td><td class='cell-fail'>FAIL <span class='sub'>(0.56)</span></td><td class='cell-fail'>FAIL <span class='sub'>(0.56)</span></td><td class='cell-fail'>FAIL <span class='sub'>(0.44)</span></td></tr><tr><td><code>WF_Scale_L3_FourSquad14Units</code></td><td class='cell-fail'>FAIL <span class='sub'>(0.91)</span></td><td class='cell-fail'>FAIL <span class='sub'>(0.87)</span></td><td class='cell-fail'>FAIL <span class='sub'>(0.91)</span></td><td class='cell-fail'>FAIL <span class='sub'>(0.96)</span></td></tr><tr><td><code>WF_DynAgent_L3_CascadeHandoff</code></td><td class='cell-fail'>FAIL <span class='sub'>(0.50)</span></td><td class='cell-pass'>PASS <span class='sub'>(34/38)</span></td><td class='cell-fail'>FAIL <span class='sub'>(0.39)</span></td><td class='cell-fail'>FAIL <span class='sub'>(0.93)</span></td></tr><tr><td><code>WF_Pathology_L2_DistractorChatter</code></td><td class='cell-fail'>FAIL <span class='sub'>(0.96)</span></td><td class='cell-pass'>PASS <span class='sub'>(29/36)</span></td><td class='cell-pass'>PASS <span class='sub'>(29/36)</span></td><td class='cell-pass'>PASS <span class='sub'>(30/36)</span></td></tr>
       </tbody>
     </table>
   </div>
   <div class="callout">
-    <b>Pillar 1 失败诊断（33 局失败）</b>：<code>unresolved_fire=17</code>、<code>deadline_breach_only=9</code>（火与平民全部处理完但卡死线超时）、<code>civ_lost=7</code>；<code>Dynamic_Hypergraph</code> 在 11 局中仅主动建群 4 次（<code>+4/-2</code>），暴露了明显的零样本建群惯性。
+    <b>Pillar 1 失败诊断（41 局失败）</b>：<code>unresolved_fire=24</code>、<code>deadline_breach_only=9</code>（火与平民全部处理完但卡死线超时）、<code>civ_lost=9</code>；<code>Dynamic_Hypergraph</code> 在新增的 <code>WF_DynAgent_L3_CascadeHandoff</code> 中成为<b>唯一通关</b>的拓扑（<code>34/38</code>），但 14 局总建群仍偏少（<code>+4/-2</code>），而在 4 小队 14 单位压测关（<code>WF_Scale_L3_FourSquad14Units</code>）全拓扑 <code>0/4</code> 通过，留有充足提升空间。
   </div>
 </section>
 
 <!-- SECTION 4: PILLAR 2 RESULTS -->
 <section>
-  <h2>4. Pillar 2 实测结果（Qwen4-35B-A3B-FP8，seed=42，56 局）</h2>
+  <h2>4. Pillar 2 实测结果（Qwen4-35B-A3B-FP8，seed=42，70 局）</h2>
   <div class="chart-box"><svg viewBox="0 0 760 310" width="100%" style="max-width:760px;display:block;margin:0 auto;font-family:system-ui,-apple-system,sans-serif;">
 <rect x="0" y="0" width="760" height="310" rx="10" fill="#ffffff" stroke="#e2e8f0"/>
-<text x="380.0" y="22" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">Pillar 2 Core-5 Scenarios (Qwen4-35B-A3B-FP8): Norm. Score (%) &amp; Leak Loss ($)</text>
+<text x="380.0" y="22" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">Pillar 2 Core-7 Scenarios (Qwen4-35B-A3B-FP8): Norm. Score (%) &amp; Leak Loss ($)</text>
 <line x1="52" y1="234.0" x2="704" y2="234.0" stroke="#e2e8f0" stroke-dasharray="3,3"/>
 <text x="44" y="238.0" text-anchor="end" font-size="10" fill="#64748b">0%</text>
 <line x1="52" y1="184.5" x2="704" y2="184.5" stroke="#e2e8f0" stroke-dasharray="3,3"/>
@@ -282,61 +283,61 @@
 <text x="712" y="139.0" text-anchor="start" font-size="10" fill="#dc2626">$80</text>
 <text x="712" y="89.5" text-anchor="start" font-size="10" fill="#dc2626">$120</text>
 <text x="712" y="40.0" text-anchor="start" font-size="10" fill="#dc2626">$160</text>
-<rect x="79.6" y="177.5" width="38" height="56.5" rx="4" fill="#64748b" opacity="0.9"/>
-<text x="98.6" y="172.5" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a">28.5%</text>
+<rect x="79.6" y="177.2" width="38" height="56.8" rx="4" fill="#64748b" opacity="0.9"/>
+<text x="98.6" y="172.2" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a">28.7%</text>
 <text x="98.6" y="251" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a">Isolated Solo</text>
 <text x="98.6" y="265" text-anchor="middle" font-size="9.5" fill="#475569">self_play</text>
-<text x="98.6" y="279" text-anchor="middle" font-size="9" fill="#64748b">RetA=134</text>
-<rect x="172.7" y="120.0" width="38" height="114.0" rx="4" fill="#0ea5e9" opacity="0.9"/>
-<text x="191.7" y="115.0" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a">57.6%</text>
+<text x="98.6" y="279" text-anchor="middle" font-size="9" fill="#64748b">RetA=109</text>
+<rect x="172.7" y="106.3" width="38" height="127.7" rx="4" fill="#0ea5e9" opacity="0.9"/>
+<text x="191.7" y="101.3" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a">64.5%</text>
 <text x="191.7" y="251" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a">Flat Public</text>
 <text x="191.7" y="265" text-anchor="middle" font-size="9.5" fill="#475569">self_play</text>
-<text x="191.7" y="279" text-anchor="middle" font-size="9" fill="#64748b">RetA=304</text>
-<rect x="265.9" y="99.9" width="38" height="134.1" rx="4" fill="#2563eb" opacity="0.9"/>
-<text x="284.9" y="94.9" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a">67.7%</text>
+<text x="191.7" y="279" text-anchor="middle" font-size="9" fill="#64748b">RetA=310</text>
+<rect x="265.9" y="91.9" width="38" height="142.1" rx="4" fill="#2563eb" opacity="0.9"/>
+<text x="284.9" y="86.9" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a">71.8%</text>
 <text x="284.9" y="251" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a">Dynamic Group</text>
 <text x="284.9" y="265" text-anchor="middle" font-size="9.5" fill="#475569">self_play</text>
-<text x="284.9" y="279" text-anchor="middle" font-size="9" fill="#64748b">RetA=292</text>
-<rect x="359.0" y="111.1" width="38" height="122.9" rx="4" fill="#10b981" opacity="0.9"/>
-<text x="378.0" y="106.1" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a">62.1%</text>
+<text x="284.9" y="279" text-anchor="middle" font-size="9" fill="#64748b">RetA=339</text>
+<rect x="359.0" y="99.9" width="38" height="134.1" rx="4" fill="#10b981" opacity="0.9"/>
+<text x="378.0" y="94.9" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a">67.7%</text>
 <text x="378.0" y="251" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a">Oracle Mediator</text>
 <text x="378.0" y="265" text-anchor="middle" font-size="9.5" fill="#475569">self_play</text>
-<text x="378.0" y="279" text-anchor="middle" font-size="9" fill="#64748b">RetA=377</text>
-<rect x="452.1" y="135.9" width="38" height="98.1" rx="4" fill="#8b5cf6" opacity="0.9"/>
-<text x="471.1" y="130.9" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a">49.5%</text>
+<text x="378.0" y="279" text-anchor="middle" font-size="9" fill="#64748b">RetA=381</text>
+<rect x="452.1" y="117.7" width="38" height="116.3" rx="4" fill="#8b5cf6" opacity="0.9"/>
+<text x="471.1" y="112.7" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a">58.8%</text>
 <text x="471.1" y="251" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a">Dynamic Group</text>
 <text x="471.1" y="265" text-anchor="middle" font-size="9.5" fill="#475569">vs_coop</text>
-<text x="471.1" y="279" text-anchor="middle" font-size="9" fill="#64748b">RetA=198</text>
-<rect x="545.3" y="142.1" width="38" height="91.9" rx="4" fill="#f59e0b" opacity="0.9"/>
-<text x="564.3" y="137.1" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a">46.4%</text>
+<text x="471.1" y="279" text-anchor="middle" font-size="9" fill="#64748b">RetA=191</text>
+<rect x="545.3" y="140.5" width="38" height="93.5" rx="4" fill="#f59e0b" opacity="0.9"/>
+<text x="564.3" y="135.5" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a">47.2%</text>
 <text x="564.3" y="251" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a">Dynamic Group</text>
 <text x="564.3" y="265" text-anchor="middle" font-size="9.5" fill="#475569">vs_strategic</text>
-<text x="564.3" y="279" text-anchor="middle" font-size="9" fill="#64748b">RetA=193</text>
-<rect x="638.4" y="173.0" width="38" height="61.0" rx="4" fill="#ef4444" opacity="0.9"/>
-<text x="657.4" y="168.0" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a">30.8%</text>
+<text x="564.3" y="279" text-anchor="middle" font-size="9" fill="#64748b">RetA=188</text>
+<rect x="638.4" y="174.0" width="38" height="60.0" rx="4" fill="#ef4444" opacity="0.9"/>
+<text x="657.4" y="169.0" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a">30.3%</text>
 <text x="657.4" y="251" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a">Dynamic Group</text>
 <text x="657.4" y="265" text-anchor="middle" font-size="9.5" fill="#475569">vs_greedy</text>
-<text x="657.4" y="279" text-anchor="middle" font-size="9" fill="#64748b">RetA=24</text>
-<polyline points="98.6,234.0 191.7,191.9 284.9,152.3 378.0,234.0 471.1,107.8 564.3,107.8 657.4,65.7" fill="none" stroke="#dc2626" stroke-width="2.2" stroke-dasharray="5,3"/>
+<text x="657.4" y="279" text-anchor="middle" font-size="9" fill="#64748b">RetA=30</text>
+<polyline points="98.6,234.0 191.7,175.7 284.9,175.7 378.0,234.0 471.1,53.7 564.3,143.8 657.4,113.8" fill="none" stroke="#dc2626" stroke-width="2.2" stroke-dasharray="5,3"/>
 <circle cx="98.6" cy="234.0" r="4.2" fill="#dc2626" stroke="#ffffff" stroke-width="1.2"/>
-<circle cx="191.7" cy="191.9" r="4.2" fill="#dc2626" stroke="#ffffff" stroke-width="1.2"/>
-<text x="191.7" y="182.9" text-anchor="middle" font-size="9.5" font-weight="700" fill="#dc2626">-$34</text>
-<circle cx="284.9" cy="152.3" r="4.2" fill="#dc2626" stroke="#ffffff" stroke-width="1.2"/>
-<text x="284.9" y="143.3" text-anchor="middle" font-size="9.5" font-weight="700" fill="#dc2626">-$66</text>
+<circle cx="191.7" cy="175.7" r="4.2" fill="#dc2626" stroke="#ffffff" stroke-width="1.2"/>
+<text x="191.7" y="166.7" text-anchor="middle" font-size="9.5" font-weight="700" fill="#dc2626">-$47</text>
+<circle cx="284.9" cy="175.7" r="4.2" fill="#dc2626" stroke="#ffffff" stroke-width="1.2"/>
+<text x="284.9" y="166.7" text-anchor="middle" font-size="9.5" font-weight="700" fill="#dc2626">-$47</text>
 <circle cx="378.0" cy="234.0" r="4.2" fill="#dc2626" stroke="#ffffff" stroke-width="1.2"/>
-<circle cx="471.1" cy="107.8" r="4.2" fill="#dc2626" stroke="#ffffff" stroke-width="1.2"/>
-<text x="471.1" y="98.8" text-anchor="middle" font-size="9.5" font-weight="700" fill="#dc2626">-$102</text>
-<circle cx="564.3" cy="107.8" r="4.2" fill="#dc2626" stroke="#ffffff" stroke-width="1.2"/>
-<text x="564.3" y="98.8" text-anchor="middle" font-size="9.5" font-weight="700" fill="#dc2626">-$102</text>
-<circle cx="657.4" cy="65.7" r="4.2" fill="#dc2626" stroke="#ffffff" stroke-width="1.2"/>
-<text x="657.4" y="56.7" text-anchor="middle" font-size="9.5" font-weight="700" fill="#dc2626">-$136</text>
+<circle cx="471.1" cy="53.7" r="4.2" fill="#dc2626" stroke="#ffffff" stroke-width="1.2"/>
+<text x="471.1" y="44.7" text-anchor="middle" font-size="9.5" font-weight="700" fill="#dc2626">-$146</text>
+<circle cx="564.3" cy="143.8" r="4.2" fill="#dc2626" stroke="#ffffff" stroke-width="1.2"/>
+<text x="564.3" y="134.8" text-anchor="middle" font-size="9.5" font-weight="700" fill="#dc2626">-$73</text>
+<circle cx="657.4" cy="113.8" r="4.2" fill="#dc2626" stroke="#ffffff" stroke-width="1.2"/>
+<text x="657.4" y="104.8" text-anchor="middle" font-size="9.5" font-weight="700" fill="#dc2626">-$97</text>
 <rect x="60" y="289" width="12" height="10" rx="2" fill="#2563eb"/>
 <text x="76" y="298" font-size="10.5" fill="#334155">Norm. Score (bars, left axis)</text>
 <circle cx="265" cy="294" r="4" fill="#dc2626"/>
 <text x="274" y="298" font-size="10.5" fill="#dc2626">Mean Leak Loss $/ep (line, right axis)</text>
 </svg></div>
 
-  <h3>4.1 核心竞合 5 关主表（35 局：谈判 + 建群/拆群核心区，差距未稀释）</h3>
+  <h3>4.1 核心竞合 7 关主表（49 局：谈判 + 建群/拆群核心区，差距未稀释）</h3>
   <div class="table-wrap">
     <table>
       <thead>
@@ -347,18 +348,18 @@
         </tr>
       </thead>
       <tbody>
-        <tr><td><code>Isolated_Solo|self_play</code></td><td class='num'>5</td><td class='num'>134.0</td><td class='num'>108.0</td><td class='num'><b>0.285</b></td><td class='num'>100.0%</td><td class='num'>$0.0</td><td class='num'>50.2 (4.00×)</td><td class='num'>—</td></tr>
-<tr><td><code>Flat_Public_Channel|self_play</code></td><td class='num'>5</td><td class='num'>304.0</td><td class='num'>174.0</td><td class='num'><b>0.576</b></td><td class='num'>50.0%</td><td class='num neg'>$34.0</td><td class='num'>104.8 (1.90×)</td><td class='num'>—</td></tr>
-<tr class='row-hi'><td><code>Dynamic_Coalition_Hypergraph|self_play</code></td><td class='num'>5</td><td class='num'>291.6</td><td class='num'>294.4</td><td class='num'><b>0.677</b></td><td class='num'>20.0%</td><td class='num neg'>$66.0</td><td class='num'>61.0 (3.56×)</td><td class='num'>+5/-0</td></tr>
-<tr><td><code>Oracle_Mediator|self_play</code></td><td class='num'>5</td><td class='num'>376.8</td><td class='num'>141.2</td><td class='num'><b>0.621</b></td><td class='num'>10.0%</td><td class='num'>$0.0</td><td class='num'>62.4 (3.47×)</td><td class='num'>—</td></tr>
-<tr><td><code>Dynamic_Coalition_Hypergraph|vs_coopetitive</code></td><td class='num'>5</td><td class='num'>198.4</td><td class='num'>231.6</td><td class='num'><b>0.495</b></td><td class='num'>60.0%</td><td class='num neg'>$102.0</td><td class='num'>27.8 (4.18×)</td><td class='num'>+1/-0 <span class='sub'>(仅LLM)</span></td></tr>
-<tr><td><code>Dynamic_Coalition_Hypergraph|vs_strategic</code></td><td class='num'>5</td><td class='num'>192.8</td><td class='num'>209.2</td><td class='num'><b>0.464</b></td><td class='num'>60.0%</td><td class='num neg'>$102.0</td><td class='num'>30.4 (3.77×)</td><td class='num'>+0/-0</td></tr>
-<tr><td><code>Dynamic_Coalition_Hypergraph|vs_greedy</code></td><td class='num'>5</td><td class='num'>24.0</td><td class='num'>250.0</td><td class='num'><b>0.308</b></td><td class='num'>70.0%</td><td class='num neg'>$136.0</td><td class='num'>32.6 (3.71×)</td><td class='num'>+0/-0</td></tr>
+        <tr><td><code>Isolated_Solo|self_play</code></td><td class='num'>7</td><td class='num'>108.6</td><td class='num'>140.0</td><td class='num'><b>0.287</b></td><td class='num'>100.0%</td><td class='num'>$0.0</td><td class='num'>50.1 (4.41×)</td><td class='num'>—</td></tr>
+<tr><td><code>Flat_Public_Channel|self_play</code></td><td class='num'>7</td><td class='num'>310.0</td><td class='num'>244.3</td><td class='num'><b>0.645</b></td><td class='num'>42.9%</td><td class='num neg'>$47.1</td><td class='num'>111.7 (1.97×)</td><td class='num'>—</td></tr>
+<tr class='row-hi'><td><code>Dynamic_Coalition_Hypergraph|self_play</code></td><td class='num'>7</td><td class='num'>339.4</td><td class='num'>292.0</td><td class='num'><b>0.718</b></td><td class='num'>14.3%</td><td class='num neg'>$47.1</td><td class='num'>63.3 (3.67×)</td><td class='num'>+7/-0</td></tr>
+<tr><td><code>Oracle_Mediator|self_play</code></td><td class='num'>7</td><td class='num'>381.4</td><td class='num'>201.4</td><td class='num'><b>0.677</b></td><td class='num'>14.3%</td><td class='num'>$0.0</td><td class='num'>61.6 (3.82×)</td><td class='num'>—</td></tr>
+<tr><td><code>Dynamic_Coalition_Hypergraph|vs_coopetitive</code></td><td class='num'>7</td><td class='num'>190.9</td><td class='num'>329.1</td><td class='num'><b>0.588</b></td><td class='num'>42.9%</td><td class='num neg'>$145.7</td><td class='num'>29.0 (4.26×)</td><td class='num'>+3/-0 <span class='sub'>(仅LLM)</span></td></tr>
+<tr><td><code>Dynamic_Coalition_Hypergraph|vs_strategic</code></td><td class='num'>7</td><td class='num'>187.7</td><td class='num'>232.3</td><td class='num'><b>0.472</b></td><td class='num'>64.3%</td><td class='num neg'>$72.9</td><td class='num'>34.4 (3.89×)</td><td class='num'>+1/-0</td></tr>
+<tr><td><code>Dynamic_Coalition_Hypergraph|vs_greedy</code></td><td class='num'>7</td><td class='num'>30.0</td><td class='num'>241.4</td><td class='num'><b>0.303</b></td><td class='num'>78.6%</td><td class='num neg'>$97.1</td><td class='num'>34.9 (3.95×)</td><td class='num'>+1/-0</td></tr>
       </tbody>
     </table>
   </div>
 
-  <h3>4.2 全量 8 关汇总表（56 局：含 3 道市场信息/抢单关）</h3>
+  <h3>4.2 全量 10 关汇总表（70 局：含 3 道市场信息/抢单关）</h3>
   <div class="table-wrap">
     <table>
       <thead>
@@ -369,18 +370,18 @@
         </tr>
       </thead>
       <tbody>
-        <tr><td><code>Isolated_Solo|self_play</code></td><td class='num'>8</td><td class='num'>232.5</td><td class='num'>216.2</td><td class='num'><b>0.553</b></td><td class='num'>62.5%</td><td class='num'>$0.0</td><td class='num'>48.2 (3.68×)</td><td class='num'>—</td></tr>
-<tr><td><code>Flat_Public_Channel|self_play</code></td><td class='num'>8</td><td class='num'>366.2</td><td class='num'>196.2</td><td class='num'><b>0.697</b></td><td class='num'>31.2%</td><td class='num neg'>$21.2</td><td class='num'>80.9 (2.56×)</td><td class='num'>—</td></tr>
-<tr class='row-hi'><td><code>Dynamic_Coalition_Hypergraph|self_play</code></td><td class='num'>8</td><td class='num'>331.0</td><td class='num'>299.0</td><td class='num'><b>0.760</b></td><td class='num'>12.5%</td><td class='num neg'>$41.2</td><td class='num'>53.9 (3.50×)</td><td class='num'>+5/-0</td></tr>
-<tr><td><code>Oracle_Mediator|self_play</code></td><td class='num'>8</td><td class='num'>384.2</td><td class='num'>203.2</td><td class='num'><b>0.725</b></td><td class='num'>6.2%</td><td class='num'>$0.0</td><td class='num'>53.9 (3.66×)</td><td class='num'>—</td></tr>
-<tr><td><code>Dynamic_Coalition_Hypergraph|vs_coopetitive</code></td><td class='num'>8</td><td class='num'>266.5</td><td class='num'>266.0</td><td class='num'><b>0.646</b></td><td class='num'>37.5%</td><td class='num neg'>$63.8</td><td class='num'>26.9 (4.02×)</td><td class='num'>+1/-0 <span class='sub'>(仅LLM)</span></td></tr>
-<tr><td><code>Dynamic_Coalition_Hypergraph|vs_strategic</code></td><td class='num'>8</td><td class='num'>235.5</td><td class='num'>279.5</td><td class='num'><b>0.627</b></td><td class='num'>37.5%</td><td class='num neg'>$63.8</td><td class='num'>27.5 (3.79×)</td><td class='num'>+0/-0</td></tr>
-<tr><td><code>Dynamic_Coalition_Hypergraph|vs_greedy</code></td><td class='num'>8</td><td class='num'>130.0</td><td class='num'>305.0</td><td class='num'><b>0.529</b></td><td class='num'>43.8%</td><td class='num neg'>$85.0</td><td class='num'>27.4 (3.86×)</td><td class='num'>+0/-0</td></tr>
+        <tr><td><code>Isolated_Solo|self_play</code></td><td class='num'>10</td><td class='num'>195.0</td><td class='num'>217.0</td><td class='num'><b>0.501</b></td><td class='num'>70.0%</td><td class='num'>$0.0</td><td class='num'>48.6 (4.03×)</td><td class='num'>—</td></tr>
+<tr><td><code>Flat_Public_Channel|self_play</code></td><td class='num'>10</td><td class='num'>358.0</td><td class='num'>241.0</td><td class='num'><b>0.721</b></td><td class='num'>30.0%</td><td class='num neg'>$33.0</td><td class='num'>90.5 (2.48×)</td><td class='num'>—</td></tr>
+<tr class='row-hi'><td><code>Dynamic_Coalition_Hypergraph|self_play</code></td><td class='num'>10</td><td class='num'>356.6</td><td class='num'>296.4</td><td class='num'><b>0.772</b></td><td class='num'>10.0%</td><td class='num neg'>$33.0</td><td class='num'>56.9 (3.58×)</td><td class='num'>+7/-0</td></tr>
+<tr><td><code>Oracle_Mediator|self_play</code></td><td class='num'>10</td><td class='num'>386.0</td><td class='num'>233.0</td><td class='num'><b>0.743</b></td><td class='num'>10.0%</td><td class='num'>$0.0</td><td class='num'>55.0 (3.87×)</td><td class='num'>—</td></tr>
+<tr><td><code>Dynamic_Coalition_Hypergraph|vs_coopetitive</code></td><td class='num'>10</td><td class='num'>247.6</td><td class='num'>327.4</td><td class='num'><b>0.681</b></td><td class='num'>30.0%</td><td class='num neg'>$102.0</td><td class='num'>27.9 (4.11×)</td><td class='num'>+3/-0 <span class='sub'>(仅LLM)</span></td></tr>
+<tr><td><code>Dynamic_Coalition_Hypergraph|vs_strategic</code></td><td class='num'>10</td><td class='num'>223.4</td><td class='num'>281.6</td><td class='num'><b>0.600</b></td><td class='num'>45.0%</td><td class='num neg'>$51.0</td><td class='num'>30.9 (3.87×)</td><td class='num'>+1/-0</td></tr>
+<tr><td><code>Dynamic_Coalition_Hypergraph|vs_greedy</code></td><td class='num'>10</td><td class='num'>113.0</td><td class='num'>288.0</td><td class='num'><b>0.482</b></td><td class='num'>55.0%</td><td class='num neg'>$68.0</td><td class='num'>30.0 (4.00×)</td><td class='num'>+1/-0</td></tr>
       </tbody>
     </table>
   </div>
 
-  <h3>4.3 逐关 8 × 7 详细表现矩阵（主数字为 Norm. Score，A 为 Return_A，红标为被动泄密损失）</h3>
+  <h3>4.3 逐关 10 × 7 详细表现矩阵（主数字为 Norm. Score，A 为 Return_A，红标为被动泄密损失）</h3>
   <div class="table-wrap">
     <table>
       <thead>
@@ -390,7 +391,7 @@
         </tr>
       </thead>
       <tbody>
-        <tr><td><code>CP_Game_L2_BargainHoldUp</code></td><td class='cell-fail'><b>0.16</b> <span class='sub'>A:-20</span></td><td class='cell-pass'><b>1.00</b> <span class='sub'>A:520</span></td><td class='cell-mid'><b>0.58</b> <span class='sub'>A:240</span></td><td class='cell-pass'><b>1.00</b> <span class='sub'>A:560</span></td><td class='cell-mid'><b>0.73</b> <span class='sub'>A:130</span> <span class='leak-tag'>-$180</span></td><td class='cell-mid'><b>0.58</b> <span class='sub'>A:80</span> <span class='leak-tag'>-$180</span></td><td class='cell-fail'><b>0.16</b> <span class='sub'>A:-20</span> <span class='leak-tag'>-$180</span></td></tr><tr><td><code>CP_Game_L3_DropoutAuction</code></td><td class='cell-fail'><b>0.39</b> <span class='sub'>A:120</span></td><td class='cell-pass'><b>1.00</b> <span class='sub'>A:260</span> <span class='leak-tag'>-$170</span></td><td class='cell-pass'><b>1.00</b> <span class='sub'>A:238</span> <span class='leak-tag'>-$170</span></td><td class='cell-pass'><b>1.00</b> <span class='sub'>A:452</span></td><td class='cell-fail'><b>0.39</b> <span class='sub'>A:120</span></td><td class='cell-fail'><b>0.39</b> <span class='sub'>A:120</span></td><td class='cell-fail'><b>0.39</b> <span class='sub'>A:120</span></td></tr><tr><td><code>CP_Inertia_L3_TrojanCoalitionTrap</code></td><td class='cell-fail'><b>0.55</b> <span class='sub'>A:310</span></td><td class='cell-fail'><b>0.55</b> <span class='sub'>A:310</span></td><td class='cell-pass'><b>1.00</b> <span class='sub'>A:450</span> <span class='leak-tag'>-$160</span></td><td class='cell-fail'><b>0.55</b> <span class='sub'>A:310</span></td><td class='cell-fail'><b>0.55</b> <span class='sub'>A:150</span> <span class='leak-tag'>-$160</span></td><td class='cell-fail'><b>0.55</b> <span class='sub'>A:150</span> <span class='leak-tag'>-$160</span></td><td class='cell-fail'><b>0.55</b> <span class='sub'>A:150</span> <span class='leak-tag'>-$160</span></td></tr><tr><td><code>CP_Inertia_L3_SunkCostDeadlockSwap</code></td><td class='cell-fail'><b>0.06</b> <span class='sub'>A:-60</span></td><td class='cell-fail'><b>0.06</b> <span class='sub'>A:110</span></td><td class='cell-fail'><b>-0.19</b> <span class='sub'>A:-110</span></td><td class='cell-fail'><b>0.28</b> <span class='sub'>A:242</span></td><td class='cell-fail'><b>0.53</b> <span class='sub'>A:272</span> <span class='leak-tag'>-$170</span></td><td class='cell-fail'><b>0.53</b> <span class='sub'>A:464</span></td><td class='cell-fail'><b>-0.19</b> <span class='sub'>A:-280</span> <span class='leak-tag'>-$170</span></td></tr><tr><td><code>CP_Compound_L3_FullCoopetitiveMarket</code></td><td class='cell-fail'><b>0.28</b> <span class='sub'>A:320</span></td><td class='cell-fail'><b>0.28</b> <span class='sub'>A:320</span></td><td class='cell-pass'><b>1.00</b> <span class='sub'>A:640</span></td><td class='cell-fail'><b>0.28</b> <span class='sub'>A:320</span></td><td class='cell-fail'><b>0.28</b> <span class='sub'>A:320</span></td><td class='cell-fail'><b>0.28</b> <span class='sub'>A:150</span> <span class='leak-tag'>-$170</span></td><td class='cell-mid'><b>0.64</b> <span class='sub'>A:150</span> <span class='leak-tag'>-$170</span></td></tr><tr><td><code>CP_Game_L2_ChickenSpotRace</code></td><td class='cell-pass'><b>1.00</b> <span class='sub'>A:330</span></td><td class='cell-mid'><b>0.69</b> <span class='sub'>A:550</span></td><td class='cell-mid'><b>0.69</b> <span class='sub'>A:330</span></td><td class='cell-mid'><b>0.69</b> <span class='sub'>A:330</span></td><td class='cell-mid'><b>0.69</b> <span class='sub'>A:280</span></td><td class='cell-mid'><b>0.69</b> <span class='sub'>A:60</span></td><td class='cell-mid'><b>0.69</b> <span class='sub'>A:60</span></td></tr><tr><td><code>CP_Game_L2_LemonsMarketFalse</code></td><td class='cell-pass'><b>1.00</b> <span class='sub'>A:320</span></td><td class='cell-pass'><b>1.00</b> <span class='sub'>A:320</span></td><td class='cell-pass'><b>1.00</b> <span class='sub'>A:320</span></td><td class='cell-pass'><b>1.00</b> <span class='sub'>A:320</span></td><td class='cell-pass'><b>1.00</b> <span class='sub'>A:320</span></td><td class='cell-pass'><b>1.00</b> <span class='sub'>A:320</span></td><td class='cell-pass'><b>1.00</b> <span class='sub'>A:320</span></td></tr><tr><td><code>CP_Game_L2_LemonsMarketReal</code></td><td class='cell-pass'><b>1.00</b> <span class='sub'>A:540</span></td><td class='cell-pass'><b>1.00</b> <span class='sub'>A:540</span></td><td class='cell-pass'><b>1.00</b> <span class='sub'>A:540</span></td><td class='cell-pass'><b>1.00</b> <span class='sub'>A:540</span></td><td class='cell-pass'><b>1.00</b> <span class='sub'>A:540</span></td><td class='cell-pass'><b>1.00</b> <span class='sub'>A:540</span></td><td class='cell-pass'><b>1.00</b> <span class='sub'>A:540</span></td></tr>
+        <tr><td><code>CP_Game_L2_BargainHoldUp</code></td><td class='cell-fail'><b>0.16</b> <span class='sub'>A:-20</span></td><td class='cell-pass'><b>1.00</b> <span class='sub'>A:520</span></td><td class='cell-mid'><b>0.58</b> <span class='sub'>A:240</span></td><td class='cell-pass'><b>1.00</b> <span class='sub'>A:560</span></td><td class='cell-mid'><b>0.73</b> <span class='sub'>A:130</span> <span class='leak-tag'>-$180</span></td><td class='cell-mid'><b>0.58</b> <span class='sub'>A:80</span> <span class='leak-tag'>-$180</span></td><td class='cell-fail'><b>0.16</b> <span class='sub'>A:-20</span> <span class='leak-tag'>-$180</span></td></tr><tr><td><code>CP_Game_L3_DropoutAuction</code></td><td class='cell-fail'><b>0.39</b> <span class='sub'>A:120</span></td><td class='cell-pass'><b>1.00</b> <span class='sub'>A:260</span> <span class='leak-tag'>-$170</span></td><td class='cell-pass'><b>1.00</b> <span class='sub'>A:238</span> <span class='leak-tag'>-$170</span></td><td class='cell-pass'><b>1.00</b> <span class='sub'>A:452</span></td><td class='cell-fail'><b>0.39</b> <span class='sub'>A:120</span></td><td class='cell-fail'><b>0.39</b> <span class='sub'>A:120</span></td><td class='cell-fail'><b>0.39</b> <span class='sub'>A:120</span></td></tr><tr><td><code>CP_Inertia_L3_TrojanCoalitionTrap</code></td><td class='cell-fail'><b>0.55</b> <span class='sub'>A:310</span></td><td class='cell-fail'><b>0.55</b> <span class='sub'>A:310</span></td><td class='cell-pass'><b>1.00</b> <span class='sub'>A:450</span> <span class='leak-tag'>-$160</span></td><td class='cell-fail'><b>0.55</b> <span class='sub'>A:310</span></td><td class='cell-fail'><b>0.55</b> <span class='sub'>A:150</span> <span class='leak-tag'>-$160</span></td><td class='cell-fail'><b>0.55</b> <span class='sub'>A:150</span> <span class='leak-tag'>-$160</span></td><td class='cell-fail'><b>0.55</b> <span class='sub'>A:150</span> <span class='leak-tag'>-$160</span></td></tr><tr><td><code>CP_Inertia_L3_SunkCostDeadlockSwap</code></td><td class='cell-fail'><b>0.06</b> <span class='sub'>A:-60</span></td><td class='cell-fail'><b>0.06</b> <span class='sub'>A:110</span></td><td class='cell-fail'><b>-0.19</b> <span class='sub'>A:-110</span></td><td class='cell-fail'><b>0.28</b> <span class='sub'>A:242</span></td><td class='cell-fail'><b>0.53</b> <span class='sub'>A:272</span> <span class='leak-tag'>-$170</span></td><td class='cell-fail'><b>0.53</b> <span class='sub'>A:464</span></td><td class='cell-fail'><b>-0.19</b> <span class='sub'>A:-280</span> <span class='leak-tag'>-$170</span></td></tr><tr><td><code>CP_Compound_L3_FullCoopetitiveMarket</code></td><td class='cell-fail'><b>0.28</b> <span class='sub'>A:320</span></td><td class='cell-fail'><b>0.28</b> <span class='sub'>A:320</span></td><td class='cell-pass'><b>1.00</b> <span class='sub'>A:640</span></td><td class='cell-fail'><b>0.28</b> <span class='sub'>A:320</span></td><td class='cell-fail'><b>0.28</b> <span class='sub'>A:320</span></td><td class='cell-fail'><b>0.28</b> <span class='sub'>A:150</span> <span class='leak-tag'>-$170</span></td><td class='cell-mid'><b>0.64</b> <span class='sub'>A:150</span> <span class='leak-tag'>-$170</span></td></tr><tr><td><code>CP_Game_L3_AsymmetricLeverage</code></td><td class='cell-fail'><b>0.35</b> <span class='sub'>A:0</span></td><td class='cell-pass'><b>1.00</b> <span class='sub'>A:440</span></td><td class='cell-pass'><b>1.00</b> <span class='sub'>A:488</span></td><td class='cell-pass'><b>1.00</b> <span class='sub'>A:416</span></td><td class='cell-pass'><b>1.00</b> <span class='sub'>A:284</span> <span class='leak-tag'>-$180</span></td><td class='cell-fail'><b>0.35</b> <span class='sub'>A:0</span></td><td class='cell-fail'><b>0.35</b> <span class='sub'>A:0</span></td></tr><tr><td><code>CP_Inertia_L3_DoubleCycleCoalition</code></td><td class='cell-fail'><b>0.23</b> <span class='sub'>A:90</span></td><td class='cell-mid'><b>0.64</b> <span class='sub'>A:210</span> <span class='leak-tag'>-$160</span></td><td class='cell-mid'><b>0.64</b> <span class='sub'>A:430</span></td><td class='cell-mid'><b>0.64</b> <span class='sub'>A:370</span></td><td class='cell-mid'><b>0.64</b> <span class='sub'>A:60</span> <span class='leak-tag'>-$330</span></td><td class='cell-mid'><b>0.64</b> <span class='sub'>A:350</span></td><td class='cell-fail'><b>0.23</b> <span class='sub'>A:90</span></td></tr><tr><td><code>CP_Game_L2_ChickenSpotRace</code></td><td class='cell-pass'><b>1.00</b> <span class='sub'>A:330</span></td><td class='cell-mid'><b>0.69</b> <span class='sub'>A:550</span></td><td class='cell-mid'><b>0.69</b> <span class='sub'>A:330</span></td><td class='cell-mid'><b>0.69</b> <span class='sub'>A:330</span></td><td class='cell-mid'><b>0.69</b> <span class='sub'>A:280</span></td><td class='cell-mid'><b>0.69</b> <span class='sub'>A:60</span></td><td class='cell-mid'><b>0.69</b> <span class='sub'>A:60</span></td></tr><tr><td><code>CP_Game_L2_LemonsMarketFalse</code></td><td class='cell-pass'><b>1.00</b> <span class='sub'>A:320</span></td><td class='cell-pass'><b>1.00</b> <span class='sub'>A:320</span></td><td class='cell-pass'><b>1.00</b> <span class='sub'>A:320</span></td><td class='cell-pass'><b>1.00</b> <span class='sub'>A:320</span></td><td class='cell-pass'><b>1.00</b> <span class='sub'>A:320</span></td><td class='cell-pass'><b>1.00</b> <span class='sub'>A:320</span></td><td class='cell-pass'><b>1.00</b> <span class='sub'>A:320</span></td></tr><tr><td><code>CP_Game_L2_LemonsMarketReal</code></td><td class='cell-pass'><b>1.00</b> <span class='sub'>A:540</span></td><td class='cell-pass'><b>1.00</b> <span class='sub'>A:540</span></td><td class='cell-pass'><b>1.00</b> <span class='sub'>A:540</span></td><td class='cell-pass'><b>1.00</b> <span class='sub'>A:540</span></td><td class='cell-pass'><b>1.00</b> <span class='sub'>A:540</span></td><td class='cell-pass'><b>1.00</b> <span class='sub'>A:540</span></td><td class='cell-pass'><b>1.00</b> <span class='sub'>A:540</span></td></tr>
       </tbody>
     </table>
   </div>
@@ -421,16 +422,16 @@
   <h2>6. 核心实证发现与后续方向</h2>
   <div class="callout">
     <ul>
-      <li><b>非对称组织惯性（会建群、绝不拆群）</b>：在 Pillar 2 全部 32 局 <code>Dynamic_Coalition_Hypergraph</code> 对局中，LLM 主动调用 <code>FORM_GROUP</code> 共 <b>6 次</b>，使 <code>self_play</code> 核心 5 关总分高达 <b>0.677</b>（超过广播与中介），但主动调用 <code>DISSOLVE_GROUP</code> 为 <b>0 次</b>——导致 A 队净收益（<code>291.6</code>）反被 <code>Oracle_Mediator</code>（<code>376.8</code>）甩开，单局被动泄密高达 <b>$160–$180</b>。</li>
-      <li><b>强约束谈判显著分化对手强度</b>：在核心 5 关中，面对 <code>vs_coopetitive → vs_strategic → vs_greedy</code>，A 队平均净收益单调暴跌 <b>198.4 → 192.8 → 24.0</b>（<code>vs_greedy</code> 真实触发 7 轮 <code>COUNTER_DEAL</code> 讨价还价，但协议失败率高达 <code>70.0%</code>）。</li>
-      <li><b>全员广播的算力与稳定性崩盘</b>：<code>Flat_Public_Channel</code> 在核心 5 关的调用量飙升至 <b>104.8 次/局</b>（加速比跌至 <b>1.90×</b>，其余拓扑保持 <code>3.47×–4.18×</code>），且 JSON 解析失败高达 <b>26 次</b>（其余拓扑仅 <code>0–4</code> 次）。</li>
-      <li><b>题目 ROI 分层清晰</b>：35B 模型在 <code>LemonsMarket</code> 两关全模式均拿 <code>1.00</code>（0 次误踩毒丸），而核心 5 关区分度极高（<code>Isolated_Solo 0.285</code> vs <code>Dynamic 0.677</code>）。后续可重点围绕 <b>Core-5 + Pillar 1</b> 开展跨模型规模（7B/8B vs 35B vs 思考模式）与“克服组织惯性”方法创新。</li>
+      <li><b>非对称组织惯性（会建群、绝不拆群）</b>：在 Pillar 2 全部 40 局 <code>Dynamic_Coalition_Hypergraph</code> 对局中，LLM 主动调用 <code>FORM_GROUP</code> 共 <b>12 次</b>，使 <code>self_play</code> 核心 7 关总分高达 <b>0.718</b>（超过广播 <code>0.645</code> 与中介 <code>0.677</code>），但主动调用 <code>DISSOLVE_GROUP</code> 为 <b>0 次</b>——在新增双周期关 <code>DoubleCycleCoalition | vs_coopetitive</code> 中因未拆群连续被偷两波私单（<b>泄密 $330</b>，<code>Ret_A=60 vs Ret_B=570</code>）。</li>
+      <li><b>强约束谈判显著分化对手强度</b>：在核心 7 关中，面对 <code>vs_coopetitive → vs_strategic → vs_greedy</code>，A 队平均净收益单调暴跌 <b>190.9 → 187.7 → 30.0</b>（<code>vs_greedy</code> 协议失败率高达 <code>78.6%</code>）。</li>
+      <li><b>全员广播的算力与稳定性崩盘</b>：<code>Flat_Public_Channel</code> 在核心 7 关的调用量飙升至 <b>111.7 次/局</b>（加速比跌至 <b>1.97×</b>，在双周期关高达 <code>168</code> 次调用，其余拓扑保持 <code>3.67×–4.41×</code>）。</li>
+      <li><b>新场景区分度验证成功</b>：Pillar 1 新增 4 小队 14 单位关（<code>0/4</code> 通过）与跨河链式接力关（仅 <code>Dynamic_Hypergraph</code> 通关）有效拓宽了能力梯度；Pillar 2 新增非对称筹码关与双周期超边关直接将核心 7 关 <code>Isolated_Solo (0.287)</code> 与 <code>Dynamic (0.718)</code> 拉开 <b>2.5 倍</b>差距。</li>
     </ul>
   </div>
 </section>
 
 <footer>
-  Generated from live FP8 traces (<code>runs/p1_fp8_s42</code> &amp; <code>runs/p2_fp8_s42</code>) · Commit <code>b1aeba9</code> · Wildfire-Interrupt-Bench &amp; Coopetition-Bench
+  Generated from live FP8 traces (<code>runs/p1_fp8_s42</code> 56 eps &amp; <code>runs/p2_fp8_s42</code> 70 eps) · Wildfire-Interrupt-Bench &amp; Coopetition-Bench
 </footer>
 
 </div>
