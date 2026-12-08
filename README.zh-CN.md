@@ -2,7 +2,7 @@
 
 **面向异步运行时中断、连续物理时空与混合动机博弈的双支柱多智能体基准**
 
-[English README](./README.md) | [**10 分钟全仓指南**](./docs/CODEBASE_MASTERY_ZH.md) | [**Pillar 1 基线与超图报告**](./docs/BASELINE_AND_HYPERGRAPH_REPORT_ZH.md) | [**Pillar 2 竞合博弈报告**](./docs/PILLAR2_COOPETITION_REPORT_ZH.md) | [**团队协作规范**](./CONTRIBUTING.md)
+[English README](./README.md) | [**10 分钟全仓指南**](./docs/CODEBASE_MASTERY_ZH.md) | [**Pillar 1 基线与超图报告**](./docs/BASELINE_AND_HYPERGRAPH_REPORT_ZH.md) | [**Pillar 2 竞合博弈报告**](./docs/PILLAR2_COOPETITION_REPORT_ZH.md) | [**新服务器 FP8 评测执行清单**](./docs/NEW_SERVER_EVAL_PLAN_ZH.md) | [**团队协作规范**](./CONTRIBUTING.md)
 
 ---
 

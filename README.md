@@ -2,7 +2,7 @@
 
 **A Dual-Pillar Embodied Multi-Agent Benchmark for Interrupt-Driven Coordination & Mixed-Motive Urban Airspace Market Games.**
 
-[中文说明 (README.zh-CN.md)](./README.zh-CN.md) | [10 分钟全仓指南 (docs/CODEBASE_MASTERY_ZH.md)](./docs/CODEBASE_MASTERY_ZH.md) | [Pillar 1 Analysis Report](./docs/BASELINE_AND_HYPERGRAPH_REPORT_ZH.md) | [Pillar 2 Coopetition Report](./docs/PILLAR2_COOPETITION_REPORT_ZH.md) | [Contributing](./CONTRIBUTING.md)
+[中文说明 (README.zh-CN.md)](./README.zh-CN.md) | [10 分钟全仓指南 (docs/CODEBASE_MASTERY_ZH.md)](./docs/CODEBASE_MASTERY_ZH.md) | [Pillar 1 Analysis Report](./docs/BASELINE_AND_HYPERGRAPH_REPORT_ZH.md) | [Pillar 2 Coopetition Report](./docs/PILLAR2_COOPETITION_REPORT_ZH.md) | [New-Server FP8 Eval Plan](./docs/NEW_SERVER_EVAL_PLAN_ZH.md) | [Contributing](./CONTRIBUTING.md)
 
 ---
 
