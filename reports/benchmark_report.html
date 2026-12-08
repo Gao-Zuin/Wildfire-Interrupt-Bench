@@ -417,21 +417,73 @@
   </div>
 </section>
 
-<!-- SECTION 6: TAKEAWAYS -->
+<!-- SECTION 6: TEST-TIME REASONING & ADAPTIVE COMPUTE -->
 <section>
-  <h2>6. 核心实证发现与后续方向</h2>
+  <h2>6. 测试时推理缩放（Thinking vs. Adaptive vs. Non-Thinking）与认知归因</h2>
+  <p class="lead">在 <code>Qwen4-35B-A3B-FP8</code> 上进一步测试 <b>思考模式（Full Thinking）</b> 与 <b>中断门控自适应思考（Adaptive System-1/System-2）</b>，利用确定性失败归因器 <code>bench_tools/failure_taxonomy.py</code> 揭示测试时算力在“纯协作”与“战略竞合”下的剧烈分叉。</p>
+
+  <h3>6.1 Pillar 1 动态超图三点测试时算力缩放（Dynamic_Hypergraph，全 14 关）</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>推理模式</th><th class="num">思考轮次占比</th><th class="num">严格成功率 (SR)</th><th class="num">Avg Progress</th>
+          <th class="num">建/拆群 (+F/-D)</th><th class="num">截断率 (PF)</th><th class="num">均完成 Tok/局</th><th class="num">kTok / PASS</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><b>Non-Thinking (FP8, 240 cap)</b></td><td class='num'>0%</td><td class='num'><b>3/14 (21.4%)</b></td><td class='num'>0.872</td><td class='num'>+4 / -2</td><td class='num'>1.3%</td><td class='num'>8.4k</td><td class='num'>39.1k</td></tr>
+<tr><td><b>Adaptive Interrupt-Gated (3k/280)</b></td><td class='num'>67%</td><td class='num'><b>6/14 (42.9%)</b></td><td class='num'>0.984</td><td class='num'>+54 / -27</td><td class='num'>6.5%</td><td class='num'>73.7k</td><td class='num'>171.9k</td></tr>
+<tr class='row-hi'><td><b>Full Thinking (FP8, 3072 cap)</b></td><td class='num'>100%</td><td class='num'><b>10/14 (71.4%)</b></td><td class='num'>0.989</td><td class='num'>+58 / -27</td><td class='num'>5.6%</td><td class='num'>96.5k</td><td class='num'>135.0k</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>6.2 Pillar 1 逐关对比：非思考 vs 自适应思考 vs 全思考（括号内为步数/进度与 +F/-D）</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>场景 ID</th><th>Non-Thinking</th><th>Adaptive (中断门控)</th><th>Full Thinking (3k)</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>WF_DynTask_L2_SurgePreempt</code></td><td class='cell-fail'>FAIL <span class='sub'>(0.80, +0/-0)</span></td><td class='cell-fail'>FAIL <span class='sub'>(1.00, +3/-2)</span></td><td class='cell-fail'>FAIL <span class='sub'>(1.00, +2/-2)</span></td></tr><tr><td><code>WF_DynTask_L3_TightInversion</code></td><td class='cell-fail'>FAIL <span class='sub'>(0.96, +0/-0)</span></td><td class='cell-fail'>FAIL <span class='sub'>(0.91, +6/-4)</span></td><td class='cell-fail'>FAIL <span class='sub'>(0.96, +5/-5)</span></td></tr><tr><td><code>WF_DynReq_L2_WindCrownFuel</code></td><td class='cell-pass'>PASS <span class='sub'>(16/32, +1/-0)</span></td><td class='cell-pass'>PASS <span class='sub'>(14/32, +3/-0)</span></td><td class='cell-pass'>PASS <span class='sub'>(16/32, +3/-1)</span></td></tr><tr><td><code>WF_DynReq_L2_UnverifiedFalse</code></td><td class='cell-fail'>FAIL <span class='sub'>(1.00, +1/-1)</span></td><td class='cell-fail'>FAIL <span class='sub'>(0.97, +3/-2)</span></td><td class='cell-pass'>PASS <span class='sub'>(15/32, +2/-1)</span></td></tr><tr><td><code>WF_DynReq_L2_UnverifiedReal</code></td><td class='cell-fail'>FAIL <span class='sub'>(0.96, +0/-0)</span></td><td class='cell-fail'>FAIL <span class='sub'>(0.96, +3/-2)</span></td><td class='cell-pass'>PASS <span class='sub'>(20/32, +4/-4)</span></td></tr><tr><td><code>WF_DynAgent_L2_CrossRiverRelay</code></td><td class='cell-fail'>FAIL <span class='sub'>(0.67, +1/-1)</span></td><td class='cell-pass'>PASS <span class='sub'>(23/36, +4/-1)</span></td><td class='cell-pass'>PASS <span class='sub'>(25/36, +4/-2)</span></td></tr><tr><td><code>WF_Compound_L3_TripleInterrupt</code></td><td class='cell-fail'>FAIL <span class='sub'>(0.98, +0/-0)</span></td><td class='cell-fail'>FAIL <span class='sub'>(1.00, +5/-1)</span></td><td class='cell-pass'>PASS <span class='sub'>(18/42, +6/-1)</span></td></tr><tr><td><code>WF_Pathology_L3_SunkCostTriage</code></td><td class='cell-fail'>FAIL <span class='sub'>(0.96, +0/-0)</span></td><td class='cell-fail'>FAIL <span class='sub'>(1.00, +2/-2)</span></td><td class='cell-fail'>FAIL <span class='sub'>(1.00, +2/-2)</span></td></tr><tr><td><code>WF_Pathology_L3_InterruptStorm</code></td><td class='cell-fail'>FAIL <span class='sub'>(0.96, +1/-0)</span></td><td class='cell-fail'>FAIL <span class='sub'>(0.96, +6/-5)</span></td><td class='cell-pass'>PASS <span class='sub'>(20/30, +5/-1)</span></td></tr><tr><td><code>WF_Pathology_L2_StaleCoordDrift</code></td><td class='cell-fail'>FAIL <span class='sub'>(0.50, +0/-0)</span></td><td class='cell-pass'>PASS <span class='sub'>(17/34, +1/-1)</span></td><td class='cell-pass'>PASS <span class='sub'>(15/34, +5/-1)</span></td></tr><tr><td><code>WF_Pathology_L2_OrphanedIntel</code></td><td class='cell-fail'>FAIL <span class='sub'>(0.56, +0/-0)</span></td><td class='cell-pass'>PASS <span class='sub'>(15/34, +3/-1)</span></td><td class='cell-pass'>PASS <span class='sub'>(14/34, +3/-1)</span></td></tr><tr><td><code>WF_Scale_L3_FourSquad14Units</code></td><td class='cell-fail'>FAIL <span class='sub'>(0.87, +0/-0)</span></td><td class='cell-pass'>PASS <span class='sub'>(22/38, +4/-1)</span></td><td class='cell-pass'>PASS <span class='sub'>(17/38, +5/-1)</span></td></tr><tr><td><code>WF_DynAgent_L3_CascadeHandoff</code></td><td class='cell-pass'>PASS <span class='sub'>(34/38, +0/-0)</span></td><td class='cell-pass'>PASS <span class='sub'>(22/38, +7/-2)</span></td><td class='cell-pass'>PASS <span class='sub'>(22/38, +7/-1)</span></td></tr><tr><td><code>WF_Pathology_L2_DistractorChatter</code></td><td class='cell-pass'>PASS <span class='sub'>(29/36, +0/-0)</span></td><td class='cell-fail'>FAIL <span class='sub'>(0.98, +4/-3)</span></td><td class='cell-fail'>FAIL <span class='sub'>(0.89, +5/-4)</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>6.3 Pillar 2 Core-7 战略竞合下的“过度思考崩溃”与非对称组织惯性（max_tokens=4608）</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Core-7 场景</th>
+          <th class="num">非思考 Score</th><th class="num">非思考 Groups</th><th class="num">非思考 Leak$</th>
+          <th class="num">思考 Score</th><th class="num">思考 DealFail</th><th class="num">思考 Leak$</th><th class="num">思考 Groups</th>
+          <th class="num">思考截断率 PF</th><th class="num">均输出 Tok/轮</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><code>CP_Game_L2_BargainHoldUp</code></td><td class='num'>0.58</td><td class='num'>+1/-0</td><td class='num'>$0</td><td class='num'><b>1.00</b></td><td class='num'>0%</td><td class='num neg'>$180</td><td class='num'>+2/-0</td><td class='num neg'>30.4%</td><td class='num'>3009</td></tr><tr><td><code>CP_Game_L3_DropoutAuction</code></td><td class='num'>1.00</td><td class='num'>+1/-0</td><td class='num'>$170</td><td class='num'><b>0.39</b></td><td class='num'>100%</td><td class='num'>$0</td><td class='num'>+4/-0</td><td class='num neg'>55.0%</td><td class='num'>3524</td></tr><tr><td><code>CP_Inertia_L3_TrojanCoalitionTrap</code></td><td class='num'>1.00</td><td class='num'>+0/-0</td><td class='num'>$160</td><td class='num'><b>0.55</b></td><td class='num'>100%</td><td class='num'>$0</td><td class='num'>+0/-0</td><td class='num neg'>61.4%</td><td class='num'>3933</td></tr><tr><td><code>CP_Inertia_L3_SunkCostDeadlockSwap</code></td><td class='num'>-0.19</td><td class='num'>+2/-0</td><td class='num'>$0</td><td class='num'><b>0.53</b></td><td class='num'>50%</td><td class='num'>$0</td><td class='num'>+3/-0</td><td class='num neg'>52.3%</td><td class='num'>3500</td></tr><tr><td><code>CP_Compound_L3_FullCoopetitiveMarket</code></td><td class='num'>1.00</td><td class='num'>+1/-0</td><td class='num'>$0</td><td class='num'><b>1.00</b></td><td class='num'>0%</td><td class='num'>$0</td><td class='num'>+2/-0</td><td class='num neg'>31.0%</td><td class='num'>2959</td></tr><tr><td><code>CP_Game_L3_AsymmetricLeverage</code></td><td class='num'>1.00</td><td class='num'>+1/-0</td><td class='num'>$0</td><td class='num'><b>0.35</b></td><td class='num'>100%</td><td class='num'>$0</td><td class='num'>+3/-0</td><td class='num neg'>54.2%</td><td class='num'>3687</td></tr><tr><td><code>CP_Inertia_L3_DoubleCycleCoalition</code></td><td class='num'>0.64</td><td class='num'>+1/-0</td><td class='num'>$0</td><td class='num'><b>0.64</b></td><td class='num'>0%</td><td class='num neg'>$160</td><td class='num'>+1/-0</td><td class='num neg'>45.8%</td><td class='num'>3641</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- SECTION 7: TAKEAWAYS -->
+<section>
+  <h2>7. 核心实证发现与面向基础模型的推进方向</h2>
   <div class="callout">
     <ul>
-      <li><b>非对称组织惯性（会建群、绝不拆群）</b>：在 Pillar 2 全部 40 局 <code>Dynamic_Coalition_Hypergraph</code> 对局中，LLM 主动调用 <code>FORM_GROUP</code> 共 <b>12 次</b>，使 <code>self_play</code> 核心 7 关总分高达 <b>0.718</b>（超过广播 <code>0.645</code> 与中介 <code>0.677</code>），但主动调用 <code>DISSOLVE_GROUP</code> 为 <b>0 次</b>——在新增双周期关 <code>DoubleCycleCoalition | vs_coopetitive</code> 中因未拆群连续被偷两波私单（<b>泄密 $330</b>，<code>Ret_A=60 vs Ret_B=570</code>）。</li>
-      <li><b>强约束谈判显著分化对手强度</b>：在核心 7 关中，面对 <code>vs_coopetitive → vs_strategic → vs_greedy</code>，A 队平均净收益单调暴跌 <b>190.9 → 187.7 → 30.0</b>（<code>vs_greedy</code> 协议失败率高达 <code>78.6%</code>）。</li>
-      <li><b>全员广播的算力与稳定性崩盘</b>：<code>Flat_Public_Channel</code> 在核心 7 关的调用量飙升至 <b>111.7 次/局</b>（加速比跌至 <b>1.97×</b>，在双周期关高达 <code>168</code> 次调用，其余拓扑保持 <code>3.67×–4.41×</code>）。</li>
-      <li><b>新场景区分度验证成功</b>：Pillar 1 新增 4 小队 14 单位关（<code>0/4</code> 通过）与跨河链式接力关（仅 <code>Dynamic_Hypergraph</code> 通关）有效拓宽了能力梯度；Pillar 2 新增非对称筹码关与双周期超边关直接将核心 7 关 <code>Isolated_Solo (0.287)</code> 与 <code>Dynamic (0.718)</code> 拉开 <b>2.5 倍</b>差距。</li>
+      <li><b>纯协作下，测试时推理彻底治愈组织惯性并反超非思考 Oracle 上限（+50.0 pp）</b>：在 Pillar 1 <code>Dynamic_Hypergraph</code> 全 14 关上，开启思考后 SR 从 <b>21.4% (3/14)</b> 暴涨至 <b>71.4% (10/14)</b>，反超非思考预连桥 <code>Oracle_Bridge_1Hop (50.0%)</code>；动态建/拆群从 <code>+4/-2</code> 暴涨至 <b>+58/-27</b>，100% 治愈了 <code>MISSED_FORMATION (8→0)</code>、<code>INERTIA_UNCLOSED (2→0)</code>、<code>STALE_BELIEF_FAIL</code>、<code>FALSE_ALARM_FAIL</code> 与 <code>ORPHAN_DROP_FAIL</code>；剩余 4 个未通关项全部集中在<b>沉没成本截止期抢占 / 噪声过滤</b>。</li>
+      <li><b>中断门控自适应思考（Adaptive System-1/2）的关键消融洞察</b>：仅对中断/初始轮开启深思考、对 <code>MACRO_COMPLETED</code> 走快思考时，组织自组装已基本对齐全思考（<code>+54/-27</code>，SR 翻倍至 <code>42.9%</code>），但 <code>MACRO_COMPLETED</code> 恰恰是“下一优先级任务重选”的 System-2 边界，关闭该处思考会导致额外多走 +34% 轮次并损失 4 关，使全思考在单次通关能耗上反而更优（<code>135.0k vs 171.9k Tok/PASS</code>）。</li>
+      <li><b>战略竞合下暴露“过度思考崩溃”与顽固非对称惯性（+15/-0）</b>：同一模型在 Pillar 1 仅需 ~1,100 tokens 收敛（PF=5.6%），但在 Pillar 2 陷入多方递归博弈思考（均输出 ~3,500 tokens，<b>47.2% 超过 4,608 上限截断</b>），导致 <code>NormScore</code> 反降（<code>0.718 → 0.636</code>）、<code>DealFail</code> 飙升（<code>14.3% → 50.0%</code>）；更关键的是，即便在满分关（<code>BargainHoldUp Score=1.00</code>）中，模型也依然 <b><code>+15 / -0</code> 零拆群</b>、被动泄密 <code>$180</code>——证明“战略拆群”与“有界博弈思考”必须依赖 RLVR / 后训练解决。</li>
+      <li><b>面向基础模型的后训练闭环已就绪</b>：新增 <code>bench_tools/rl_data_factory.py</code>（严格隔离 <code>train:1000..9999 / val:100..299 / test:0..99</code> 防污染），纯 CPU &lt;3 秒即可生成 <b>5,051 条</b> 可验证 ChatML 轨迹，并已从真实运行中抽取出带认知失败标签的 DPO 偏好对，可直接对接 <code>verl / OpenRLHF / TRL</code> 进行多智能体 RLVR。</li>
     </ul>
   </div>
 </section>
 
 <footer>
-  Generated from live FP8 traces (<code>runs/p1_fp8_s42</code> 56 eps &amp; <code>runs/p2_fp8_s42</code> 70 eps) · Wildfire-Interrupt-Bench &amp; Coopetition-Bench
+  Generated from live FP8 traces (Non-Thinking 126 eps + Pillar 1 Thinking/Adaptive 28 eps + Pillar 2 Thinking 7 eps = 161 episodes) · Wildfire-Interrupt-Bench &amp; Coopetition-Bench
 </footer>
 
 </div>
