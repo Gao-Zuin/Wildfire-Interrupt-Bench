@@ -68,22 +68,49 @@ def _parse_json(raw: str) -> Dict[str, Any]:
 
 
 class WildfireBenchmarkRunner:
-    def __init__(self, base_url: str, model: str, api_key: str = "EMPTY", enable_thinking: bool = False, max_tokens: int = 240):
+    ROUTINE_WAKEUPS = {"MACRO_COMPLETED", "WATCHDOG"}
+
+    def __init__(
+        self,
+        base_url: str,
+        model: str,
+        api_key: str = "EMPTY",
+        enable_thinking: bool = False,
+        max_tokens: int = 240,
+        adaptive_thinking: bool = False,
+        fast_max_tokens: int = 280,
+    ):
         self.base_url = base_url.rstrip("/")
         self.model = model
         self.api_key = api_key
         self.enable_thinking = enable_thinking
         self.max_tokens = max_tokens
+        self.adaptive_thinking = adaptive_thinking
+        self.fast_max_tokens = fast_max_tokens
 
-    def _query(self, user_prompt: str, system_prompt: str = SYSTEM_PRIMER) -> Tuple[Dict[str, Any], int, int, bool]:
+    def _should_think(self, reasons: List[str], step_num: int) -> bool:
+        if not self.adaptive_thinking:
+            return self.enable_thinking
+        if step_num == 0:
+            return True
+        return any(str(r).split(":")[0] not in self.ROUTINE_WAKEUPS for r in reasons)
+
+    def _query(
+        self,
+        user_prompt: str,
+        system_prompt: str = SYSTEM_PRIMER,
+        think_override: Optional[bool] = None,
+    ) -> Tuple[Dict[str, Any], int, int, bool]:
+        use_thinking = self.enable_thinking if think_override is None else think_override
+        req_max_tokens = self.max_tokens if (use_thinking or not self.adaptive_thinking) else self.fast_max_tokens
         payload: Dict[str, Any] = {
             "model": self.model,
             "messages": [{"role": "system", "content": system_prompt}, {"role": "user", "content": user_prompt}],
             "temperature": 0.0,
-            "max_tokens": self.max_tokens,
+            "max_tokens": req_max_tokens,
         }
         if "qwen" in self.model.lower():
-            payload["chat_template_kwargs"] = {"enable_thinking": self.enable_thinking}
+            payload["chat_template_kwargs"] = {"enable_thinking": use_thinking}
         req = urllib.request.Request(
             f"{self.base_url}/chat/completions",
             data=json.dumps(payload).encode("utf-8"),
@@ -102,7 +129,7 @@ class WildfireBenchmarkRunner:
         t0 = time.time()
         env = make_scenario(scenario_id, seed=seed)
         graph = WildfireCommGraph(env.initial_groups, topology_mode=topology_mode, bridge_uids=env.bridge_uids)
-        calls = parse_fails = pt_tot = ct_tot = 0
+        calls = parse_fails = pt_tot = ct_tot = thinking_calls = fast_calls = 0
         messages_log: List[Dict[str, Any]] = []
         step_trace: List[Dict[str, Any]] = []
 
@@ -117,7 +144,12 @@ class WildfireBenchmarkRunner:
                     obs["active_temp_groups"] = sorted(graph.temp_group_ids)
                 reasons = woken[uid]
                 prompt = f"InterruptReasons: {reasons}\nAllowedSkills({obs['role']}): {ROLE_SKILL_DOCS[obs['role']]}\nObservation: {json.dumps(obs, ensure_ascii=False)}"
-                parsed, pt, ct, pf = self._query(prompt, system_prompt=sys_prompt)
+                use_think = self._should_think(reasons, env.step_num)
+                if use_think:
+                    thinking_calls += 1
+                else:
+                    fast_calls += 1
+                parsed, pt, ct, pf = self._query(prompt, system_prompt=sys_prompt, think_override=use_think)
                 calls += 1; pt_tot += pt; ct_tot += ct
                 if pf:
                     parse_fails += 1
@@ -155,7 +187,7 @@ class WildfireBenchmarkRunner:
         return {
             "tag": tag, "scenario_id": scenario_id, "tier": env.tier, "topology": topology_mode, "seed": seed,
             "elapsed_sec": round(time.time() - t0, 2), "evaluation": ev, "comm_summary": graph.summary(),
-            "llm_usage": {"calls": calls, "parse_fails": parse_fails, "prompt_tokens": pt_tot, "completion_tokens": ct_tot, "total_tokens": pt_tot + ct_tot},
+            "llm_usage": {"calls": calls, "parse_fails": parse_fails, "thinking_calls": thinking_calls, "fast_calls": fast_calls, "prompt_tokens": pt_tot, "completion_tokens": ct_tot, "total_tokens": pt_tot + ct_tot},
             "messages": messages_log, "step_trace": step_trace,
         }
 
@@ -172,6 +204,8 @@ def main():
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--force-poll-all", action="store_true")
     ap.add_argument("--enable-thinking", action="store_true")
+    ap.add_argument("--adaptive-thinking", action="store_true", help="Interrupt-gated System-1/System-2 routing: think on interrupts, fast non-thinking on routine wakeups")
+    ap.add_argument("--fast-max-tokens", type=int, default=280, help="Max tokens for fast System-1 turns under --adaptive-thinking")
     ap.add_argument("--max-tokens", type=int, default=240)
     ap.add_argument("--out-dir", default="runs/default")
     ap.add_argument("--resume", action="store_true", help="Skip episodes whose output JSON already exists in --out-dir")
@@ -179,7 +213,10 @@ def main():
 
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    runner = WildfireBenchmarkRunner(args.base_url, args.model, args.api_key, args.enable_thinking, args.max_tokens)
+    runner = WildfireBenchmarkRunner(
+        args.base_url, args.model, args.api_key, args.enable_thinking, args.max_tokens,
+        adaptive_thinking=args.adaptive_thinking, fast_max_tokens=args.fast_max_tokens,
+    )
     all_jobs = [(sid, topo) for topo in args.topos for sid in args.scenarios]
     results = []
     jobs = []
