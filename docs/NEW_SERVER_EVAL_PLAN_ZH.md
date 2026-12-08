@@ -23,7 +23,7 @@
 | 8 | `WF_Pathology_L3_SunkCostTriage` | Pathology | 沉没成本止损与多火线优先级权衡 |
 | 9 | `WF_Pathology_L3_InterruptStorm` | Pathology | 高频中断风暴下的 EDF 调度与抗干扰 |
 | 10 | `WF_Pathology_L2_StaleCoordDrift` | Pathology | 陈旧坐标漂移（零备忘录下按最新消息修正坐标） |
-| 11 | `WF_Pathology_L2_OrphanedIntel` | Pathology | 孤立情报汇聚与跨队定向转发 |
+| 11 | `WF_Pathology_L2_OrphanedIntel` | DynamicAgent | 队长与专家双掉线后的孤立情报跨队接力上报 |
 
 ---
 

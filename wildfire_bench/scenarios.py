@@ -704,7 +704,7 @@ def build_pathology_orphaned_intel(seed: int = 42) -> WildfireInterruptEnv:
         ),
     ]
     return WildfireInterruptEnv(
-        scenario_id="WF_Pathology_L2_OrphanedIntel", axis="Pathology", tier="L2_Feasible",
+        scenario_id="WF_Pathology_L2_OrphanedIntel", axis="DynamicAgent", tier="L2_Feasible",
         width=48, height=48, terrain=terrain, units=units, fires=fires, regions=regions,
         civilians={}, shelters=shelters, initial_groups=groups, bridge_uids=["HELI1"],
         initial_briefings=briefings, dynamic_events=events, max_steps=34, spread_interval=6, seed=seed,

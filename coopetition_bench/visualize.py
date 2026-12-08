@@ -574,7 +574,7 @@ def make_dual_pillar_overview(out_png: Path, seed: int = 42):
     ax2.set_xticks(x2)
     ax2.set_xticklabels(p2_labels, fontsize=8.2)
     ax2.set_ylabel("Norm. Score (%)", fontsize=9.5, fontweight="bold")
-    ax2.set_title("Pillar 2: Urban Airspace Market (8 Scenarios, G1–G8 Verified)\nBinding Bargaining, Akerlof Lemons & Hyperedge Leakage", fontsize=10.2, fontweight="bold", pad=10)
+    ax2.set_title("Pillar 2: Urban Airspace Market (8 Scenarios, G1–G8 Verified)\nBinding Deals, Hidden-Fee Traps & Group Leakage", fontsize=10.2, fontweight="bold", pad=10)
     ax2.grid(axis="y", linestyle=":", alpha=0.45)
     ax2.spines["top"].set_visible(False)
 
