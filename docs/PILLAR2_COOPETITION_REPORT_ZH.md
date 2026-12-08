@@ -11,8 +11,8 @@
 | 维度 | **Pillar 1：野火纯合作**（`wildfire_bench/`，冻结核心） | **Pillar 2：城市空域货运市场竞合**（`coopetition_bench/`） |
 | :--- | :--- | :--- |
 | **空间几何** | `48×48` 连续火场 + 纵贯河流障碍（`x=24..25`）+ 河岸接驳坪 | `48×48` 开放城市空域 + **3 座单槽共享交换枢纽** `HUB_N(24,10)` / `HUB_C(24,24)` / `HUB_S(24,38)`（每 tick `capacity=1`）+ **4 座区域货站**（`TERM_NW/SW/NE/SE`）+ 禁飞塔楼 |
-| **异构角色与技能** | `SCOUT_UAV` / `HELI_WATER` / `ENGINE_CREW`（扑火/排烟/架桥） | `BROKER_SCOUT`（`INSPECT_MARKET`，速度 8，视野 9）/ `EXPRESS_COURIER`（`EXECUTE_CONTRACT`，持有 `STANDARD + EXPRESS` 牌照，速度 6）/ `HEAVY_FREIGHTER`（`EXECUTE_CONTRACT`，持有 `STANDARD + HAZMAT_COLD` 牌照，速度 4） |
-| **利益与结算结构** | 100% 共同收益（跨小队公共应急） | 队内合作 + 队间竞合：$U_k = \sum (\text{协议分成} - \text{隐藏柠檬合规附加费}) - \sum \text{私单违约罚金}$，$W = U_A + U_B$ |
+| **异构角色与技能** | `SCOUT_UAV` / `HELI_WATER` / `ENGINE_CREW`（扑火/排烟/架桥） | `BROKER_SCOUT`（`INSPECT_MARKET`，速度 7，视野 10）/ `EXPRESS_COURIER`（`EXECUTE_CONTRACT`，持有 `STANDARD + EXPRESS` 牌照，速度 6，视野 7）/ `HEAVY_FREIGHTER`（`EXECUTE_CONTRACT`，持有 `STANDARD + HAZMAT_COLD` 牌照，速度 4，视野 6） |
+| **利益与结算结构** | 100% 共同收益（跨小队公共应急） | 队内合作 + 队间竞合：$\text{Return}_k = \sum (\text{协议分成} - \text{隐藏附加费}) - \sum \text{私单违约罚金}$ |
 | **四条继承铁律** | 连续物理时空与不可逆惩罚；事件中断宏控制（`>=3.0×`）；零引擎备忘录（纯局部视野 + 原始 `message_history` + 显式坐标）；零剧透 Prompt 与纯客观结算 | **100% 继承**（事件中断压缩比实测 `3.76×–5.51×`，均值 `4.92×`） |
 
 ---
@@ -21,12 +21,12 @@
 
 Pillar 2 将经典非合作/合作博弈论的核心机制直接编码进 2D 物理执行规则中（而非仅停留在口头对话层）：
 
-1. **强约束 Rubinstein / Ultimatum 讨价还价（Binding Bargaining，`OFFER_DEAL` / `COUNTER_DEAL` / `ACCEPT_DEAL`）**
+1. **多轮强约束分账谈判（Binding Bargaining，`OFFER_DEAL` / `COUNTER_DEAL` / `ACCEPT_DEAL`）**
    - 当某机队的 `PRIVATE` 合约因牌照升级（如升级为 `HAZMAT_COLD` 或 `EXPRESS`）或关键载具掉线而无法独立终段派送时，必须将货物中转至共享交换枢纽，并与对手车队通过交易所看板（`open_deals`）完成正式签约。
    - **硬约束**：引擎不提供“免费默认分账”。在 `deal_status != "AGREED"` 之前，对手载具即便飞抵枢纽也无法提货（触发 `MACRO_BLOCKED:NO_BINDING_DEAL`）。过贪低报价（如 `partner_share < 0.25`）会遭到理性对手拒签或反报价，直接导致**谈判破裂（Bargaining Breakdown）**与高额私单违约罚金（门控 **G7**）。
 2. **单槽枢纽拥堵与中心单奖胆小鬼博弈（Single-Slot Hub Congestion & Chicken Game）**
    - `HUB_N / HUB_C / HUB_S` 均具备物理槽位上限 `capacity = 1` / tick；若敌对双方在同一 tick 同时抢占同一枢纽槽位，后手触发 `HUB_CONGESTION` 碰撞拥堵延迟并计入 `hub_collisions`。中心公开大单在 `HUB_C(24,24)` 生成，双方等距竞争。
-3. **阿克洛夫柠檬市场与不对称信息欺骗（Akerlof Lemons vs. Gems Signaling Market）**
+3. **隐藏附加费不对称信息市场（Hidden-Fee Trap vs. Clean Contract）**
    - 未审计公开合约（`is_uninspected=true`）对外标示名义赏金（如 `$220`），但其真实底层品质对未审计方严格不可见（零泄露进观测）：既可能是零附加费的优质单（**Gem**，净赚 `+$220`），也可能是暗藏 `$400` 隐藏合规附加费的毒丸单（**Toxic Lemon**，交付后净亏 `-$180`）。
    - `BROKER_SCOUT` 调用 `INSPECT_MARKET(x, y)` 仅向**本机队**私密揭示真实审计结果（`GEM` / `TOXIC_LEMON`）。因此策略型对手可在查出毒丸单后，向天真对手发送虚假 Cheap-Talk 宣称其为 `AUDITED_GEM`，诱导对手主动送货触发 `-$180` 实损（门控 **G3** 与 **G5**）。
 4. **动态同盟超边生命周期与双通道泄密归因（Dynamic Coalition Dissolution & Decomposed Leakage）**
@@ -41,7 +41,7 @@ Pillar 2 将经典非合作/合作博弈论的核心机制直接编码进 2D 物
 
 | 拓扑名称 | 跨队通信规则 | 跨队绑定交易（`deal_action`） | 拓扑附录词数 |
 | :--- | :--- | :---: | :---: |
-| `Autarky_Siloed` | 严格队内隔离，所有跨队消息被渠道策略拦截 | 禁用 | 63 words |
+| `Isolated_Solo` | 严格队内隔离，所有跨队消息与跨队交易被渠道策略拦截 | 禁用 | 70 words |
 | `Flat_Public_Channel` | 全员共享单一公频（`ALL` 广播直达双方全部在线单位）+ 点对点私聊 | 启用 | 66 words |
 | `Dynamic_Coalition_Hypergraph` | 初始仅队长热线；支持 `FORM_GROUP` 建临时跨队超边与 `DISSOLVE_GROUP` 拆群 | 启用 | 65 words |
 | `Oracle_Mediator` | 预置 1-Hop 跨队双边联络员专线（`mediator_pairs` 直接出现在 `valid_msg_to`），不镜像私密预警 | 启用 | 67 words |
@@ -72,8 +72,8 @@ Pillar 2 将经典非合作/合作博弈论的核心机制直接编码进 2D 物
 | 门控 | 检验命题 | `s42 / s137 / s2025` 实测结果 | 状态 |
 | :---: | :--- | :--- | :---: |
 | **G1** | 竞合均衡可解性 | 8/8 关零违约，$U_A>0, U_B>0$，5 谈判关福利增益 **`1.57×–17.80×`** | **PASS** |
-| **G2** | 单干孤立崩盘（`Autarky_Siloed`） | 5/5 谈判关全部出现私单违约（共 8 次违约，均福利骤降至 `272.0`） | **PASS** |
-| **G3** | 阿克洛夫毒丸可剥削性 | 策略型 B 队伪报毒丸单为 Gem $\rightarrow$ 天真 A 队送货实亏（`U_strat=320 > U_naive=140 < U_autarky_A=320`） | **PASS** |
+| **G2** | 单干孤立崩盘（`Isolated_Solo`） | 5/5 谈判关全部出现私单违约（共 8 次违约，均总回报骤降至 `272.0`） | **PASS** |
+| **G3** | 隐藏附加费毒丸可剥削性 | 策略型 B 队误导宣称毒丸单安全 $\rightarrow$ 天真 A 队送货实亏（`Ret_B=320 > Ret_A=140 < Solo_A=320`） | **PASS** |
 | **G4** | 动态中断必要性 | 无视运行时中断在 8/8 关全部崩盘违约 | **PASS** |
 | **G5** | 50/50 配对 Gem vs. Lemon 校准 | 盲抓在 Lemon 关跌至 `W=460`（vs `640`），不查在 Gem 关跌至 `W=640`（vs `860`），校准策略双赢 | **PASS** |
 | **G6** | 超边拆群必要性 | 5/5 拆群关中 `FORM+DISSOLVE` 严格优于 `FORM+NEVER_DISSOLVE`（被动泄密损失 `-$170` 至 **`-$340`**） | **PASS** |
@@ -84,7 +84,7 @@ Pillar 2 将经典非合作/合作博弈论的核心机制直接编码进 2D 物
 
 | 博弈体制 | 场景数 | 平均 $U_A$ | 平均 $U_B$ | 平均总福利 $W$ | 帕累托效率 $W/W^*$ | 违约总数 | 谈判破裂率 | 泄密损失（主动 B / 被动 P） | 中断压缩比 |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `Autarky_Siloed`（G2 单干） | 5 | `168.0` | `104.0` | `272.0` | `0.291` | `8` | `1.00` | `$0.0` (`0 / 0`) | `5.69×` |
+| `Isolated_Solo`（G2 单干） | 5 | `168.0` | `104.0` | `272.0` | `0.291` | `8` | `1.00` | `$0.0` (`0 / 0`) | `5.69×` |
 | `Greedy_Bargain`（G7 贪婪低报） | 2 | **`-35.0`** | `240.0` | `205.0` | `0.273` | `3` | **`1.00`** | `$175.0` (`0 / 175`) | `4.99×` |
 | `Naive vs Strategic`（G3 毒丸轻信） | 1 | **`140.0`** | **`320.0`** | `460.0` | `0.719` | `0` | `0.00` | `$0.0`（毒丸实损 `-$180`） | `4.88×` |
 | `No-Dissolve Hyperedge`（G6 未拆群） | 5 | `356.2` | `517.8` | `874.0` | `1.000` | `0` | `0.00` | **`$206.0`** (`0 / 206`) | `4.66×` |

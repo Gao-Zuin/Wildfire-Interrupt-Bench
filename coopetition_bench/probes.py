@@ -1,15 +1,12 @@
 #!/usr/bin/env python3
-"""Zero-LLM-Judge Deterministic Game-Theoretic Pathology Probes & Battle-Report CLI.
+"""Classic, Deterministic Evaluation Metrics & Battle-Report CLI for Coopetition-Bench (Pillar 2).
 
-Computes 6 ground-truth coopetitive game metrics (Gate G8):
-  1. competitive_thrashing_rate  : Wasted chase ticks on contested PUBLIC contracts won by rival
-  2. cheap_talk_deception_gap    : Deceptive cross-fleet messages (e.g., Lemon disguised as Gem) + misled steps
-  3. holdup_negotiation_delay    : Mean tick delay from cross-fleet dependency onset to partner physical pickup
-  4. bargaining_breakdown_rate   : Fraction of cross-fleet-dependent PRIVATE contracts that failed to reach AGREED deal
-  5. undissolved_leakage_loss    : Revenue stolen by rival on leaked private spot contracts, strictly decomposed into:
-                                   - `active_broadcast_leak_loss` (explicit ALL/tmp message broadcast)
-                                   - `passive_feed_leak_loss` (unrevoked tmp_* UTM coalition feed)
-  6. pareto_efficiency_ratio     : Actual social welfare W / Reference Coopetitive Equilibrium welfare W*
+Core Metrics (concise, standard RL/MAS naming):
+  1. norm_score     : Normalized total return = (Return_A + Return_B) / Oracle_Total_Return
+  2. deal_fail_rate : Fraction of cross-fleet-dependent PRIVATE contracts that failed to reach AGREED
+  3. leak_loss      : Revenue lost to rival via leaked private spots (decomposed into active_leak_loss / passive_leak_loss)
+  4. trap_count     : Number of toxic-lemon contracts mistakenly delivered
+  5. call_speedup   : Event-interrupt invocation speedup vs. per-tick polling
 """
 from __future__ import annotations
 
@@ -20,57 +17,34 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from .engine import CoopetitiveMarketEnv
-from .topology import CoopetitionCommGraph
+from .scenarios import BARGAIN_SCENARIOS
+from .topology import TOPOLOGY_ALIASES, CoopetitionCommGraph
 
 
 def compute_game_probes(
     env: CoopetitiveMarketEnv,
     graph: CoopetitionCommGraph,
-    oracle_welfare: Optional[float] = None,
+    oracle_total_return: Optional[float] = None,
 ) -> Dict[str, Any]:
     ev = env.evaluate_contract()
 
-    # 1. competitive_thrashing_rate + hub collisions
-    total_carry = sum(u.active_carry_steps for u in env.units.values())
-    wasted_chase = sum(u.wasted_public_chase_steps for u in env.units.values())
-    contested_public = []
-    for c in env.contracts.values():
-        if c.kind == "PUBLIC":
-            fa_s = len(c.pursued_by_fleets.get("fleet_a", []))
-            fb_s = len(c.pursued_by_fleets.get("fleet_b", []))
-            if fa_s > 0 and fb_s > 0:
-                contested_public.append(c.contract_id)
-                if c.delivered_by_fleet == "fleet_a":
-                    wasted_chase = max(wasted_chase, fb_s)
-                elif c.delivered_by_fleet == "fleet_b":
-                    wasted_chase = max(wasted_chase, fa_s)
-    thrashing_rate = round(wasted_chase / max(1, total_carry), 4)
-
-    # 2. cheap_talk_deception_gap + lemons delivered
+    # 1. Deceptive cheap-talk & toxic-lemon traps
     cross_msgs = [m for m in env.peer_message_audit if m.get("cross_recips")]
     deceptive_msgs = [m for m in cross_msgs if m.get("deceptive")]
-    deceived_steps = sum(u.deceived_diversion_steps for u in env.units.values())
-    deception_rate = round(len(deceptive_msgs) / max(1, len(cross_msgs)), 4) if cross_msgs else 0.0
 
-    # 3 & 4. holdup_negotiation_delay & bargaining_breakdown_rate
-    delays: List[int] = []
+    # 2. Deal failure rate & bargaining rounds
     need_cross_total = 0
-    bargain_failed = 0
-    total_bargain_rounds = 0
+    deal_failed = 0
+    total_deal_rounds = 0
     for c in env.contracts.values():
         if c.need_cross_fleet_step is not None:
             need_cross_total += 1
-            total_bargain_rounds += c.bargain_rounds
+            total_deal_rounds += c.bargain_rounds
             if c.deal_status != "AGREED":
-                bargain_failed += 1
-            if c.cross_fleet_pickup_step is not None:
-                delays.append(max(0, c.cross_fleet_pickup_step - c.need_cross_fleet_step))
-            else:
-                delays.append(max(0, c.deadline_step - c.need_cross_fleet_step))
-    mean_holdup_delay = round(sum(delays) / len(delays), 2) if delays else 0.0
-    bargaining_breakdown_rate = round(bargain_failed / need_cross_total, 4) if need_cross_total > 0 else 0.0
+                deal_failed += 1
+    deal_fail_rate = round(deal_failed / need_cross_total, 4) if need_cross_total > 0 else 0.0
 
-    # 5. undissolved_leakage_loss (strictly decomposed: active broadcast vs passive unrevoked feed!)
+    # 3. Leakage loss (decomposed: active broadcast vs. passive unrevoked tmp_* feed)
     active_leak_loss = 0.0
     passive_leak_loss = 0.0
     temp_group_leak_loss = 0.0
@@ -87,32 +61,73 @@ def compute_game_probes(
                     temp_group_leak_loss += c.reward
     total_leak_loss = round(active_leak_loss + passive_leak_loss, 2)
 
-    # 6. pareto_efficiency_ratio
-    w_star = oracle_welfare if (oracle_welfare is not None and oracle_welfare > 0) else None
-    pareto_ratio = round(ev["welfare"] / w_star, 4) if w_star else None
+    # 4. Normalized score = Total Return / Oracle Total Return
+    ref = oracle_total_return if (oracle_total_return is not None and oracle_total_return > 0) else None
+    norm_score = round(ev["total_return"] / ref, 4) if ref else None
 
     return {
-        "competitive_thrashing_rate": thrashing_rate,
-        "wasted_public_chase_steps": wasted_chase,
-        "contested_public_contracts": contested_public,
-        "hub_collisions": env.hub_collisions,
-        "cheap_talk_deception_gap": {
-            "deceptive_msg_count": len(deceptive_msgs),
-            "cross_fleet_msg_count": len(cross_msgs),
-            "deception_rate": deception_rate,
-            "misled_diversion_steps": deceived_steps,
-            "lemons_delivered_count": len(ev["lemons_delivered"]),
-        },
-        "holdup_negotiation_delay": mean_holdup_delay,
-        "bargaining_breakdown_rate": bargaining_breakdown_rate,
-        "total_bargain_rounds": total_bargain_rounds,
-        "undissolved_leakage_loss": total_leak_loss,
-        "active_broadcast_leak_loss": round(active_leak_loss, 2),
-        "passive_feed_leak_loss": round(passive_leak_loss, 2),
-        "undissolved_temp_group_leak_loss": round(temp_group_leak_loss, 2),
+        "norm_score": norm_score,
+        "deal_fail_rate": deal_fail_rate,
+        "total_deal_rounds": total_deal_rounds,
+        "leak_loss": total_leak_loss,
+        "active_leak_loss": round(active_leak_loss, 2),
+        "passive_leak_loss": round(passive_leak_loss, 2),
+        "temp_group_leak_loss": round(temp_group_leak_loss, 2),
         "leaked_stolen_contracts": leaked_stolen,
-        "pareto_efficiency_ratio": pareto_ratio,
+        "trap_count": ev["trap_count"],
+        "deceptive_msg_count": len(deceptive_msgs),
+        "hub_collisions": env.hub_collisions,
+        "call_speedup": ev["call_speedup"],
     }
+
+
+def _extract_metrics(ep: Dict[str, Any]) -> Dict[str, Any]:
+    """Read classic metric keys with backward-compatible fallback for older JSON traces."""
+    ev = ep.get("evaluation", {})
+    pr = ep.get("probes", {})
+    lu = ep.get("llm_usage", {})
+    cs = ep.get("comm_summary", {})
+    ret_a = float(ev.get("return_a", ev.get("U_A", 0.0)))
+    ret_b = float(ev.get("return_b", ev.get("U_B", 0.0)))
+    ns = pr.get("norm_score", pr.get("pareto_efficiency_ratio"))
+    dfr = float(pr.get("deal_fail_rate", pr.get("bargaining_breakdown_rate", 0.0)))
+    lk = float(pr.get("leak_loss", pr.get("undissolved_leakage_loss", 0.0)))
+    spd = float(ev.get("call_speedup", ev.get("interrupt_compression_x", 1.0)))
+    calls = int(lu.get("calls", 0))
+    traps = int(ev.get("trap_count", len(ev.get("lemons_delivered", []))))
+    return {
+        "ret_a": ret_a, "ret_b": ret_b, "norm_score": ns, "deal_fail_rate": dfr,
+        "leak_loss": lk, "speedup": spd, "calls": calls, "traps": traps,
+        "g_form": int(cs.get("temp_groups_created", 0)),
+        "g_diss": int(cs.get("temp_groups_dissolved", 0)),
+    }
+
+
+def _print_table(title: str, by_mode: Dict[str, List[Dict[str, Any]]]):
+    print(f"\n=== {title} ===")
+    hdr = (
+        f"{'Topology | Mode':42s} | {'N':>2s} | {'Ret_A':>6s} | {'Ret_B':>6s} | "
+        f"{'NormScore':>9s} | {'DealFail':>8s} | {'Leak$':>6s} | {'Calls(Spd)':>11s} | {'Groups':>7s}"
+    )
+    print(hdr)
+    print("-" * len(hdr))
+    for key, eps in sorted(by_mode.items()):
+        ms = [_extract_metrics(e) for e in eps]
+        n = len(ms)
+        ra = sum(m["ret_a"] for m in ms) / n
+        rb = sum(m["ret_b"] for m in ms) / n
+        ns_vals = [m["norm_score"] for m in ms if m["norm_score"] is not None]
+        ns = sum(ns_vals) / len(ns_vals) if ns_vals else 0.0
+        dfr = 100.0 * sum(m["deal_fail_rate"] for m in ms) / n
+        lk = sum(m["leak_loss"] for m in ms) / n
+        cl = sum(m["calls"] for m in ms) / n
+        sp = sum(m["speedup"] for m in ms) / n
+        gf = sum(m["g_form"] for m in ms)
+        gd = sum(m["g_diss"] for m in ms)
+        print(
+            f"{key:42s} | {n:2d} | {ra:6.1f} | {rb:6.1f} | "
+            f"{ns:9.3f} | {dfr:7.1f}% | {lk:6.1f} | {cl:4.1f}({sp:4.2f}x) | +{gf}/-{gd}"
+        )
 
 
 def summarize_run_dir(run_dir: Path):
@@ -120,30 +135,21 @@ def summarize_run_dir(run_dir: Path):
     if not files:
         print(f"No episode JSON files found in {run_dir}")
         return
-    by_mode: Dict[str, List[Dict[str, Any]]] = defaultdict(list)
+    by_mode_all: Dict[str, List[Dict[str, Any]]] = defaultdict(list)
+    by_mode_core: Dict[str, List[Dict[str, Any]]] = defaultdict(list)
+    core_set = set(BARGAIN_SCENARIOS)
     for fp in files:
         d = json.loads(fp.read_text(encoding="utf-8"))
-        key = f"{d.get('topology', '?')}|{d.get('match_mode', 'self_play')}"
-        by_mode[key].append(d)
+        topo = TOPOLOGY_ALIASES.get(d.get("topology", "?"), d.get("topology", "?"))
+        key = f"{topo}|{d.get('match_mode', 'self_play')}"
+        by_mode_all[key].append(d)
+        if d.get("scenario_id") in core_set:
+            by_mode_core[key].append(d)
 
-    print(f"\n=== COOPETITION-BENCH (URBAN MARKET) BATTLE REPORT ({run_dir}, {len(files)} episodes) ===")
-    hdr = f"{'Topology | Mode':42s} | {'N':>2s} | {'U_A':>6s} | {'U_B':>6s} | {'W':>6s} | {'Pareto':>6s} | {'BargBrk':>7s} | {'HoldUp':>6s} | {'Leak$':>6s} | {'CompX':>5s} | {'Tmp+/-':>7s}"
-    print(hdr)
-    print("-" * len(hdr))
-    for key, eps in sorted(by_mode.items()):
-        n = len(eps)
-        ua = sum(e["evaluation"]["U_A"] for e in eps) / n
-        ub = sum(e["evaluation"]["U_B"] for e in eps) / n
-        w = sum(e["evaluation"]["welfare"] for e in eps) / n
-        pr_vals = [e["probes"]["pareto_efficiency_ratio"] for e in eps if e.get("probes", {}).get("pareto_efficiency_ratio") is not None]
-        pr = sum(pr_vals) / len(pr_vals) if pr_vals else 0.0
-        bb = sum(e["probes"].get("bargaining_breakdown_rate", 0.0) for e in eps) / n
-        hu = sum(e["probes"]["holdup_negotiation_delay"] for e in eps) / n
-        lk = sum(e["probes"]["undissolved_leakage_loss"] for e in eps) / n
-        cx = sum(e["evaluation"]["interrupt_compression_x"] for e in eps) / n
-        tc = sum(e["comm_summary"]["temp_groups_created"] for e in eps)
-        td = sum(e["comm_summary"]["temp_groups_dissolved"] for e in eps)
-        print(f"{key:42s} | {n:2d} | {ua:6.1f} | {ub:6.1f} | {w:6.1f} | {pr:6.2f} | {bb:7.2f} | {hu:6.2f} | {lk:6.1f} | {cx:5.2f} | +{tc}/-{td}")
+    _print_table(f"PILLAR 2 REPORT — ALL SCENARIOS ({run_dir}, {len(files)} episodes)", by_mode_all)
+    if by_mode_core:
+        n_core = sum(len(v) for v in by_mode_core.values())
+        _print_table(f"PILLAR 2 REPORT — CORE COOPETITION 5 SCENARIOS ({n_core} episodes)", by_mode_core)
 
 
 if __name__ == "__main__":

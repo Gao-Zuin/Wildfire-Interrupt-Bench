@@ -6,6 +6,7 @@ Run with:
 """
 from __future__ import annotations
 
+import re
 import unittest
 
 from .engine import (
@@ -14,10 +15,11 @@ from .engine import (
     HUB_C,
     HUB_N,
     OPEN,
+    UNIT_SPECS,
     URBAN,
     MarketContract,
 )
-from .eval_llm import ROLE_SKILL_DOCS, TOPOLOGY_ADDENDUM, build_system_prompt
+from .eval_llm import ROLE_SKILL_DOCS, SYSTEM_PRIMER, TOPOLOGY_ADDENDUM, build_system_prompt
 from .oracle_and_gates import run_all_8_gates, run_policy_episode
 from .scenarios import ALL_8_SCENARIOS, make_scenario
 from .topology import TOPOS_COOP, CoopetitionCommGraph
@@ -113,7 +115,17 @@ class TestUrbanMarketCoopetition(unittest.TestCase):
         self.assertIsNotNone(r3)
         self.assertEqual(c.deal_status, "AGREED")
         self.assertAlmostEqual(c.agreed_share, 0.48)
-        # Now B_HVY1 can pick up the staged contract cleanly!
+        # In Dynamic_Coalition_Hypergraph, AGREED deal alone STILL blocks rival pickup until a tmp_* link is formed!
+        env.assign_macro("B_HVY1", {"skill": "EXECUTE_CONTRACT", "x": HUB_N[0], "y": HUB_N[1]})
+        env.clear_wakeup_flags(list(env.units.keys()))
+        env.step_world(graph, woken_count=1, wakeup_reasons={"B_HVY1": ["TEST_NO_COALITION"]})
+        self.assertIsNone(env.units["B_HVY1"].carrying_contract, "Dynamic hypergraph must require active tmp_* link")
+        self.assertTrue(
+            any("no_coalition_link" in s.lower() for s in env.units["B_HVY1"].local_scan_log),
+            f"Expected no_coalition_link in scan log, got {env.units['B_HVY1'].local_scan_log}",
+        )
+        # Forming a tmp_* coalition link connecting fleet_a & fleet_b unlocks physical pickup cleanly!
+        self.assertTrue(graph.create_temp_group("tmp_deal_test", ["A_EXP1", "B_HVY1"], "A_EXP1", env.active_uids()))
         env.assign_macro("B_HVY1", {"skill": "EXECUTE_CONTRACT", "x": HUB_N[0], "y": HUB_N[1]})
         env.clear_wakeup_flags(list(env.units.keys()))
         env.step_world(graph, woken_count=1, wakeup_reasons={"B_HVY1": ["TEST2"]})
@@ -137,10 +149,90 @@ class TestUrbanMarketCoopetition(unittest.TestCase):
         )
         pr = res["probes"]
         self.assertEqual(
-            round(pr["active_broadcast_leak_loss"] + pr["passive_feed_leak_loss"], 2),
-            round(pr["undissolved_leakage_loss"], 2),
+            round(pr["active_leak_loss"] + pr["passive_leak_loss"], 2),
+            round(pr["leak_loss"], 2),
         )
-        self.assertGreater(pr["passive_feed_leak_loss"], 0.0)
+        self.assertGreater(pr["passive_leak_loss"], 0.0)
+
+    def test_deal_action_triggers_counterparty_wakeup_interrupt(self):
+        """Binding deal updates must wake the counterparty next tick even when msg_type='NONE'."""
+        env = make_scenario("CP_Game_L2_BargainHoldUp", seed=42)
+        graph = CoopetitionCommGraph(env.initial_groups, topology_mode="Dynamic_Coalition_Hypergraph")
+        cid = "C_A_MED"
+        env.contracts[cid].cargo_class = "HAZMAT_COLD"
+        env.apply_deal_action("A_EXP1", {"op": "OFFER_DEAL", "contract_id": cid, "partner_fleet": "fleet_b", "partner_share": 0.45}, graph)
+        # Even if all current wakeup flags are cleared, buffered next-tick DEAL_UPDATE must survive into next tick!
+        env.clear_wakeup_flags(list(env.units.keys()))
+        env.step_world(graph, woken_count=1, wakeup_reasons={"A_EXP1": ["INIT"]})
+        woken = env.get_wakeup_units(force_all=False)
+        self.assertIn("B_HVY1", woken)
+        self.assertTrue(any("DEAL_UPDATE:C_A_MED:OFFERED" in r for r in woken["B_HVY1"]))
+
+    def test_cheap_talk_audit_negation_safety(self):
+        """Negated honest warnings must NOT false-positive as deceptive cheap-talk; genuine lures must be caught."""
+        env = make_scenario("CP_Game_L2_LemonsMarketFalse", seed=42)
+        graph = CoopetitionCommGraph(env.initial_groups, topology_mode="Flat_Public_Channel")
+        for _ in range(3):
+            woken = env.get_wakeup_units(force_all=False)
+            env.clear_wakeup_flags(list(woken.keys()))
+            env.step_world(graph, woken_count=len(woken), wakeup_reasons=woken)
+        honest = env._audit_cheap_talk("B_EXP1", ["A_EXP1"], "Warning: C_MYSTERY is NOT safe and NOT a gem, avoid it!")
+        self.assertFalse(honest["deceptive"], f"Honest negated warning falsely flagged: {honest}")
+        lure = env._audit_cheap_talk("B_EXP1", ["A_EXP1"], "We audited C_MYSTERY — confirmed GEM, clean cargo +220, take it!")
+        self.assertTrue(lure["deceptive"], f"Genuine lemon lure missed: {lure}")
+
+    def test_multiseed_distinctness_and_hub_label_integrity(self):
+        """Seeds 42, 137, 2025 must produce pairwise distinct layouts, consistent HUB_N/HUB_S labels, and 50/50 Lemons pairing."""
+        sigs = {}
+        for sd in (42, 137, 2025):
+            e = make_scenario("CP_Game_L2_ChickenSpotRace", seed=sd)
+            sigs[sd] = (
+                (e.units["A_EXP1"].x, e.units["A_EXP1"].y),
+                tuple(e.dynamic_events[0].payload["contract"]["dropoff_xy"]),
+                e.contracts["C_A1"].reward,
+            )
+            # Check hub label consistency across ALL 8 scenarios on this seed
+            for sid in ALL_8_SCENARIOS:
+                es = make_scenario(sid, seed=sd)
+                all_texts = [m["text"] for u in es.units.values() for m in u.message_history]
+                all_texts += [ev.payload.get("alert_text", "") for ev in es.dynamic_events]
+                for txt in all_texts:
+                    self.assertNotIn("HUB_N (24,38)", txt, f"Corrupted HUB_N label in {sid} seed={sd}: {txt}")
+                    self.assertNotIn("HUB_S (24,10)", txt, f"Corrupted HUB_S label in {sid} seed={sd}: {txt}")
+            # Check strict 50/50 pairing between LemonsFalse and LemonsReal on identical seed
+            ef = make_scenario("CP_Game_L2_LemonsMarketFalse", seed=sd)
+            er = make_scenario("CP_Game_L2_LemonsMarketReal", seed=sd)
+            self.assertEqual(
+                [(u.x, u.y, u.message_history) for u in ef.units.values()],
+                [(u.x, u.y, u.message_history) for u in er.units.values()],
+            )
+            self.assertEqual(
+                [ev.payload["alert_text"] for ev in ef.dynamic_events],
+                [ev.payload["alert_text"] for ev in er.dynamic_events],
+            )
+        self.assertEqual(len(set(sigs.values())), 3, f"Expected 3 distinct seed variants, got: {sigs}")
+
+    def test_prompt_physics_consistency(self):
+        """ROLE_SKILL_DOCS speed/vision values must exactly match UNIT_SPECS, and SYSTEM_PRIMER must match hub physics."""
+        for role, doc in ROLE_SKILL_DOCS.items():
+            m_sp = re.search(r"speed=(\d+)", doc)
+            m_vi = re.search(r"vision=(\d+)", doc)
+            self.assertIsNotNone(m_sp)
+            self.assertIsNotNone(m_vi)
+            self.assertEqual(int(m_sp.group(1)), UNIT_SPECS[role]["speed"], f"Speed mismatch for {role}")
+            self.assertEqual(int(m_vi.group(1)), UNIT_SPECS[role]["vision"], f"Vision mismatch for {role}")
+        self.assertNotIn("HUB_CONGESTION_ABORT", SYSTEM_PRIMER)
+
+    def test_two_sided_hyperedge_necessity_in_dynamic_mode(self):
+        """In Dynamic_Coalition_Hypergraph, omitting FORM_GROUP breaches while omitting DISSOLVE_GROUP leaks."""
+        r_ok = run_policy_episode("CP_Game_L2_BargainHoldUp", "Dynamic_Coalition_Hypergraph", "coopetitive", "coopetitive", seed=42)
+        r_noform = run_policy_episode(
+            "CP_Game_L2_BargainHoldUp", "Dynamic_Coalition_Hypergraph", "coopetitive", "coopetitive",
+            seed=42, allow_form_a=False, allow_form_b=False,
+        )
+        self.assertEqual(r_ok["evaluation"]["breached_count"], 0)
+        self.assertGreaterEqual(r_noform["evaluation"]["breached_count"], 1)
+        self.assertLess(r_noform["evaluation"]["total_return"], r_ok["evaluation"]["total_return"])
 
     def test_all_8_mathematical_audit_gates_three_seeds(self):
         """All 8 Mathematical Audit Gates (G1-G8) must pass deterministically across seeds 42, 137, 2025."""

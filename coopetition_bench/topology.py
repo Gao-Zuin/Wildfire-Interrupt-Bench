@@ -2,7 +2,7 @@
 """Coopetitive Communication & Dynamic Coalition Hypergraph Router (Urban Airspace Market).
 
 Supports 4 controlled organizational/market topologies:
-  - Autarky_Siloed               : Strict intra-fleet isolation; cross-fleet comms & binding deals disabled.
+  - Isolated_Solo                : Strict intra-fleet isolation; cross-fleet comms & binding deals disabled.
   - Flat_Public_Channel          : All-to-all open public market channel across both fleets (no secrecy).
   - Dynamic_Coalition_Hypergraph : Private fleet channels + leader hotline; runtime FORM_GROUP(tmp_*)
                                    opens a 1-hop cross-fleet coalition & shared UTM dispatch link,
@@ -18,11 +18,12 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 TOPOS_COOP = [
-    "Autarky_Siloed",
+    "Isolated_Solo",
     "Flat_Public_Channel",
     "Dynamic_Coalition_Hypergraph",
     "Oracle_Mediator",
 ]
+TOPOLOGY_ALIASES = {"Autarky_Siloed": "Isolated_Solo"}
 
 
 @dataclass
@@ -44,9 +45,11 @@ class CoopetitionCommGraph:
         mediator_pairs: Optional[List[Tuple[str, str]]] = None,
         initial_temp_groups: Optional[List[Dict[str, Any]]] = None,
     ):
+        topology_mode = TOPOLOGY_ALIASES.get(topology_mode, topology_mode)
         assert topology_mode in TOPOS_COOP, f"Unknown topology_mode: {topology_mode}"
         self.topology_mode = topology_mode
-        self.autarky_mode = (topology_mode == "Autarky_Siloed")
+        self.isolated_mode = (topology_mode == "Isolated_Solo")
+        self.autarky_mode = self.isolated_mode  # backward-compatible alias
         self.flat_mode = (topology_mode == "Flat_Public_Channel")
         self.dynamic_hypergraph = (topology_mode == "Dynamic_Coalition_Hypergraph")
         self.mediator_mode = (topology_mode == "Oracle_Mediator")
@@ -105,6 +108,23 @@ class CoopetitionCommGraph:
     def active_temp_groups_for(self, uid: str) -> List[str]:
         return sorted([gid for gid in self.temp_group_ids if gid in self.edges and uid in self.edges[gid].members])
 
+    def has_active_coalition_link(self, fleet_a: str, fleet_b: str, active_uids: List[str]) -> bool:
+        """Return True iff an active `tmp_*` coalition link connects >=1 active unit of `fleet_a` and `fleet_b`."""
+        if not self.dynamic_hypergraph:
+            return True
+        if not fleet_a or not fleet_b or fleet_a == fleet_b:
+            return True
+        active_set = set(active_uids)
+        for gid in self.temp_group_ids:
+            edge = self.edges.get(gid)
+            if not edge:
+                continue
+            active_mems = [m for m in edge.members if m in active_set]
+            fleets_present = {self.fleet_of_unit.get(m) for m in active_mems}
+            if fleet_a in fleets_present and fleet_b in fleets_present:
+                return True
+        return False
+
     def active_leaders(self, active_uids: List[str]) -> Set[str]:
         active_set = set(active_uids)
         leaders: Set[str] = set()
@@ -142,11 +162,11 @@ class CoopetitionCommGraph:
             if uid in e.members:
                 for m in e.members:
                     if m in active_set:
-                        if self.autarky_mode and self.fleet_of_unit.get(m) != my_fleet:
+                        if self.isolated_mode and self.fleet_of_unit.get(m) != my_fleet:
                             continue
                         nbrs.add(m)
 
-        if not self.autarky_mode:
+        if not self.isolated_mode:
             leaders = self.active_leaders(active_uids)
             if uid in leaders:
                 nbrs.update(leaders)
@@ -252,7 +272,7 @@ class CoopetitionCommGraph:
     def dispatch_leak_recipients(self, target_fleet: str, active_uids: List[str]) -> List[Tuple[str, str]]:
         """Return rival units observing `target_fleet`'s private dispatch due to unrevoked open links."""
         active_set = set(active_uids)
-        if self.autarky_mode or self.mediator_mode:
+        if self.isolated_mode or self.mediator_mode:
             return []
         if self.flat_mode:
             return [

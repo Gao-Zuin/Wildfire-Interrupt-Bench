@@ -196,7 +196,7 @@ def main():
             results.append(res)
             (out_dir / f"{args.tag}__{res['topology']}__{res['scenario_id']}__s{args.seed}.json").write_text(json.dumps(res, indent=2, ensure_ascii=False))
             ev, lu = res["evaluation"], res["llm_usage"]
-            print(f"  [{res['topology']:20s}] {res['scenario_id']:32s} | ok={str(ev['strict_success']):5s} prog={ev['progress']:.2f} step={ev['step']:2d}/{ev['max_steps']:2d} calls={lu['calls']:3d}({ev['interrupt_compression_x']:.2f}x)", flush=True)
+            print(f"  [{res['topology']:20s}] {res['scenario_id']:32s} | SR={str(ev['strict_success']):5s} Progress={ev['progress']:.2f} Step={ev['step']:2d}/{ev['max_steps']:2d} Calls={lu['calls']:3d}({ev['interrupt_compression_x']:.2f}x)", flush=True)
     (out_dir / f"summary__{args.tag}.json").write_text(json.dumps(results, indent=2, ensure_ascii=False))
 
 

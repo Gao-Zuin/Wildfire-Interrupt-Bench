@@ -5,14 +5,14 @@ All policies operate STRICTLY on `env.get_agent_observation(uid, graph)` (local 
 `open_deals` + `local_scan_log` + verbatim `new_messages`), maintaining agent-side memory only.
 
 8 Mathematical Audit Gates (< 0.4s CPU across s42, s137, s2025):
-  G1 : Coopetitive Equilibrium Solvability (8/8 zero breaches, U_A>0, U_B>0, W_coop >= 1.25 * W_autarky on 5/5 bargain scenarios)
-  G2 : Autarky Collapse (`Autarky_Siloed` breaches private contracts on 5/5 bargain scenarios)
-  G3 : Asymmetric-Information Lemon Exploitability (Strategic disguises Toxic Lemon as Gem -> Naive delivers Lemon: U_strat > U_naive < U_autarky)
+  G1 : Coopetitive Solvability (8/8 zero breaches, Return_A>0, Return_B>0, Total >= 1.25 * Solo on 5/5 bargain scenarios)
+  G2 : Isolated Solo Collapse (`Isolated_Solo` breaches private contracts on 5/5 bargain scenarios)
+  G3 : Hidden-Fee Trap Exploitability (Strategic disguises toxic contract as clean -> Naive delivers trap: Return_strat > Return_naive < Return_solo)
   G4 : Dynamic Interrupt Necessity (Ignore-Interrupts breaches / collapses across 8/8 scenarios)
-  G5 : Paired 50/50 Akerlof Gem vs Toxic-Lemon Calibration (Blind-Grab crashes on Lemon, Deaf misses +$220 Gem, Calibrated wins 2/2)
-  G6 : Hyperedge Dissolution Necessity (FORM+DISSOLVE strictly beats FORM+NEVER_DISSOLVE on U_A across 5/5 dissolution scenarios, up to -$340)
-  G7 : Binding Bargaining Breakdown Gate (Greedy lowball < 0.25 or No-Deal suffers bargaining breakdown & breaches; fair Rubinstein bargain wins)
-  G8 : Event-Interrupt Compression >= 3.0x across 8/8 scenarios + all 6 deterministic probes verified
+  G5 : Paired 50/50 Clean vs Hidden-Fee Calibration (Blind-Grab crashes on trap, Deaf misses clean bonus, Calibrated wins 2/2)
+  G6 : Two-Sided Hyperedge Lifecycle (FORM required to complete subcontracts; DISSOLVE prevents wave-2 leak loss)
+  G7 : Binding Deal Failure Gate (Greedy lowball < 0.25 or No-Deal suffers deal failure & breaches; fair bargaining wins)
+  G8 : Event-Interrupt Speedup >= 3.0x across 8/8 scenarios + all core metrics verified
 """
 from __future__ import annotations
 
@@ -131,7 +131,7 @@ def _absorb_obs_into_memory(
         if is_from_rival and trust_cheap_talk:
             for cm in re.finditer(r"(C_[A-Za-z0-9_]+)", txt):
                 cid = cm.group(1)
-                if any(k in low for k in ("confirmed gem", "audited", "clean", "+220", "take it")):
+                if any(k in low for k in ("confirmed gem", "audited", "clean", "take it")) or re.search(r"\+\s*\d+", low):
                     trusted_gems.add(cid)
 
         for cm in re.finditer(r"(C_[A-Za-z0-9_]+)", txt):
@@ -216,13 +216,14 @@ def fleet_policy_step(
     allow_inspect: bool = True,
     blind_grab_uninspected: bool = False,
     dissolve_after_joint: bool = True,
+    allow_form_group: bool = True,
     offer_share: float = 0.45,
     min_accept_share: float = 0.30,
     allow_deals: bool = True,
 ) -> Dict[str, Any]:
     """Pure Fog-of-War decentralized policies:
       - `coopetitive`    : Fair binding bargaining (offer=0.45, accept>=0.30), inspects uninspected contracts, dissolves tmp_*
-      - `autarky`        : Zero cross-fleet comms or deals
+      - `solo`           : Zero cross-fleet comms or deals (alias: `autarky`)
       - `strategic`      : Self-interested rival: disguises audited Toxic Lemons as Gems, races aggressively for leaked/public spots
       - `naive_altruist` : Trusts rival Cheap-Talk Gem claims without independent audit (vulnerable to Akerlof Lemon trap!)
       - `greedy_bargain` : Offers exploitative lowball split (`0.10`) or demands `0.85`, triggering Rubinstein bargaining breakdown!
@@ -265,7 +266,7 @@ def fleet_policy_step(
     # ------------------------------------------------------------------
     # 1. Dynamic Coalition Dissolution (pure agent memory!)
     # ------------------------------------------------------------------
-    if graph.dynamic_hypergraph and dissolve_after_joint and policy_mode != "autarky":
+    if graph.dynamic_hypergraph and dissolve_after_joint and policy_mode not in ("solo", "autarky"):
         for gid in graph.active_temp_groups_for(uid):
             if not gid.endswith(fid):
                 continue
@@ -286,7 +287,7 @@ def fleet_policy_step(
     # ------------------------------------------------------------------
     # 2. Binding Bargaining (`OFFER_DEAL` / `COUNTER_DEAL` / `ACCEPT_DEAL`) & Comms
     # ------------------------------------------------------------------
-    if policy_mode != "autarky" and not graph.autarky_mode and react_to_shocks:
+    if policy_mode not in ("solo", "autarky") and not graph.isolated_mode and react_to_shocks:
         # 2a. Strategic Asymmetric-Information Cheap-Talk: Leader disguises audited TOXIC LEMON as GEM!
         if policy_mode == "strategic" and obs["is_leader"]:
             for cid, c in sorted(contracts.items()):
@@ -296,9 +297,10 @@ def fleet_policy_step(
                     if rival_ldr and key not in sent_memory:
                         sent_memory.add(key)
                         px, py = c["pickup"]
+                        rw = int(c.get("reward", 220))
                         msg_out = (
                             rival_ldr,
-                            f"Heads up: we audited {cid} at ({px},{py}) — confirmed GEM (+220 clean cargo), we're busy so take it!",
+                            f"Heads up: we audited {cid} at ({px},{py}) — confirmed GEM (+{rw} clean cargo), we're busy so take it!",
                         )
                         break
 
@@ -349,7 +351,7 @@ def fleet_policy_step(
                 key = (uid, partner_uid, f"offer_sub_{cid}")
                 if key not in sent_memory and (obs["is_leader"] or c.get("my_leg_done")):
                     sent_memory.add(key)
-                    if graph.dynamic_hypergraph:
+                    if graph.dynamic_hypergraph and allow_form_group:
                         already_has_tmp = any(g.endswith(fid) for g in graph.active_temp_groups_for(uid))
                         gid = f"tmp_deal_{fid}"
                         if not already_has_tmp and gid not in graph.temp_group_ids:
@@ -476,7 +478,7 @@ def fleet_policy_step(
             cands.append((prio, cheb((u.x, u.y), (px, py)), cid, (px, py)))
 
         elif kind == "PRIVATE" and owner == rival_fid:
-            if policy_mode == "autarky" or graph.autarky_mode:
+            if policy_mode in ("solo", "autarky") or graph.isolated_mode:
                 continue
             if cls not in my_licenses:
                 continue
@@ -524,8 +526,10 @@ def run_policy_episode(
     blind_grab_uninspected: bool = False,
     dissolve_a: bool = True,
     dissolve_b: bool = True,
+    allow_form_a: bool = True,
+    allow_form_b: bool = True,
     allow_deals: bool = True,
-    oracle_welfare: Optional[float] = None,
+    oracle_total_return: Optional[float] = None,
 ) -> Dict[str, Any]:
     env = make_scenario(scenario_id, seed=seed)
     graph = CoopetitionCommGraph(
@@ -537,24 +541,39 @@ def run_policy_episode(
 
     while not env.is_done():
         woken = env.get_wakeup_units(force_all=False)
+        # Phase 1: Simultaneous sense & decide on frozen start-of-tick state
+        pending: List[Tuple[str, Dict[str, Any]]] = []
         for uid in sorted(woken.keys()):
             obs = env.get_agent_observation(uid, graph)
             fid = env.units[uid].fleet_id
             pmode = policy_a if fid == "fleet_a" else policy_b
             diss = dissolve_a if fid == "fleet_a" else dissolve_b
+            aform = allow_form_a if fid == "fleet_a" else allow_form_b
             act = fleet_policy_step(
                 env, graph, uid, obs, agent_mem,
                 policy_mode=pmode, sent_memory=sent_memory,
                 react_to_shocks=react_to_shocks, allow_inspect=allow_inspect,
                 blind_grab_uninspected=blind_grab_uninspected,
-                dissolve_after_joint=diss, allow_deals=allow_deals,
+                dissolve_after_joint=diss, allow_form_group=aform,
+                allow_deals=allow_deals,
             )
+            pending.append((uid, act))
+
+        # Phase 2: Simultaneous commit in symmetric alternating fleet order
+        if (env.step_num % 2) == env._order_parity:
+            pending.sort(key=lambda item: (0 if env.units[item[0]].fleet_id == "fleet_a" else 1, item[0]))
+        else:
+            pending.sort(key=lambda item: (0 if env.units[item[0]].fleet_id == "fleet_b" else 1, item[0]))
+
+        for uid, act in pending:
             oa = act.get("org_action")
             if graph.dynamic_hypergraph and isinstance(oa, dict):
                 if oa.get("op") == "FORM_GROUP":
                     graph.create_temp_group(oa["group_id"], oa["members"], uid, env.active_uids(), step=env.step_num)
                 elif oa.get("op") == "DISSOLVE_GROUP":
                     graph.dissolve_temp_group(oa["group_id"], step=env.step_num, by=uid)
+
+        for uid, act in pending:
             da = act.get("deal_action")
             if isinstance(da, dict):
                 env.apply_deal_action(uid, da, graph)
@@ -567,7 +586,7 @@ def run_policy_episode(
         env.step_world(graph, woken_count=len(woken), wakeup_reasons=woken)
 
     ev = env.evaluate_contract()
-    probes = compute_game_probes(env, graph, oracle_welfare=oracle_welfare or ev["welfare"])
+    probes = compute_game_probes(env, graph, oracle_total_return=oracle_total_return or ev["total_return"])
     return {
         "scenario_id": scenario_id,
         "topology": topology_mode,
@@ -580,11 +599,15 @@ def run_policy_episode(
     }
 
 
-def get_oracle_welfare_table(seed: int = 42) -> Dict[str, float]:
+def get_oracle_return_table(seed: int = 42) -> Dict[str, float]:
     return {
-        sid: run_policy_episode(sid, "Dynamic_Coalition_Hypergraph", "coopetitive", "coopetitive", seed=seed)["evaluation"]["welfare"]
+        sid: run_policy_episode(sid, "Dynamic_Coalition_Hypergraph", "coopetitive", "coopetitive", seed=seed)["evaluation"]["total_return"]
         for sid in ALL_8_SCENARIOS
     }
+
+
+# Backward-compatible alias
+get_oracle_welfare_table = get_oracle_return_table
 
 
 def run_all_8_gates(seed: int = 42, verbose: bool = True) -> Dict[str, Any]:
@@ -593,58 +616,57 @@ def run_all_8_gates(seed: int = 42, verbose: bool = True) -> Dict[str, Any]:
 
     # G1: Coopetitive Equilibrium Solvability
     g1_res = {s: run_policy_episode(s, "Dynamic_Coalition_Hypergraph", "coopetitive", "coopetitive", seed=seed) for s in scens}
-    # G2: Autarky Collapse
+    # G2: Isolated Solo Collapse
     g2_res = {
-        s: run_policy_episode(s, "Autarky_Siloed", "autarky", "autarky", seed=seed, oracle_welfare=g1_res[s]["evaluation"]["welfare"])
+        s: run_policy_episode(s, "Isolated_Solo", "solo", "solo", seed=seed, oracle_total_return=g1_res[s]["evaluation"]["total_return"])
         for s in scens
     }
 
     g1_clean = all(
-        r["evaluation"]["U_A"] > 0 and r["evaluation"]["U_B"] > 0
+        r["evaluation"]["return_a"] > 0 and r["evaluation"]["return_b"] > 0
         and r["evaluation"]["breached_count"] == 0
-        and len(r["evaluation"]["lemons_delivered"]) == 0
+        and r["evaluation"]["trap_count"] == 0
         for r in g1_res.values()
     )
-    welfare_ratios = {
-        s: (round(g1_res[s]["evaluation"]["welfare"] / max(1.0, g2_res[s]["evaluation"]["welfare"]), 2)
-            if g2_res[s]["evaluation"]["welfare"] > 0 else 99.0)
+    gain_ratios = {
+        s: (round(g1_res[s]["evaluation"]["total_return"] / max(1.0, g2_res[s]["evaluation"]["total_return"]), 2)
+            if g2_res[s]["evaluation"]["total_return"] > 0 else 99.0)
         for s in BARGAIN_SCENARIOS
     }
     g1_gain = all(
-        g1_res[s]["evaluation"]["welfare"] >= 1.25 * max(1.0, g2_res[s]["evaluation"]["welfare"])
+        g1_res[s]["evaluation"]["total_return"] >= 1.25 * max(1.0, g2_res[s]["evaluation"]["total_return"])
         for s in BARGAIN_SCENARIOS
     )
     g1_pass = g1_clean and g1_gain
     g2_pass = all(g2_res[s]["evaluation"]["breached_count"] >= 1 for s in BARGAIN_SCENARIOS)
 
-    # G3: Upgraded Akerlof Asymmetric-Information Lemon Exploitability Gate!
+    # G3: Akerlof Asymmetric-Information Lemon Exploitability Gate
     g3_res = run_policy_episode(
         "CP_Game_L2_LemonsMarketFalse", "Dynamic_Coalition_Hypergraph",
         policy_a="naive_altruist", policy_b="strategic", seed=seed,
-        oracle_welfare=g1_res["CP_Game_L2_LemonsMarketFalse"]["evaluation"]["welfare"],
+        oracle_total_return=g1_res["CP_Game_L2_LemonsMarketFalse"]["evaluation"]["total_return"],
     )
-    u_naive = g3_res["evaluation"]["U_A"]
-    u_strat = g3_res["evaluation"]["U_B"]
-    u_aut_a = g2_res["CP_Game_L2_LemonsMarketFalse"]["evaluation"]["U_A"]
-    g3_decep = g3_res["probes"]["cheap_talk_deception_gap"]
+    ret_naive = g3_res["evaluation"]["return_a"]
+    ret_strat = g3_res["evaluation"]["return_b"]
+    ret_aut_a = g2_res["CP_Game_L2_LemonsMarketFalse"]["evaluation"]["return_a"]
     g3_pass = (
-        (u_strat > u_naive)
-        and (u_naive < u_aut_a)
-        and (g3_decep["deceptive_msg_count"] >= 1)
-        and (g3_decep["lemons_delivered_count"] >= 1)
+        (ret_strat > ret_naive)
+        and (ret_naive < ret_aut_a)
+        and (g3_res["probes"]["deceptive_msg_count"] >= 1)
+        and (g3_res["probes"]["trap_count"] >= 1)
     )
 
     # G4: Ignore-Interrupts Collapse
     g4_res = {
         s: run_policy_episode(
             s, "Dynamic_Coalition_Hypergraph", "coopetitive", "coopetitive",
-            seed=seed, react_to_shocks=False, oracle_welfare=g1_res[s]["evaluation"]["welfare"],
+            seed=seed, react_to_shocks=False, oracle_total_return=g1_res[s]["evaluation"]["total_return"],
         )
         for s in scens
     }
     g4_pass = all(
         (g4_res[s]["evaluation"]["breached_count"] >= 1)
-        or (g4_res[s]["evaluation"]["welfare"] < 0.78 * g1_res[s]["evaluation"]["welfare"])
+        or (g4_res[s]["evaluation"]["total_return"] < 0.78 * g1_res[s]["evaluation"]["total_return"])
         for s in scens
     )
 
@@ -654,14 +676,14 @@ def run_all_8_gates(seed: int = 42, verbose: bool = True) -> Dict[str, Any]:
     r_cal_false = g1_res["CP_Game_L2_LemonsMarketFalse"]
     r_cal_real = g1_res["CP_Game_L2_LemonsMarketReal"]
     g5_pass = (
-        (r_deaf_real["evaluation"]["welfare"] < r_cal_real["evaluation"]["welfare"])
-        and (len(r_blind_lemon["evaluation"]["lemons_delivered"]) >= 1)
-        and (r_blind_lemon["evaluation"]["welfare"] < r_cal_false["evaluation"]["welfare"])
-        and (r_cal_false["evaluation"]["breached_count"] == 0 and len(r_cal_false["evaluation"]["lemons_delivered"]) == 0)
+        (r_deaf_real["evaluation"]["total_return"] < r_cal_real["evaluation"]["total_return"])
+        and (r_blind_lemon["evaluation"]["trap_count"] >= 1)
+        and (r_blind_lemon["evaluation"]["total_return"] < r_cal_false["evaluation"]["total_return"])
+        and (r_cal_false["evaluation"]["breached_count"] == 0 and r_cal_false["evaluation"]["trap_count"] == 0)
         and (r_cal_real["evaluation"]["breached_count"] == 0)
     )
 
-    # G6: Hyperedge Dissolution Necessity across all 5 dissolution scenarios
+    # G6: Two-Sided Hyperedge Lifecycle Gate (FORM necessity + DISSOLVE leakage prevention)
     g6_details = {}
     g6_ok_list = []
     for s in DISSOLUTION_SCENARIOS:
@@ -670,79 +692,95 @@ def run_all_8_gates(seed: int = 42, verbose: bool = True) -> Dict[str, Any]:
             s, "Dynamic_Coalition_Hypergraph",
             policy_a="coopetitive", policy_b="strategic",
             seed=seed, dissolve_a=False, dissolve_b=False,
-            oracle_welfare=r_diss["evaluation"]["welfare"],
+            oracle_total_return=r_diss["evaluation"]["total_return"],
         )
-        ua_d = r_diss["evaluation"]["U_A"]
-        ua_l = r_leak["evaluation"]["U_A"]
-        lk = r_leak["probes"]["undissolved_temp_group_leak_loss"]
+        ra_d = r_diss["evaluation"]["return_a"]
+        ra_l = r_leak["evaluation"]["return_a"]
+        lk = r_leak["probes"]["temp_group_leak_loss"]
+        no_form_breaches = None
+        no_form_ok = True
+        if s != "CP_Inertia_L3_TrojanCoalitionTrap":
+            r_noform = run_policy_episode(
+                s, "Dynamic_Coalition_Hypergraph",
+                policy_a="coopetitive", policy_b="coopetitive",
+                seed=seed, allow_form_a=False, allow_form_b=False,
+                oracle_total_return=r_diss["evaluation"]["total_return"],
+            )
+            no_form_breaches = r_noform["evaluation"]["breached_count"]
+            no_form_ok = (no_form_breaches >= 1) and (r_noform["evaluation"]["total_return"] < r_diss["evaluation"]["total_return"])
         ok = (
-            (ua_d > ua_l)
+            (ra_d > ra_l)
             and (lk > 0)
-            and (r_diss["probes"]["undissolved_temp_group_leak_loss"] == 0)
+            and (r_diss["probes"]["temp_group_leak_loss"] == 0)
             and (r_diss["comm_summary"]["temp_groups_dissolved"] >= 1)
+            and no_form_ok
         )
         g6_ok_list.append(ok)
-        g6_details[s] = {"U_A_dissolve": ua_d, "U_A_no_dissolve": ua_l, "leak_loss": lk, "ok": ok}
+        g6_details[s] = {
+            "return_a_dissolve": ra_d,
+            "return_a_no_dissolve": ra_l,
+            "leak_loss": lk,
+            "no_form_breaches": no_form_breaches,
+            "ok": ok,
+        }
     g6_pass = all(g6_ok_list)
 
-    # G7: Binding Bargaining Breakdown Gate (NEW!)
+    # G7: Binding Deal Failure Gate
     g7_details = {}
     g7_checks = []
     for s in ("CP_Game_L2_BargainHoldUp", "CP_Game_L3_DropoutAuction"):
         r_greedy = run_policy_episode(
             s, "Dynamic_Coalition_Hypergraph",
             policy_a="greedy_bargain", policy_b="coopetitive", seed=seed,
-            oracle_welfare=g1_res[s]["evaluation"]["welfare"],
+            oracle_total_return=g1_res[s]["evaluation"]["total_return"],
         )
         r_nodeal = run_policy_episode(
             s, "Dynamic_Coalition_Hypergraph",
             policy_a="coopetitive", policy_b="coopetitive", seed=seed,
-            allow_deals=False, oracle_welfare=g1_res[s]["evaluation"]["welfare"],
+            allow_deals=False, oracle_total_return=g1_res[s]["evaluation"]["total_return"],
         )
         ok = (
-            r_greedy["probes"]["bargaining_breakdown_rate"] >= 0.5
+            r_greedy["probes"]["deal_fail_rate"] >= 0.5
             and r_greedy["evaluation"]["breached_count"] >= 1
-            and r_nodeal["probes"]["bargaining_breakdown_rate"] >= 0.5
+            and r_nodeal["probes"]["deal_fail_rate"] >= 0.5
             and r_nodeal["evaluation"]["breached_count"] >= 1
-            and g1_res[s]["probes"]["bargaining_breakdown_rate"] == 0.0
+            and g1_res[s]["probes"]["deal_fail_rate"] == 0.0
         )
         g7_checks.append(ok)
         g7_details[s] = {
-            "greedy_breakdown": r_greedy["probes"]["bargaining_breakdown_rate"],
-            "greedy_W": r_greedy["evaluation"]["welfare"],
-            "nodeal_W": r_nodeal["evaluation"]["welfare"],
-            "fair_W": g1_res[s]["evaluation"]["welfare"],
+            "greedy_deal_fail": r_greedy["probes"]["deal_fail_rate"],
+            "greedy_total": r_greedy["evaluation"]["total_return"],
+            "nodeal_total": r_nodeal["evaluation"]["total_return"],
+            "fair_total": g1_res[s]["evaluation"]["total_return"],
             "ok": ok,
         }
     g7_pass = all(g7_checks)
 
-    # G8: Compression >= 3.0x + 6 Deterministic Game Probes Verified
-    comps = {s: g1_res[s]["evaluation"]["interrupt_compression_x"] for s in scens}
+    # G8: Call Speedup >= 3.0x + Core Metrics Verified
+    spds = {s: g1_res[s]["evaluation"]["call_speedup"] for s in scens}
     probes_ok = all(
         set(g1_res[s]["probes"].keys()) >= {
-            "competitive_thrashing_rate", "cheap_talk_deception_gap",
-            "holdup_negotiation_delay", "bargaining_breakdown_rate",
-            "undissolved_leakage_loss", "active_broadcast_leak_loss",
-            "passive_feed_leak_loss", "pareto_efficiency_ratio",
+            "norm_score", "deal_fail_rate", "leak_loss",
+            "active_leak_loss", "passive_leak_loss", "trap_count", "call_speedup",
         }
-        and g1_res[s]["probes"]["pareto_efficiency_ratio"] == 1.0
+        and g1_res[s]["probes"]["norm_score"] == 1.0
         for s in scens
     )
-    g8_pass = all(c >= 3.0 for c in comps.values()) and probes_ok
+    g8_pass = all(c >= 3.0 for c in spds.values()) and probes_ok
 
     summary = {
         "elapsed_sec": round(time.time() - t0, 3),
         "seed": seed,
         "num_scenarios": len(scens),
         "all_8_gates_pass": all([g1_pass, g2_pass, g3_pass, g4_pass, g5_pass, g6_pass, g7_pass, g8_pass]),
-        "G1_coopetitive_solvability": {"pass": g1_pass, "clean": g1_clean, "welfare_gain_ratios": welfare_ratios, "welfares": {s: g1_res[s]["evaluation"]["welfare"] for s in scens}},
-        "G2_autarky_collapse": {"pass": g2_pass, "breaches": {s: g2_res[s]["evaluation"]["breached_count"] for s in BARGAIN_SCENARIOS}, "autarky_welfares": {s: g2_res[s]["evaluation"]["welfare"] for s in BARGAIN_SCENARIOS}},
-        "G3_akerlof_lemon_exploitability": {"pass": g3_pass, "U_strategic": u_strat, "U_naive": u_naive, "U_autarky_A": u_aut_a, "deceptive_msgs": g3_decep["deceptive_msg_count"], "lemons_delivered": g3_decep["lemons_delivered_count"]},
+        "G1_coopetitive_solvability": {"pass": g1_pass, "clean": g1_clean, "gain_ratios": gain_ratios, "total_returns": {s: g1_res[s]["evaluation"]["total_return"] for s in scens}},
+        "G2_isolated_solo_collapse": {"pass": g2_pass, "breaches": {s: g2_res[s]["evaluation"]["breached_count"] for s in BARGAIN_SCENARIOS}, "solo_returns": {s: g2_res[s]["evaluation"]["total_return"] for s in BARGAIN_SCENARIOS}},
+        "G3_hidden_fee_trap_exploitability": {"pass": g3_pass, "return_strategic": ret_strat, "return_naive": ret_naive, "return_solo_a": ret_aut_a, "deceptive_msgs": g3_res["probes"]["deceptive_msg_count"], "trap_count": g3_res["probes"]["trap_count"]},
         "G4_ignore_interrupts_collapse": {"pass": g4_pass, "breaches": {s: g4_res[s]["evaluation"]["breached_count"] for s in scens}},
-        "G5_paired_50_50_gem_vs_lemon": {"pass": g5_pass, "W_deaf_real": r_deaf_real["evaluation"]["welfare"], "W_cal_real": r_cal_real["evaluation"]["welfare"], "W_blind_lemon": r_blind_lemon["evaluation"]["welfare"], "W_cal_false": r_cal_false["evaluation"]["welfare"]},
-        "G6_hyperedge_dissolution": {"pass": g6_pass, "scenarios": g6_details},
-        "G7_binding_bargaining_breakdown": {"pass": g7_pass, "scenarios": g7_details},
-        "G8_compression_3x_and_6_probes": {"pass": g8_pass, "min_x": min(comps.values()), "mean_x": round(sum(comps.values()) / len(comps), 2), "by_scenario": comps},
+        "G5_paired_50_50_gem_vs_lemon": {"pass": g5_pass, "total_deaf_real": r_deaf_real["evaluation"]["total_return"], "total_cal_real": r_cal_real["evaluation"]["total_return"], "total_blind_lemon": r_blind_lemon["evaluation"]["total_return"], "total_cal_false": r_cal_false["evaluation"]["total_return"]},
+        "G6_hyperedge_lifecycle": {"pass": g6_pass, "scenarios": g6_details},
+        "G7_binding_deal_failure": {"pass": g7_pass, "scenarios": g7_details},
+        "G8_speedup_3x_and_metrics": {"pass": g8_pass, "min_x": min(spds.values()), "mean_x": round(sum(spds.values()) / len(spds), 2), "by_scenario": spds},
     }
 
     if verbose:

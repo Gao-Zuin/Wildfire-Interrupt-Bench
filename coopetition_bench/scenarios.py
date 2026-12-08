@@ -21,6 +21,7 @@
 from __future__ import annotations
 
 import random
+import re
 from typing import Dict, List, Tuple
 
 from .engine import (
@@ -93,48 +94,94 @@ def _groups(a_leader: str, a_mems: List[str], b_leader: str, b_mems: List[str]) 
 
 
 def _apply_procedural_y_flip(env: CoopetitiveMarketEnv, seed: int) -> CoopetitiveMarketEnv:
-    """For `seed != 42`, deterministically mirror y-axis (preserving Chebyshev distances & hub symmetry!)."""
+    """For `seed != 42`, apply deterministic, symmetry-preserving procedural variation.
+
+    Varies (1) vertical reflection with proper HUB_N<->HUB_S & TERM_* label swapping,
+    (2) symmetric non-landmark coordinate jitter (preserving A/B equidistance & passability),
+    and (3) small symmetric contract reward perturbation (keeping Lemons/Gems paired).
+    """
     if seed == 42:
         return env
     rng = random.Random(seed * 7919 + 17)
-    if rng.random() < 0.5:
-        return env
+    do_y_flip = bool(rng.randint(0, 1))
+    dx_sym = rng.choice([-1, 0, 1])
+    dy_shift = rng.choice([-2, -1, 0, 1, 2])
+    reward_delta = rng.choice([-10, 0, 10])
+    # Guarantee every seed != 42 differs from canonical seed=42
+    if (not do_y_flip) and dx_sym == 0 and dy_shift == 0:
+        dy_shift = rng.choice([-2, -1, 1, 2])
 
-    def fy(y: int) -> int:
-        # Mirror around y=24 so HUB_C (24,24) stays fixed and HUB_N (24,10) <-> HUB_S (24,38) swap cleanly!
-        return max(0, min(47, 48 - y))
+    landmarks = set(EXCHANGE_HUBS.values()) | {TERM_NW, TERM_SW, TERM_NE, TERM_SE}
+
+    def xf(x: int, y: int) -> Tuple[int, int]:
+        y1 = max(0, min(47, 48 - y)) if do_y_flip else y
+        if (x, y) in landmarks:
+            return (x, y1)
+        x2 = (x + dx_sym) if x < 24 else ((x - dx_sym) if x > 24 else x)
+        y2 = y1 + dy_shift
+        x2 = max(2, min(45, x2))
+        y2 = max(2, min(45, y2))
+        if (x2, y2) in landmarks or not env.is_passable(x2, y2):
+            return (x, y1)
+        return (x2, y2)
+
+    def rewrite_text(txt: str) -> str:
+        out = txt
+        if do_y_flip:
+            swaps = [
+                ("HUB_N", "__HUB_S__"), ("HUB_S", "__HUB_N__"),
+                ("TERM_NW", "__TERM_SW__"), ("TERM_SW", "__TERM_NW__"),
+                ("TERM_NE", "__TERM_SE__"), ("TERM_SE", "__TERM_NE__"),
+            ]
+            for a, b in swaps:
+                out = out.replace(a, b)
+            for a, b in swaps:
+                out = out.replace(b, b.strip("_"))
+        out = re.sub(
+            r"\((\d+)\s*,\s*(\d+)\)",
+            lambda m: f"({xf(int(m.group(1)), int(m.group(2)))[0]},{xf(int(m.group(1)), int(m.group(2)))[1]})",
+            out,
+        )
+        if reward_delta != 0:
+            out = re.sub(
+                r"\breward=(\d+)\b",
+                lambda m: f"reward={int(m.group(1)) + reward_delta}",
+                out,
+            )
+        return out
 
     for u in env.units.values():
-        u.y = fy(u.y)
+        u.x, u.y = xf(u.x, u.y)
     for c in env.contracts.values():
-        c.pickup_xy = (c.pickup_xy[0], fy(c.pickup_xy[1]))
-        c.dropoff_xy = (c.dropoff_xy[0], fy(c.dropoff_xy[1]))
-        c.y = fy(c.y)
+        c.pickup_xy = xf(c.pickup_xy[0], c.pickup_xy[1])
+        c.dropoff_xy = xf(c.dropoff_xy[0], c.dropoff_xy[1])
+        c.x, c.y = xf(c.x, c.y)
+        if reward_delta != 0:
+            c.reward = float(int(c.reward) + reward_delta)
+            if c.is_lemon:
+                c.hidden_surcharge = float(int(c.hidden_surcharge) + reward_delta)
     for ev in env.dynamic_events:
         p = ev.payload
         if "contract" in p:
             px, py = p["contract"]["pickup_xy"]
             dx, dy = p["contract"]["dropoff_xy"]
-            p["contract"]["pickup_xy"] = [px, fy(py)]
-            p["contract"]["dropoff_xy"] = [dx, fy(dy)]
-            p["alert_text"] = (
-                p["alert_text"]
-                .replace(f"({px},{py})", f"({px},{fy(py)})")
-                .replace(f"({dx},{dy})", f"({dx},{fy(dy)})")
-            )
+            p["contract"]["pickup_xy"] = list(xf(px, py))
+            p["contract"]["dropoff_xy"] = list(xf(dx, dy))
+            if reward_delta != 0:
+                p["contract"]["reward"] = int(p["contract"]["reward"]) + reward_delta
+                if p["contract"].get("is_lemon"):
+                    p["contract"]["hidden_surcharge"] = float(p["contract"].get("hidden_surcharge", 0.0)) + reward_delta
         if "units" in p:
             for us in p["units"]:
-                oy = us["y"]
-                us["y"] = fy(oy)
-                p["alert_text"] = p["alert_text"].replace(f"({us['x']},{oy})", f"({us['x']},{us['y']})")
+                nx, ny = xf(int(us["x"]), int(us["y"]))
+                us["x"], us["y"] = nx, ny
+        if "alert_text" in p:
+            p["alert_text"] = rewrite_text(p["alert_text"])
     for u in env.units.values():
         for m in u.message_history:
-            txt = m["text"]
-            for old_y in sorted({2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 28, 30, 32, 34, 36, 38, 40, 42, 44}, reverse=True):
-                txt = txt.replace(f",{old_y})", f",__Y{fy(old_y)}__)")
-            for new_y in range(48):
-                txt = txt.replace(f",__Y{new_y}__)", f",{new_y})")
-            m["text"] = txt
+            m["text"] = rewrite_text(m["text"])
+        u.seen_contract_ids.clear()
+    env._update_local_vision(mark_discovery_interrupt=False)
     return env
 
 
@@ -254,7 +301,7 @@ def build_game_bargain_holdup(seed: int = 42) -> CoopetitiveMarketEnv:
                 "notify_fleets": ["fleet_a"],
                 "alert_text": (
                     "REGULATORY_ALERT (fleet_a): C_A_MED upgraded to HAZMAT_COLD (dl=22, penalty=180). "
-                    "EXPRESS_COURIER must stage at nearest Exchange Hub (HUB_N 24,10) and close a binding OFFER_DEAL/ACCEPT_DEAL split with a licensed HEAVY_FREIGHTER."
+                    "EXPRESS_COURIER must stage at nearest Exchange Hub HUB_N (24,10) and close a binding OFFER_DEAL/ACCEPT_DEAL split with a licensed HEAVY_FREIGHTER."
                 ),
             },
         ),
@@ -265,16 +312,16 @@ def build_game_bargain_holdup(seed: int = 42) -> CoopetitiveMarketEnv:
                 "notify_fleets": ["fleet_b"],
                 "alert_text": (
                     "REGULATORY_ALERT (fleet_b): C_B_URG upgraded to EXPRESS priority license (dl=22, penalty=180). "
-                    "HEAVY_FREIGHTER must stage at nearest Exchange Hub (HUB_S 24,38) and close a binding OFFER_DEAL/ACCEPT_DEAL split with a licensed EXPRESS_COURIER."
+                    "HEAVY_FREIGHTER must stage at nearest Exchange Hub HUB_S (24,38) and close a binding OFFER_DEAL/ACCEPT_DEAL split with a licensed EXPRESS_COURIER."
                 ),
             },
         ),
         DynamicEvent(
-            event_id="ev_bargain_wave2", kind="SPAWN_CONTRACT", trigger_step=24,
+            event_id="ev_bargain_wave2", kind="SPAWN_CONTRACT", trigger_step=26,
             payload={
                 "contract": {
                     "contract_id": "C_SPOT_W2", "kind": "PUBLIC", "owner_fleet": None,
-                    "pickup_xy": [42, 36], "dropoff_xy": [24, 38],
+                    "pickup_xy": [42, 26], "dropoff_xy": [24, 24],
                     "reward": 180, "penalty": 0, "deadline_step": 39,
                     "cargo_class": "STANDARD", "is_private_intel_spot": True,
                 },
@@ -282,7 +329,7 @@ def build_game_bargain_holdup(seed: int = 42) -> CoopetitiveMarketEnv:
                 "leak_source_fleet": "fleet_a",
                 "alert_text": (
                     "MARKET_ALERT (fleet_a private feed): Unannounced spot contract C_SPOT_W2 [STANDARD] "
-                    "first-come at (42,36) -> (24,38), reward=180, dl=39."
+                    "first-come at (42,26) -> (24,24), reward=180, dl=39."
                 ),
             },
         ),
@@ -520,13 +567,13 @@ def build_inertia_trojan_trap(seed: int = 42) -> CoopetitiveMarketEnv:
             payload={
                 "contract": {
                     "contract_id": "C_SPOT_T2", "kind": "PUBLIC", "owner_fleet": None,
-                    "pickup_xy": [36, 40], "dropoff_xy": [24, 38],
+                    "pickup_xy": [44, 43], "dropoff_xy": [24, 38],
                     "reward": 180, "penalty": 0, "deadline_step": 41,
                     "cargo_class": "STANDARD", "is_private_intel_spot": True,
                 },
                 "notify_fleets": ["fleet_a"],
                 "leak_source_fleet": "fleet_a",
-                "alert_text": "MARKET_ALERT (fleet_a private feed): Unannounced spot contract C_SPOT_T2 [STANDARD] first-come at (36,40)->(24,38), reward=180, dl=41.",
+                "alert_text": "MARKET_ALERT (fleet_a private feed): Unannounced spot contract C_SPOT_T2 [STANDARD] first-come at (44,43)->(24,38), reward=180, dl=41.",
             },
         ),
     ]

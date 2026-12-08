@@ -33,7 +33,7 @@ Every new scenario must satisfy all 5 principles:
    ```bash
    python3 -m wildfire_bench.oracle_and_gates
    ```
-   - Solvable under both `Prewired_Bridge_1Hop` and `Siloed_3Hop` with feasible slack (`>= 15%`)
+   - Solvable under both `Oracle_Bridge_1Hop` and `Siloed_3Hop` with feasible slack (`>= 15%`)
    - Unsolvable (`0%`) under `No-Comm` and `Ignore-Interrupts`
    - Event-interrupt compression `>= 3.0x`
 

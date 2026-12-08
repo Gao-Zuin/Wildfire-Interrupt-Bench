@@ -36,7 +36,7 @@ from .engine import (
 )
 from .oracle_and_gates import (
     fleet_policy_step,
-    get_oracle_welfare_table,
+    get_oracle_return_table,
     run_policy_episode,
 )
 from .scenarios import ALL_8_SCENARIOS, BARGAIN_SCENARIOS, DISSOLUTION_SCENARIOS, make_scenario
@@ -68,9 +68,9 @@ def _make_snapshot(
     return {
         "step": env.step_num,
         "max_steps": env.max_steps,
-        "U_A": ev["U_A"],
-        "U_B": ev["U_B"],
-        "W": ev["welfare"],
+        "return_a": ev["return_a"],
+        "return_b": ev["return_b"],
+        "total_return": ev["total_return"],
         "hub_collisions": ev["hub_collisions"],
         "banner": banner,
         "restricted_cells": [
@@ -157,6 +157,7 @@ def capture_policy_frames(
     while not env.is_done():
         woken = env.get_wakeup_units(force_all=False)
         notes: List[str] = []
+        pending: List[Tuple[str, Dict[str, Any]]] = []
         for uid in sorted(woken.keys()):
             obs = env.get_agent_observation(uid, graph)
             fid = env.units[uid].fleet_id
@@ -167,12 +168,21 @@ def capture_policy_frames(
                 policy_mode=pmode, sent_memory=sent_memory,
                 dissolve_after_joint=diss,
             )
+            pending.append((uid, act))
+
+        if (env.step_num % 2) == env._order_parity:
+            pending.sort(key=lambda item: (0 if env.units[item[0]].fleet_id == "fleet_a" else 1, item[0]))
+        else:
+            pending.sort(key=lambda item: (0 if env.units[item[0]].fleet_id == "fleet_b" else 1, item[0]))
+
+        for uid, act in pending:
             oa = act.get("org_action")
             if graph.dynamic_hypergraph and isinstance(oa, dict):
                 if oa.get("op") == "FORM_GROUP" and graph.create_temp_group(oa["group_id"], oa["members"], uid, env.active_uids(), step=env.step_num):
                     notes.append(f"FORM_GROUP({oa['group_id']})")
                 elif oa.get("op") == "DISSOLVE_GROUP" and graph.dissolve_temp_group(oa["group_id"], step=env.step_num, by=uid):
                     notes.append(f"DISSOLVE_GROUP({oa['group_id']})")
+        for uid, act in pending:
             da = act.get("deal_action")
             if isinstance(da, dict):
                 rec = env.apply_deal_action(uid, da, graph)
@@ -439,7 +449,7 @@ def save_frames_gif(meta: Dict[str, Any], frames: List[Dict[str, Any]], out_gif:
 
     for fr in frames:
         fig, ax = plt.subplots(figsize=(6.5, 6.5), dpi=120)
-        hdr = f"{scen} | {topo} ({mode})\nt={fr['step']:02d}/{fr['max_steps']}   U_A={fr['U_A']:+.0f}   U_B={fr['U_B']:+.0f}   W={fr['W']:+.0f}"
+        hdr = f"{scen} | {topo} ({mode})\nt={fr['step']:02d}/{fr['max_steps']}   Ret_A={fr['return_a']:+.0f}   Ret_B={fr['return_b']:+.0f}   Total={fr['total_return']:+.0f}"
         _draw_grid_panel(ax, fr, title=hdr, subtitle=fr["banner"] or "Event-interrupt macro execution active", compact=False)
         fig.subplots_adjust(left=0.09, right=0.96, top=0.88, bottom=0.12)
         buf = io.BytesIO()
@@ -473,12 +483,12 @@ def make_urban_market_storyboard(out_png: Path, seed: int = 42):
         (1, "(a) t=1: Legacy Hyperedge & Hub Dispatch", "Pre-existing tmp_legacy_fleet_a open; C_A_LEG staged at HUB_C"),
         (5, "(b) t=5: Binding Deal Executed", "OFFER_DEAL -> ACCEPT_DEAL unlocks B_HVY1 relay (no free split)"),
         (18, "(c) t=18: Wave-1 Private Spot Leaks", "C_SPOT_T1 ($160) passively echoed via undissolved tmp_legacy_fleet_a"),
-        (35, "(d) t=35: Double Interception (-$340)", "B steals C_SPOT_T1 & C_SPOT_T2 (U_A=+260 vs U_B=+580; Dissolve->+420)"),
+        (35, "(d) t=35: Private Spot Interception", "B steals leaked spot(s) (Dissolve keeps Return_A intact)"),
     ]
     fig, axes = plt.subplots(1, 4, figsize=(17.8, 5.0), dpi=240)
     for ax, (st, ttl, sub) in zip(axes, picks):
         fr = by_step.get(st, frames[-1])
-        _draw_grid_panel(ax, fr, title=f"{ttl}\nU_A={fr['U_A']:+.0f} | U_B={fr['U_B']:+.0f}", subtitle=sub, compact=True)
+        _draw_grid_panel(ax, fr, title=f"{ttl}\nRet_A={fr['return_a']:+.0f} | Ret_B={fr['return_b']:+.0f}", subtitle=sub, compact=True)
 
     fig.suptitle(
         "Pillar 2 Urban Airspace Market Storyboard (CP_Inertia_L3_TrojanCoalitionTrap): Binding Deal & Passive Hyperedge Leakage (-$340)",
@@ -493,37 +503,37 @@ def make_urban_market_storyboard(out_png: Path, seed: int = 42):
 
 def make_dual_pillar_overview(out_png: Path, seed: int = 42):
     """Render 2-panel publication summary: Pillar 1 (Wildfire LLM) & Pillar 2 (Urban Market G1-G8 Game Regimes)."""
-    oracle_w = get_oracle_welfare_table(seed=seed)
+    oracle_ret = get_oracle_return_table(seed=seed)
 
     # Live-compute Pillar 2 Urban Airspace Market regime metrics across the 5 bargaining/dissolution scenarios
-    def _mean_pareto_and_leak(topo, pa, pb, diss_a=True, diss_b=True, scens=BARGAIN_SCENARIOS):
-        pars, leaks = [], []
+    def _mean_score_and_leak(topo, pa, pb, diss_a=True, diss_b=True, scens=BARGAIN_SCENARIOS):
+        scores, leaks = [], []
         for s in scens:
-            r = run_policy_episode(s, topo, pa, pb, seed=seed, dissolve_a=diss_a, dissolve_b=diss_b, oracle_welfare=oracle_w[s])
-            pars.append(max(0.0, r["probes"]["pareto_efficiency_ratio"]) * 100.0)
-            leaks.append(r["probes"]["undissolved_leakage_loss"])
-        return sum(pars) / len(pars), sum(leaks) / len(leaks)
+            r = run_policy_episode(s, topo, pa, pb, seed=seed, dissolve_a=diss_a, dissolve_b=diss_b, oracle_total_return=oracle_ret[s])
+            scores.append(max(0.0, r["probes"]["norm_score"]) * 100.0)
+            leaks.append(r["probes"]["leak_loss"])
+        return sum(scores) / len(scores), sum(leaks) / len(leaks)
 
-    aut_p, aut_l = _mean_pareto_and_leak("Autarky_Siloed", "coopetitive", "coopetitive", True, True)
-    grd_p, grd_l = _mean_pareto_and_leak("Dynamic_Coalition_Hypergraph", "greedy_bargain", "coopetitive", True, True, ["CP_Game_L2_BargainHoldUp", "CP_Game_L3_DropoutAuction"])
-    nod_p, nod_l = _mean_pareto_and_leak("Dynamic_Coalition_Hypergraph", "coopetitive", "coopetitive", False, False, DISSOLUTION_SCENARIOS)
+    aut_p, aut_l = _mean_score_and_leak("Isolated_Solo", "coopetitive", "coopetitive", True, True)
+    grd_p, grd_l = _mean_score_and_leak("Dynamic_Coalition_Hypergraph", "greedy_bargain", "coopetitive", True, True, ["CP_Game_L2_BargainHoldUp", "CP_Game_L3_DropoutAuction"])
+    nod_p, nod_l = _mean_score_and_leak("Dynamic_Coalition_Hypergraph", "coopetitive", "coopetitive", False, False, DISSOLUTION_SCENARIOS)
     # Akerlof Lemon deception (G3)
-    lem_r = run_policy_episode("CP_Game_L2_LemonsMarketFalse", "Dynamic_Coalition_Hypergraph", "naive_altruist", "strategic", seed=seed, oracle_welfare=oracle_w["CP_Game_L2_LemonsMarketFalse"])
-    lem_p = max(0.0, lem_r["probes"]["pareto_efficiency_ratio"]) * 100.0
-    lem_loss = max(0.0, oracle_w["CP_Game_L2_LemonsMarketFalse"] - lem_r["evaluation"]["welfare"])
-    eq_p, eq_l = _mean_pareto_and_leak("Dynamic_Coalition_Hypergraph", "coopetitive", "coopetitive", True, True, ALL_8_SCENARIOS)
+    lem_r = run_policy_episode("CP_Game_L2_LemonsMarketFalse", "Dynamic_Coalition_Hypergraph", "naive_altruist", "strategic", seed=seed, oracle_total_return=oracle_ret["CP_Game_L2_LemonsMarketFalse"])
+    lem_p = max(0.0, lem_r["probes"]["norm_score"]) * 100.0
+    lem_loss = max(0.0, oracle_ret["CP_Game_L2_LemonsMarketFalse"] - lem_r["evaluation"]["total_return"])
+    eq_p, eq_l = _mean_score_and_leak("Dynamic_Coalition_Hypergraph", "coopetitive", "coopetitive", True, True, ALL_8_SCENARIOS)
 
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14.0, 5.4), dpi=240)
 
     # Panel A: Pillar 1 (Wildfire-Interrupt-Bench, 11 Scenarios, 44 real Qwen4-35B-A3B episodes, s42)
-    p1_labels = ["Siloed\n3-Hop", "Flat\nBroadcast", "Dynamic\nHypergraph\n(+4/-0)", "Prewired\nBridge\n(Oracle)"]
+    p1_labels = ["Siloed\n3-Hop", "Flat\nBroadcast", "Dynamic\nHypergraph\n(+4/-0)", "Oracle\nBridge\n(Upper)"]
     p1_strict = [0.0, 27.3, 27.3, 54.5]
     p1_prog = [75.2, 81.8, 87.0, 96.2]
     x1 = list(range(len(p1_labels)))
     w = 0.34
 
-    b1 = ax1.bar([i - w / 2 for i in x1], p1_strict, width=w, color="#1f6feb", label="Strict Pass Rate (%)")
-    b2 = ax1.bar([i + w / 2 for i in x1], p1_prog, width=w, color="#9ecae1", edgecolor="#1f6feb", lw=0.8, label="Mean Progress (%)")
+    b1 = ax1.bar([i - w / 2 for i in x1], p1_strict, width=w, color="#1f6feb", label="Success Rate — SR (%)")
+    b2 = ax1.bar([i + w / 2 for i in x1], p1_prog, width=w, color="#9ecae1", edgecolor="#1f6feb", lw=0.8, label="Progress (%)")
     for bars in (b1, b2):
         for bar in bars:
             h = bar.get_height()
@@ -546,24 +556,24 @@ def make_dual_pillar_overview(out_png: Path, seed: int = 42):
 
     # Panel B: Pillar 2 (Urban Airspace Market, 8 Scenarios, G1-G8 Game-Theoretic Regimes)
     p2_labels = [
-        "Autarky\nSiloed\n(G2)",
+        "Isolated\nSolo\n(G2)",
         "Greedy\nBargain\n(G7)",
-        "Naive vs\nStrategic\n(G3 Lemon)",
-        "No-Dissolve\nHyperedge\n(G6 Leak)",
-        "Coopetitive\nEquilibrium\n(G1/G8)",
+        "Naive vs\nStrategic\n(G3 Trap)",
+        "No-Dissolve\nGroup\n(G6 Leak)",
+        "Balanced\nCoopetition\n(G1/G8)",
     ]
     p2_pareto = [aut_p, grd_p, lem_p, nod_p, eq_p]
     p2_penalty_or_leak = [0.0, 0.0, lem_loss, nod_l, eq_l]
     x2 = list(range(len(p2_labels)))
 
-    bars_p = ax2.bar(x2, p2_pareto, width=0.52, color=["#718096", "#dd6b20", "#805ad5", "#c51b8a", "#2ca25f"], alpha=0.92, label="Mean Pareto Efficiency W / W* (%)")
+    bars_p = ax2.bar(x2, p2_pareto, width=0.52, color=["#718096", "#dd6b20", "#805ad5", "#c51b8a", "#2ca25f"], alpha=0.92, label="Norm. Score (%)")
     for bar in bars_p:
         h = bar.get_height()
         ax2.text(bar.get_x() + bar.get_width() / 2, h + 1.8, f"{h:.1f}%", ha="center", va="bottom", fontsize=8.3, fontweight="bold")
     ax2.set_ylim(0, 118)
     ax2.set_xticks(x2)
     ax2.set_xticklabels(p2_labels, fontsize=8.2)
-    ax2.set_ylabel("Pareto Efficiency W / W* (%)", fontsize=9.5, fontweight="bold")
+    ax2.set_ylabel("Norm. Score (%)", fontsize=9.5, fontweight="bold")
     ax2.set_title("Pillar 2: Urban Airspace Market (8 Scenarios, G1–G8 Verified)\nBinding Bargaining, Akerlof Lemons & Hyperedge Leakage", fontsize=10.2, fontweight="bold", pad=10)
     ax2.grid(axis="y", linestyle=":", alpha=0.45)
     ax2.spines["top"].set_visible(False)

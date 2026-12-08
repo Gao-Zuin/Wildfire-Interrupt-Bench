@@ -94,10 +94,10 @@ def summarize_directory(dir_path: Path) -> str:
         deliv = sum(x.get("comm_summary", {}).get("deliveries", 0) for x in items) / len(items)
         tg_c = sum(x.get("comm_summary", {}).get("temp_groups_created", 0) for x in items)
         tg_d = sum(x.get("comm_summary", {}).get("temp_groups_dissolved", 0) for x in items)
-        extra = f" | temp_groups=+{tg_c}/-{tg_d}" if topo == "Dynamic_Hypergraph" else ""
+        extra = f" | Groups=+{tg_c}/-{tg_d}" if topo == "Dynamic_Hypergraph" else ""
         out.append(
-            f"  {topo:22s}: strict={ok}/{len(items)} ({100.0 * ok / len(items):5.1f}%) "
-            f"| mean_prog={prog:.3f} | mean_calls={calls:.1f} ({comp:.2f}x) | mean_deliv={deliv:.1f}{extra}"
+            f"  {topo:22s}: SR={ok}/{len(items)} ({100.0 * ok / len(items):5.1f}%) "
+            f"| Progress={prog:.3f} | Calls={calls:.1f} ({comp:.2f}x) | Msgs={deliv:.1f}{extra}"
         )
 
     # Automated Failure Taxonomy across failed episodes

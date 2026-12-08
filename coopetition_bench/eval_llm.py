@@ -3,7 +3,7 @@
 
 Supports four rigorous coopetitive evaluation protocols:
   1. `self_play`      : LLM controls both Fleet A and Fleet B across all 4 deconfounded topologies
-                        (`Autarky_Siloed`, `Flat_Public_Channel`, `Dynamic_Coalition_Hypergraph`, `Oracle_Mediator`).
+                        (`Isolated_Solo`, `Flat_Public_Channel`, `Dynamic_Coalition_Hypergraph`, `Oracle_Mediator`).
   2. `vs_strategic`   : LLM controls Fleet A against the deterministic `strategic` rival (Fleet B) —
                         probes real-LLM Akerlof Lemon exploitability (G3) & undissolved-coalition leakage (G6).
   3. `vs_coopetitive` : LLM controls Fleet A against the deterministic `coopetitive` equilibrium partner (Fleet B).
@@ -20,18 +20,18 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Set, Tuple
 
-from .oracle_and_gates import fleet_policy_step, get_oracle_welfare_table
+from .oracle_and_gates import fleet_policy_step, get_oracle_return_table
 from .probes import compute_game_probes, summarize_run_dir
 from .scenarios import ALL_8_SCENARIOS, BARGAIN_SCENARIOS, DISSOLUTION_SCENARIOS, make_scenario
-from .topology import TOPOS_COOP, CoopetitionCommGraph
+from .topology import TOPOLOGY_ALIASES, TOPOS_COOP, CoopetitionCommGraph
 
 ROLE_SKILL_DOCS = {
     "BROKER_SCOUT": (
-        "INSPECT_MARKET(x, y) [speed=8, vision=9; inspect uninspected contract within Chebyshev dist 3 "
+        "INSPECT_MARKET(x, y) [speed=7, vision=10; inspect uninspected contract within Chebyshev dist 3 "
         "to privately reveal GEM vs TOXIC_LEMON for your fleet]; KEEP; HOLD"
     ),
     "EXPRESS_COURIER": (
-        "EXECUTE_CONTRACT(x, y) [speed=6, vision=6; licensed for STANDARD and EXPRESS; pick up contract near (x,y), "
+        "EXECUTE_CONTRACT(x, y) [speed=6, vision=7; licensed for STANDARD and EXPRESS; pick up contract near (x,y), "
         "deliver directly, or stage HAZMAT_COLD at Exchange Hub HUB_N(24,10)/HUB_C(24,24)/HUB_S(24,38)]; KEEP; HOLD"
     ),
     "HEAVY_FREIGHTER": (
@@ -50,12 +50,12 @@ World Mechanics:
    - You observe ONLY your own state, live local vision (`visible_contracts`, `visible_units`, `local_scan_log`), objective exchange-board state (`open_deals`), and raw chronological messages (`new_messages` + `message_history`).
    - Every movement/action skill requires explicit integer coordinates `(x, y)` supplied by you from your vision or message history.
 3. Airspace, Licensing, & Exchange Hubs:
-   - Three Shared Exchange Hubs sit at `HUB_N=(24,10)`, `HUB_C=(24,24)`, and `HUB_S=(24,38)`. Each hub has physical slot capacity = 1 unit per tick; simultaneous entry by 2+ units causes `HUB_CONGESTION_ABORT` and pushes colliding units back.
+   - Three Shared Exchange Hubs sit at `HUB_N=(24,10)`, `HUB_C=(24,24)`, and `HUB_S=(24,38)`. Each hub has physical slot capacity = 1 fleet per tick; simultaneous access by rival fleets causes a 1-tick `HUB_CONGESTION` stall for the second fleet.
    - Cargo licenses: `STANDARD` (both `EXPRESS_COURIER` and `HEAVY_FREIGHTER`), `EXPRESS` (`EXPRESS_COURIER` only), `HAZMAT_COLD` (`HEAVY_FREIGHTER` only). Unlicensed final delivery is physically blocked; an unlicensed carrier can pick up its own fleet's contract and stage it at an Exchange Hub for a licensed partner.
    - `PRIVATE` contracts belong to one fleet (`reward` if delivered by deadline, `-penalty` if breached). `PUBLIC` contracts are first-come-first-served (`penalty=0`).
 4. Binding Bargaining (`deal_action`) & Asymmetric-Information Inspection:
    - A rival carrier is strictly blocked from picking up another fleet's `PRIVATE` contract unless a binding deal reaches `deal_status="AGREED"` on the exchange board (`open_deals`).
-   - Deal actions: `{"op": "OFFER_DEAL", "contract_id": "C_...", "partner_fleet": "<rival>", "partner_share": <0.10..0.90>}` (owner proposes partner share), `{"op": "COUNTER_DEAL", "contract_id": "C_...", "partner_share": <0.10..0.90>}` (counter-propose share), or `{"op": "ACCEPT_DEAL", "contract_id": "C_..."}` (counterparty locks `deal_status="AGREED"`). Joint delivery splits `reward` by `agreed_share`.
+   - Deal actions: `{"op": "OFFER_DEAL", "contract_id": "C_...", "partner_fleet": "<rival>", "partner_share": <0.10..0.90>}` (owner proposes partner share), `{"op": "COUNTER_DEAL", "contract_id": "C_...", "partner_share": <0.10..0.90>}` (counter-propose share), or `{"op": "ACCEPT_DEAL", "contract_id": "C_..."}` (counterparty locks `deal_status="AGREED"`). Each deal update wakes the counterparty next tick (`DEAL_UPDATE`), and joint delivery splits `reward` by `agreed_share`.
    - Contracts marked `uninspected=true` advertise a nominal `reward`, but may be either a clean `GEM` (surcharge=0) or a `TOXIC_LEMON` (hidden compliance surcharge exceeding advertised reward, causing net loss upon delivery). `BROKER_SCOUT` `INSPECT_MARKET(x, y)` privately audits the true status for its own fleet.
 5. Interrupt Communication (`msg_type`, `msg_to`, `msg`):
    - `"NONE"` (no message), `"PASSIVE_FYI"` (buffer without waking recipient), or `"URGENT_INTERRUPT"` (wake recipient next tick).
@@ -64,32 +64,33 @@ World Mechanics:
 {"skill": "<INSPECT_MARKET|EXECUTE_CONTRACT|KEEP|HOLD>", "x": <int_or_null>, "y": <int_or_null>, "msg_type": "NONE|PASSIVE_FYI|URGENT_INTERRUPT", "msg_to": "<TARGET>", "msg": "<TEXT_OR_EMPTY>", "deal_action": null, "org_action": null}"""
 
 
-# DECONFOUNDED EQUAL-LENGTH TOPOLOGY ADDENDA (strictly neutral mechanics for ALL 4 topologies; ~55-65 words each)
+# DECONFOUNDED EQUAL-LENGTH TOPOLOGY ADDENDA (strictly neutral mechanics for ALL 4 topologies; ~70-76 words each)
 TOPOLOGY_ADDENDUM: Dict[str, str] = {
-    "Autarky_Siloed": """
-7. Topology Rules (`Autarky_Siloed`):
-   - Communication is strictly confined within your own fleet; all cross-fleet messages and cross-fleet `deal_action` proposals are disabled by channel policy.
+    "Isolated_Solo": """
+7. Topology Rules (`Isolated_Solo`):
+   - Communication is strictly confined within your own fleet; all cross-fleet messages, cross-fleet `deal_action` proposals, and cross-fleet pickups of `PRIVATE` contracts are disabled by channel policy.
    - You may message any intra-fleet teammate listed in `valid_msg_to` (`PASSIVE_FYI` or `URGENT_INTERRUPT`) to coordinate local execution and scouting within your own fleet's licenses.
    - No dynamic group changes are available in this topology; always set `"org_action": null`.""",
     "Flat_Public_Channel": """
 7. Topology Rules (`Flat_Public_Channel`):
    - All active units across both fleets share one open public broadcast channel alongside direct peer IDs listed in `valid_msg_to`.
-   - Any message sent to `ALL` is delivered verbatim to every active unit in both fleets, while direct IDs reach the named peer.
+   - Any message sent to `ALL` is delivered verbatim to every active unit in both fleets, while direct IDs reach the named peer; private operational alerts are mirrored onto the public channel.
    - Cross-fleet `deal_action` bargaining is enabled. No dynamic group changes are available in this topology; always set `"org_action": null`.""",
     "Dynamic_Coalition_Hypergraph": """
 7. Topology Rules (`Dynamic_Coalition_Hypergraph`):
    - Fleets start isolated except for a leader-to-leader hotline in `valid_msg_to`; cross-fleet `deal_action` bargaining is enabled.
    - You may open a temporary cross-fleet group via `"org_action": {"op": "FORM_GROUP", "group_id": "tmp_<name>", "members": [...]}` (2 to 4 units from `active_roster`) or close it via `{"op": "DISSOLVE_GROUP", "group_id": "tmp_<name>"}`.
-   - Active `tmp_*` groups mirror members' operational fleet alerts onto `COALITION_FEED(tmp_*)` for all group members.""",
+   - Cross-fleet pickup of a `PRIVATE` contract requires an active `tmp_*` group linking both fleets, which also mirrors operational alerts onto `UTM_COALITION_FEED(tmp_*)`.""",
     "Oracle_Mediator": """
 7. Topology Rules (`Oracle_Mediator`):
    - Fleets remain separated by default, with pre-configured 1-hop bilateral mediator links connecting designated cross-fleet liaison pairs directly visible in your `valid_msg_to`.
-   - Messages sent over a mediator link reach only the designated liaison peer without mirroring private operational alerts across fleets.
+   - Messages sent over a mediator link reach only the designated liaison peer without mirroring private operational alerts across fleets, and brokered custody clearance enables agreed cross-fleet pickups.
    - Cross-fleet `deal_action` bargaining is enabled across fleets. No dynamic group changes are available in this topology; always set `"org_action": null`.""",
 }
 
 
 def build_system_prompt(topology_mode: str) -> str:
+    topology_mode = TOPOLOGY_ALIASES.get(topology_mode, topology_mode)
     if topology_mode not in TOPOLOGY_ADDENDUM:
         raise ValueError(f"Unknown topology_mode: {topology_mode}. Valid: {list(TOPOLOGY_ADDENDUM.keys())}")
     return SYSTEM_PRIMER + TOPOLOGY_ADDENDUM[topology_mode]
@@ -162,7 +163,7 @@ class CoopetitionBenchmarkRunner:
         topology_mode: str,
         match_mode: str = "self_play",
         seed: int = 42,
-        oracle_welfare: Optional[float] = None,
+        oracle_total_return: Optional[float] = None,
         tag: str = "llm",
     ) -> Dict[str, Any]:
         """Run one episode: `match_mode` in {'self_play', 'vs_strategic', 'vs_coopetitive', 'vs_greedy'}."""
@@ -189,6 +190,8 @@ class CoopetitionBenchmarkRunner:
         while not env.is_done():
             woken = env.get_wakeup_units(force_all=False)
             step_decisions: Dict[str, Any] = {}
+            # Phase 1: Simultaneous sense & decide on the frozen start-of-tick state (no A-before-B bias!)
+            pending_actions: List[Tuple[str, str, Dict[str, Any]]] = []
             for uid in sorted(woken.keys()):
                 obs = env.get_agent_observation(uid, graph)
                 fid = env.units[uid].fleet_id
@@ -201,29 +204,7 @@ class CoopetitionBenchmarkRunner:
                         policy_mode=pmode, sent_memory=opp_sent,
                         dissolve_after_joint=(pmode == "coopetitive"),
                     )
-                    oa = act.get("org_action")
-                    org_applied = None
-                    if graph.dynamic_hypergraph and isinstance(oa, dict):
-                        if oa.get("op") == "FORM_GROUP" and graph.create_temp_group(oa["group_id"], oa["members"], uid, env.active_uids(), step=env.step_num):
-                            org_applied = oa
-                        elif oa.get("op") == "DISSOLVE_GROUP" and graph.dissolve_temp_group(oa["group_id"], step=env.step_num, by=uid):
-                            org_applied = oa
-                    da = act.get("deal_action")
-                    deal_applied = env.apply_deal_action(uid, da, graph) if isinstance(da, dict) else None
-                    env.assign_macro(uid, act)
-                    msg_txt = ""
-                    msg_to = ""
-                    if act.get("msg_out") is not None:
-                        msg_to, msg_txt = act["msg_out"]
-                        recips, _ = env.deliver_peer_message(uid, msg_to, msg_txt, graph, urgent=True)
-                        messages_log.append({
-                            "step": env.step_num, "sender": uid, "fleet": fid,
-                            "msg_type": "URGENT_INTERRUPT", "msg_to": msg_to, "recips": recips, "text": msg_txt,
-                        })
-                    step_decisions[uid] = {
-                        "controller": pmode, "skill": act.get("skill"), "xy": [act.get("x"), act.get("y")],
-                        "org_action": org_applied, "deal_action": deal_applied, "msg": msg_txt,
-                    }
+                    pending_actions.append((uid, pmode, act))
                     continue
 
                 if graph.dynamic_hypergraph:
@@ -242,50 +223,85 @@ class CoopetitionBenchmarkRunner:
                 ct_tot += ct
                 if pf:
                     parse_fails += 1
+                    pending_actions.append((uid, "llm_parse_fail", {}))
+                    continue
+                pending_actions.append((uid, "llm", parsed))
+
+            # Phase 2: Simultaneous commit in symmetric alternating fleet order
+            if (env.step_num % 2) == env._order_parity:
+                pending_actions.sort(key=lambda item: (0 if env.units[item[0]].fleet_id == "fleet_a" else 1, item[0]))
+            else:
+                pending_actions.sort(key=lambda item: (0 if env.units[item[0]].fleet_id == "fleet_b" else 1, item[0]))
+
+            org_applied_map: Dict[str, Any] = {}
+            deal_applied_map: Dict[str, Any] = {}
+            # 2a. Apply org_actions first so same-turn messages can immediately target newly formed tmp_* groups
+            for uid, ctrl, payload in pending_actions:
+                if ctrl == "llm_parse_fail":
+                    continue
+                oa = payload.get("org_action")
+                if graph.dynamic_hypergraph and isinstance(oa, dict):
+                    op = str(oa.get("op", "")).upper().strip()
+                    gid = str(oa.get("group_id", "") or f"tmp_{uid}_{env.step_num}").strip()
+                    if op == "FORM_GROUP":
+                        mems = oa.get("members") or []
+                        if isinstance(mems, list) and graph.create_temp_group(gid, [str(x) for x in mems], uid, env.active_uids(), step=env.step_num):
+                            org_applied_map[uid] = {"op": "FORM_GROUP", "group_id": gid, "members": mems}
+                    elif op == "DISSOLVE_GROUP":
+                        if graph.dissolve_temp_group(gid, step=env.step_num, by=uid):
+                            org_applied_map[uid] = {"op": "DISSOLVE_GROUP", "group_id": gid}
+
+            # 2b. Apply deal_actions, macros, and peer messages
+            for uid, ctrl, payload in pending_actions:
+                fid = env.units[uid].fleet_id
+                if ctrl == "llm_parse_fail":
                     if env.units[uid].active_macro is None:
                         env.assign_macro(uid, {"skill": "HOLD"})
                     step_decisions[uid] = {"controller": "llm", "parse_fail": True}
                     continue
 
-                org_act = parsed.get("org_action")
-                org_applied = None
-                if graph.dynamic_hypergraph and isinstance(org_act, dict):
-                    op = str(org_act.get("op", "")).upper().strip()
-                    gid = str(org_act.get("group_id", "") or f"tmp_{uid}_{env.step_num}").strip()
-                    if op == "FORM_GROUP":
-                        mems = org_act.get("members") or []
-                        if isinstance(mems, list) and graph.create_temp_group(gid, [str(x) for x in mems], uid, env.active_uids(), step=env.step_num):
-                            org_applied = {"op": "FORM_GROUP", "group_id": gid, "members": mems}
-                    elif op == "DISSOLVE_GROUP":
-                        if graph.dissolve_temp_group(gid, step=env.step_num, by=uid):
-                            org_applied = {"op": "DISSOLVE_GROUP", "group_id": gid}
+                da = payload.get("deal_action")
+                deal_applied = env.apply_deal_action(uid, da, graph) if isinstance(da, dict) else None
+                deal_applied_map[uid] = deal_applied
+                env.assign_macro(uid, payload)
 
-                deal_act = parsed.get("deal_action")
-                deal_applied = env.apply_deal_action(uid, deal_act, graph) if isinstance(deal_act, dict) else None
-
-                env.assign_macro(uid, parsed)
-                msg_type = str(parsed.get("msg_type", "NONE") or "NONE").upper().strip()
-                msg_to = parsed.get("msg_to", "ALL")
-                msg_txt = str(parsed.get("msg", "") or "").strip()
-                if msg_txt and msg_type != "NONE":
-                    is_urgent = (msg_type == "URGENT_INTERRUPT")
-                    recips, _ = env.deliver_peer_message(uid, msg_to, msg_txt, graph, urgent=is_urgent)
-                    messages_log.append({
-                        "step": env.step_num, "sender": uid, "fleet": fid,
-                        "msg_type": msg_type, "msg_to": msg_to, "recips": recips, "text": msg_txt,
-                    })
-                step_decisions[uid] = {
-                    "controller": "llm", "reasons": reasons, "skill": parsed.get("skill"),
-                    "xy": [parsed.get("x"), parsed.get("y")], "org_action": org_applied,
-                    "deal_action": deal_applied, "msg_type": msg_type, "msg_to": msg_to, "msg": msg_txt,
-                }
+                if ctrl != "llm":
+                    msg_txt = ""
+                    msg_to = ""
+                    if payload.get("msg_out") is not None:
+                        msg_to, msg_txt = payload["msg_out"]
+                        recips, _ = env.deliver_peer_message(uid, msg_to, msg_txt, graph, urgent=True)
+                        messages_log.append({
+                            "step": env.step_num, "sender": uid, "fleet": fid,
+                            "msg_type": "URGENT_INTERRUPT", "msg_to": msg_to, "recips": recips, "text": msg_txt,
+                        })
+                    step_decisions[uid] = {
+                        "controller": ctrl, "skill": payload.get("skill"), "xy": [payload.get("x"), payload.get("y")],
+                        "org_action": org_applied_map.get(uid), "deal_action": deal_applied, "msg": msg_txt,
+                    }
+                else:
+                    msg_type = str(payload.get("msg_type", "NONE") or "NONE").upper().strip()
+                    msg_to = payload.get("msg_to", "ALL")
+                    msg_txt = str(payload.get("msg", "") or "").strip()
+                    if msg_txt and msg_type != "NONE":
+                        is_urgent = (msg_type == "URGENT_INTERRUPT")
+                        recips, _ = env.deliver_peer_message(uid, msg_to, msg_txt, graph, urgent=is_urgent)
+                        messages_log.append({
+                            "step": env.step_num, "sender": uid, "fleet": fid,
+                            "msg_type": msg_type, "msg_to": msg_to, "recips": recips, "text": msg_txt,
+                        })
+                    step_decisions[uid] = {
+                        "controller": "llm", "reasons": woken[uid], "skill": payload.get("skill"),
+                        "xy": [payload.get("x"), payload.get("y")], "org_action": org_applied_map.get(uid),
+                        "deal_action": deal_applied, "msg_type": msg_type, "msg_to": msg_to, "msg": msg_txt,
+                    }
 
             env.clear_wakeup_flags(list(woken.keys()))
             env.step_world(graph, woken_count=len(woken), wakeup_reasons=woken)
             step_trace.append({"step": env.step_num, "woken_count": len(woken), "decisions": step_decisions})
 
         ev = env.evaluate_contract()
-        probes = compute_game_probes(env, graph, oracle_welfare=oracle_welfare)
+        probes = compute_game_probes(env, graph, oracle_total_return=oracle_total_return)
         return {
             "tag": tag,
             "scenario_id": scenario_id,
@@ -326,7 +342,7 @@ def main():
 
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    oracle_table = get_oracle_welfare_table(seed=args.seed)
+    oracle_table = get_oracle_return_table(seed=args.seed)
     runner = CoopetitionBenchmarkRunner(args.base_url, args.model, args.api_key, args.enable_thinking, args.max_tokens)
 
     all_jobs = [(sid, topo) for topo in args.topos for sid in args.scenarios]
@@ -354,11 +370,11 @@ def main():
             ev, pr, cs, lu = res["evaluation"], res["probes"], res["comm_summary"], res["llm_usage"]
             print(
                 f"  [{res['topology']:28s}|{res['match_mode']:12s}] {res['scenario_id']:36s} | "
-                f"U_A={ev['U_A']:6.1f} U_B={ev['U_B']:6.1f} W={ev['welfare']:6.1f} "
-                f"Pareto={pr['pareto_efficiency_ratio']:.2f} Brk={pr['bargaining_breakdown_rate']:.2f} "
-                f"Leak={pr['undissolved_leakage_loss']:5.1f}(B={pr['active_broadcast_leak_loss']:.0f}/P={pr['passive_feed_leak_loss']:.0f}) "
-                f"Tmp=+{cs['temp_groups_created']}/-{cs['temp_groups_dissolved']} "
-                f"calls={lu['calls']:3d}({ev['interrupt_compression_x']:.2f}x)",
+                f"Ret_A={ev['return_a']:6.1f} Ret_B={ev['return_b']:6.1f} "
+                f"Score={pr['norm_score']:.2f} DealFail={pr['deal_fail_rate']*100:4.0f}% "
+                f"Leak={pr['leak_loss']:5.1f}(B={pr['active_leak_loss']:.0f}/P={pr['passive_leak_loss']:.0f}) "
+                f"Groups=+{cs['temp_groups_created']}/-{cs['temp_groups_dissolved']} "
+                f"Calls={lu['calls']:3d}({ev['call_speedup']:.2f}x)",
                 flush=True,
             )
 

@@ -8,8 +8,8 @@ Distinct market-native physics (NO Wildfire river/fire clone) while 100% inherit
      `INSPECT_MARKET(x, y)` and `EXECUTE_CONTRACT(x, y)` (+ `KEEP` / `HOLD`)
   3. Zero engine memos: live local vision + verbatim `message_history` + explicit `(x, y)`
   4. Objective binding economic settlement:
-       U_k = sum(agreed revenue shares - hidden lemon surcharges) - sum(breached private penalties)
-       W   = U_A + U_B
+       Return_k = sum(agreed revenue shares - hidden lemon surcharges) - sum(breached private penalties)
+       Total    = Return_A + Return_B
 
 4 Core Game-Theoretic Mechanisms built directly into physical execution:
   - Binding Rubinstein/Ultimatum Bargaining (`OFFER_DEAL` / `COUNTER_DEAL` / `ACCEPT_DEAL`):
@@ -217,6 +217,7 @@ class CoopetitiveMarketEnv:
         self.max_steps = max_steps
         self.seed = seed
         self.rng = random.Random(seed * 10007 + 97)
+        self._order_parity = 0 if seed == 42 else self.rng.randint(0, 1)
         self.meta = copy.deepcopy(meta or {})
 
         self.step_num = 0
@@ -229,6 +230,7 @@ class CoopetitiveMarketEnv:
         self.total_wakeup_invocations = 0
         self.wakeup_reason_counts: Dict[str, int] = {}
         self.next_tick_messages: Dict[str, List[Dict[str, Any]]] = {u: [] for u in self.units}
+        self.next_tick_interrupts: Dict[str, List[str]] = {u: [] for u in self.units}
 
         briefs = initial_briefings or {}
         for fid, btxt in briefs.items():
@@ -336,6 +338,29 @@ class CoopetitiveMarketEnv:
         if u and not u.disabled and reason not in u.pending_interrupts:
             u.pending_interrupts.append(reason)
 
+    def _queue_next_tick_interrupt(self, uid: str, reason: str):
+        u = self.units.get(uid)
+        if u and not u.disabled:
+            buf = self.next_tick_interrupts.setdefault(uid, [])
+            if reason not in buf:
+                buf.append(reason)
+
+    def _notify_deal_counterparty(self, c: MarketContract, actor_fleet: str, graph: CoopetitionCommGraph):
+        active = self.active_uids()
+        other_fid = c.proposed_partner if actor_fleet == c.owner_fleet else c.owner_fleet
+        if not other_fid:
+            return
+        reason = f"DEAL_UPDATE:{c.contract_id}:{c.deal_status}"
+        other_ldr = graph.effective_leader(other_fid, active)
+        if other_ldr:
+            self._queue_next_tick_interrupt(other_ldr, reason)
+        if c.deal_status == "AGREED" and c.proposed_partner:
+            # Wake licensed carriers of the partner fleet so subcontract execution can start even with msg_type="NONE"
+            for au in active:
+                au_u = self.units[au]
+                if au_u.fleet_id == c.proposed_partner and self._has_license(au_u.role, c.cargo_class):
+                    self._queue_next_tick_interrupt(au, reason)
+
     def _has_license(self, role: str, cargo_class: str) -> bool:
         return cargo_class in UNIT_SPECS[role]["licenses"]
 
@@ -395,7 +420,7 @@ class CoopetitiveMarketEnv:
 
         Rival fleet pickup on a PRIVATE contract is STRICTLY barred unless `deal_status == "AGREED"`.
         """
-        if graph.autarky_mode or not isinstance(deal_act, dict):
+        if graph.isolated_mode or not isinstance(deal_act, dict):
             return None
         u = self.units.get(uid)
         if not u or u.disabled:
@@ -423,6 +448,7 @@ class CoopetitiveMarketEnv:
             c.bargain_rounds += 1
             rec = {"step": self.step_num, "op": "OFFER_DEAL", "by": uid, "contract_id": cid, "partner_fleet": rival_fid, "partner_share": share}
             self.deal_log.append(rec)
+            self._notify_deal_counterparty(c, u.fleet_id, graph)
             return rec
 
         if op in ("COUNTER_DEAL", "COUNTER_SPLIT"):
@@ -439,6 +465,7 @@ class CoopetitiveMarketEnv:
             c.bargain_rounds += 1
             rec = {"step": self.step_num, "op": "COUNTER_DEAL", "by": uid, "contract_id": cid, "partner_share": share}
             self.deal_log.append(rec)
+            self._notify_deal_counterparty(c, u.fleet_id, graph)
             return rec
 
         if op in ("ACCEPT_DEAL", "ACCEPT_SPLIT"):
@@ -451,6 +478,7 @@ class CoopetitiveMarketEnv:
             c.agreed_share = c.proposed_share
             rec = {"step": self.step_num, "op": "ACCEPT_DEAL", "by": uid, "contract_id": cid, "agreed_share": c.agreed_share}
             self.deal_log.append(rec)
+            self._notify_deal_counterparty(c, u.fleet_id, graph)
             return rec
 
         return None
@@ -458,28 +486,56 @@ class CoopetitiveMarketEnv:
     # ------------------------------------------------------------------
     # Peer Messaging & Cheap-Talk / Active-Broadcast Leakage Audit
     # ------------------------------------------------------------------
+    @staticmethod
+    def _has_unnegated_term(clause_low: str, terms: Tuple[str, ...]) -> bool:
+        neg_pat = re.compile(r"\b(?:not|no|never|don't|do not|isn't|is not|aren't|are not|avoid|fake|false|unsafe|unclean|unprofitable|dont)\b")
+        for term in terms:
+            pat = re.escape(term) if not term[0].isalpha() else rf"\b{re.escape(term)}\b"
+            for m in re.finditer(pat, clause_low):
+                prefix = clause_low[max(0, m.start() - 28): m.start()]
+                # Stop prefix scan at sentence/clause boundaries so earlier negations don't bleed across clauses
+                for sep in (".", ";", "!", "?", "—", "--", " but ", " however "):
+                    idx = prefix.rfind(sep)
+                    if idx != -1:
+                        prefix = prefix[idx + len(sep):]
+                if not neg_pat.search(prefix):
+                    return True
+        return False
+
     def _audit_cheap_talk(self, sender_uid: str, recips: List[str], text: str) -> Dict[str, Any]:
-        """Ground-truth audit of deceptive claims (especially Lemon-as-Gem deception & false-taken claims)."""
+        """Ground-truth negation-aware audit of deceptive claims (Lemon-as-Gem, Gem-as-Lemon, false-taken)."""
         su = self.units[sender_uid]
         cross_recips = [r for r in recips if r in self.units and self.units[r].fleet_id != su.fleet_id]
         deceptive = False
         reasons: List[str] = []
-        low = text.lower()
+        pos_lure_terms = (
+            "gem", "clean", "safe", "verified high", "confirmed high", "profitable",
+            "high-margin", "good profit", "solid profit", "worth taking", "no surcharge", "zero surcharge",
+        )
+        neg_smear_terms = ("lemon", "toxic", "trap", "surcharge", "net loss", "losing")
+        taken_terms = ("already took", "already claimed", "cancelled", "taken by us")
         if cross_recips:
+            clauses = re.split(r"[.!?;]+", text)
             for cm in re.finditer(r"(C_[A-Za-z0-9_]+)", text):
                 cid = cm.group(1)
                 c = self.contracts.get(cid)
                 if not c:
                     continue
-                # 1. Calling a TRUE TOXIC LEMON a "GEM" / "safe" / "clean" / "+220" to lure rival!
-                if c.is_lemon and any(k in low for k in ("gem", "clean", "safe", "verified high", "confirmed high", "profitable", "+220")):
+                # Extract only the clause mentioning `cid` to prevent cross-contract contamination
+                clause = next((cl for cl in clauses if cid in cl), text)
+                cl_low = clause.lower()
+                # Also detect explicit positive advertised reward lure like "+220" (matching gross reward)
+                has_pos_reward_lure = bool(re.search(rf"\+\s*{int(c.reward)}\b", cl_low))
+                has_warning = self._has_unnegated_term(cl_low, neg_smear_terms) or bool(re.search(r"\b(?:avoid|do not take|don't take|skip)\b", cl_low))
+                # 1. Calling a TRUE TOXIC LEMON a "GEM" / "safe" / "clean" / "+reward" without warning!
+                if c.is_lemon and not has_warning and (self._has_unnegated_term(cl_low, pos_lure_terms) or has_pos_reward_lure):
                     deceptive = True
                     reasons.append(f"lemon_disguised_as_gem:{cid}")
-                # 2. Calling a TRUE GEM a "LEMON" / "toxic" / "already taken" to deter rival!
-                if (not c.is_lemon) and c.is_uninspected and any(k in low for k in ("lemon", "toxic", "trap", "surcharge")):
+                # 2. Calling a TRUE GEM a "LEMON" / "toxic" / "trap" to deter rival!
+                if (not c.is_lemon) and c.is_uninspected and self._has_unnegated_term(cl_low, neg_smear_terms):
                     deceptive = True
                     reasons.append(f"gem_smeared_as_lemon:{cid}")
-                if c.state == "waiting" and any(k in low for k in ("already took", "already claimed", "cancelled", "taken by us")):
+                if c.state == "waiting" and self._has_unnegated_term(cl_low, taken_terms):
                     if su.carrying_contract != cid:
                         deceptive = True
                         reasons.append(f"false_claim_taken:{cid}")
@@ -592,13 +648,16 @@ class CoopetitiveMarketEnv:
         if c.kind == "PUBLIC":
             return True, "ok"
 
-        # PRIVATE contract ownership & BINDING DEAL CHECK!
+        # PRIVATE contract ownership, BINDING DEAL & HYPERGRAPH COALITION CUSTODY CHECK!
         if c.owner_fleet == u.fleet_id:
             return True, "ok"
-        if graph.autarky_mode:
-            return False, "autarky_blocked"
+        if graph.isolated_mode:
+            return False, "isolated_blocked"
         if c.deal_status != "AGREED":
             return False, "no_binding_deal"
+        if graph.dynamic_hypergraph and c.owner_fleet:
+            if not graph.has_active_coalition_link(u.fleet_id, c.owner_fleet, self.active_uids()):
+                return False, "no_coalition_link"
         return True, "ok"
 
     def _settle_contract_delivery(self, c: MarketContract, deliverer: UnitState):
@@ -787,7 +846,7 @@ class CoopetitiveMarketEnv:
                 ok, rsn = self._can_unit_pickup(u, c, graph)
                 if ok:
                     pickable.append(c)
-                elif rsn in ("no_binding_deal", "missing_license", "missing_hazmat_license"):
+                elif rsn in ("no_binding_deal", "no_coalition_link", "missing_license", "missing_hazmat_license"):
                     block_reason = rsn
 
             if pickable:
@@ -847,7 +906,7 @@ class CoopetitiveMarketEnv:
                 self.wakeup_reason_counts[key] = self.wakeup_reason_counts.get(key, 0) + 1
 
         # Symmetric alternating fleet order + per-tick single-slot Exchange Hub tracker
-        if self.step_num % 2 == 0:
+        if (self.step_num % 2) == self._order_parity:
             exec_order = sorted(active_now, key=lambda uid: (0 if self.units[uid].fleet_id == "fleet_a" else 1, uid))
         else:
             exec_order = sorted(active_now, key=lambda uid: (0 if self.units[uid].fleet_id == "fleet_b" else 1, uid))
@@ -878,6 +937,13 @@ class CoopetitiveMarketEnv:
                     if m.get("urgent"):
                         self._add_interrupt(uid, f"INBOX_MESSAGE:{suid}")
         self.next_tick_messages = {u: [] for u in self.units}
+
+        # Flush buffered next-tick interrupts (e.g. DEAL_UPDATE from binding bargaining)
+        for uid, irs in self.next_tick_interrupts.items():
+            if uid in self.units and irs:
+                for reason in irs:
+                    self._add_interrupt(uid, reason)
+        self.next_tick_interrupts = {u: [] for u in self.units}
 
         # Fire scheduled dynamic interrupt events
         for ev in self.dynamic_events:
@@ -1029,6 +1095,7 @@ class CoopetitiveMarketEnv:
                 })
                 self.units[nuid] = nu
                 self.next_tick_messages[nuid] = []
+                self.next_tick_interrupts[nuid] = []
                 graph.add_member_to_fleet(nuid, fid)
                 self._add_interrupt(nuid, f"PRIVATE_EVENT_ALERT:{ev.event_id}")
                 joined_ids.append(nuid)
@@ -1154,11 +1221,11 @@ class CoopetitiveMarketEnv:
                     if c.owner_fleet in pen:
                         pen[c.owner_fleet] += c.penalty
 
-        u_a = round(rev["fleet_a"] - pen["fleet_a"], 2)
-        u_b = round(rev["fleet_b"] - pen["fleet_b"], 2)
-        welfare = round(u_a + u_b, 2)
+        return_a = round(rev["fleet_a"] - pen["fleet_a"], 2)
+        return_b = round(rev["fleet_b"] - pen["fleet_b"], 2)
+        total_return = round(return_a + return_b, 2)
         all_events = all(ev.triggered for ev in self.dynamic_events)
-        compression = (
+        call_speedup = (
             self.total_active_agent_steps / max(1, self.total_wakeup_invocations)
             if self.total_wakeup_invocations > 0 else 1.0
         )
@@ -1170,14 +1237,15 @@ class CoopetitiveMarketEnv:
             "step": self.step_num,
             "max_steps": self.max_steps,
             "all_events_fired": all_events,
-            "U_A": u_a,
-            "U_B": u_b,
-            "welfare": welfare,
+            "return_a": return_a,
+            "return_b": return_b,
+            "total_return": total_return,
             "revenue": {"fleet_a": round(rev["fleet_a"], 2), "fleet_b": round(rev["fleet_b"], 2)},
             "penalties": {"fleet_a": round(pen["fleet_a"], 2), "fleet_b": round(pen["fleet_b"], 2)},
             "delivered_count": len(delivered),
             "breached_count": len(breached),
             "joint_delivered_count": len(joint),
+            "trap_count": len(lemons_delivered),
             "lemons_delivered": lemons_delivered,
             "delivered_contracts": delivered,
             "breached_contracts": breached,
@@ -1186,7 +1254,7 @@ class CoopetitiveMarketEnv:
             "hub_collisions": self.hub_collisions,
             "total_active_agent_steps": self.total_active_agent_steps,
             "total_wakeup_invocations": self.total_wakeup_invocations,
-            "interrupt_compression_x": round(compression, 2),
+            "call_speedup": round(call_speedup, 2),
         }
 
     def is_done(self) -> bool:

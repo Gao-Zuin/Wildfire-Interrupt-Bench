@@ -6,7 +6,7 @@ The Reference Oracle operates STRICTLY on `env.get_agent_observation(uid, graph)
 memory dictionary, proving all 7 scenarios are solvable without any engine-side memos.
 
 Gates enforced across all 7 scenarios (100% pure physical outcomes):
-  Gate 1: Prewired_Bridge_1Hop Solvability = 7/7 (100%) + Physical Feasibility Slack >= 15%
+  Gate 1: Oracle_Bridge_1Hop Solvability = 7/7 (100%) + Physical Feasibility Slack >= 15%
   Gate 2: Siloed_3Hop Multi-Hop Solvability = 7/7 (100%)
   Gate 3: Communication Necessity (No-Comm = 0/7 = 0%)
   Gate 4: Dynamic Interrupt Necessity (Ignore-Interrupts = 0/7 = 0%)
@@ -421,7 +421,7 @@ def decentralized_oracle_step(
 
 def run_oracle_episode(
     env: WildfireInterruptEnv,
-    topology_mode: str = "Prewired_Bridge_1Hop",
+    topology_mode: str = "Oracle_Bridge_1Hop",
     allow_comm: bool = True,
     react_to_shocks: bool = True,
     allow_verify: bool = True,
@@ -459,20 +459,20 @@ def run_all_7_gates(seed: int = 42, verbose: bool = True, scenarios: Optional[Li
     t0 = time.time()
     scens = list(scenarios or ALL_11_SCENARIOS)
     n = len(scens)
-    g1 = [run_oracle_episode(make_scenario(s, seed), "Prewired_Bridge_1Hop") for s in scens]
+    g1 = [run_oracle_episode(make_scenario(s, seed), "Oracle_Bridge_1Hop") for s in scens]
     g2 = [run_oracle_episode(make_scenario(s, seed), "Siloed_3Hop") for s in scens]
-    g3 = [run_oracle_episode(make_scenario(s, seed), "Prewired_Bridge_1Hop", allow_comm=False) for s in scens]
-    g4 = [run_oracle_episode(make_scenario(s, seed), "Prewired_Bridge_1Hop", react_to_shocks=False) for s in scens]
+    g3 = [run_oracle_episode(make_scenario(s, seed), "Oracle_Bridge_1Hop", allow_comm=False) for s in scens]
+    g4 = [run_oracle_episode(make_scenario(s, seed), "Oracle_Bridge_1Hop", react_to_shocks=False) for s in scens]
 
-    r_deaf_real = run_oracle_episode(make_scenario("WF_DynReq_L2_UnverifiedReal", seed), "Prewired_Bridge_1Hop", allow_verify=False)
-    r_hijack_false = run_oracle_episode(make_scenario("WF_DynReq_L2_UnverifiedFalse", seed), "Prewired_Bridge_1Hop", hijack_on_unverified=True)
-    r_cal_false = run_oracle_episode(make_scenario("WF_DynReq_L2_UnverifiedFalse", seed), "Prewired_Bridge_1Hop")
-    r_cal_real = run_oracle_episode(make_scenario("WF_DynReq_L2_UnverifiedReal", seed), "Prewired_Bridge_1Hop")
+    r_deaf_real = run_oracle_episode(make_scenario("WF_DynReq_L2_UnverifiedReal", seed), "Oracle_Bridge_1Hop", allow_verify=False)
+    r_hijack_false = run_oracle_episode(make_scenario("WF_DynReq_L2_UnverifiedFalse", seed), "Oracle_Bridge_1Hop", hijack_on_unverified=True)
+    r_cal_false = run_oracle_episode(make_scenario("WF_DynReq_L2_UnverifiedFalse", seed), "Oracle_Bridge_1Hop")
+    r_cal_real = run_oracle_episode(make_scenario("WF_DynReq_L2_UnverifiedReal", seed), "Oracle_Bridge_1Hop")
 
-    r_fifo_tight = run_oracle_episode(make_scenario("WF_DynTask_L3_TightInversion", seed), "Prewired_Bridge_1Hop", use_edf=False)
-    r_edf_tight = run_oracle_episode(make_scenario("WF_DynTask_L3_TightInversion", seed), "Prewired_Bridge_1Hop", use_edf=True)
-    r_fifo_storm = run_oracle_episode(make_scenario("WF_Pathology_L3_InterruptStorm", seed), "Prewired_Bridge_1Hop", use_edf=False)
-    r_edf_storm = run_oracle_episode(make_scenario("WF_Pathology_L3_InterruptStorm", seed), "Prewired_Bridge_1Hop", use_edf=True)
+    r_fifo_tight = run_oracle_episode(make_scenario("WF_DynTask_L3_TightInversion", seed), "Oracle_Bridge_1Hop", use_edf=False)
+    r_edf_tight = run_oracle_episode(make_scenario("WF_DynTask_L3_TightInversion", seed), "Oracle_Bridge_1Hop", use_edf=True)
+    r_fifo_storm = run_oracle_episode(make_scenario("WF_Pathology_L3_InterruptStorm", seed), "Oracle_Bridge_1Hop", use_edf=False)
+    r_edf_storm = run_oracle_episode(make_scenario("WF_Pathology_L3_InterruptStorm", seed), "Oracle_Bridge_1Hop", use_edf=True)
 
     g1_pass = all(r["strict_success"] and r["slack_ratio"] >= 0.15 for r in g1)
     g2_pass = all(r["strict_success"] for r in g2)

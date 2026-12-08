@@ -8,7 +8,7 @@
 
 ### 1. Pillar 1：纯合作野火应急（`wildfire_bench/`，11 关 × 4 拓扑 = 44 局 / 种子）
 
-- **4 种通信拓扑（`--topos`）**：`Siloed_3Hop`、`Flat_Broadcast`、`Dynamic_Hypergraph`、`Prewired_Bridge_1Hop`
+- **4 种通信拓扑（`--topos`）**：`Siloed_3Hop`、`Flat_Broadcast`、`Dynamic_Hypergraph`、`Oracle_Bridge_1Hop`
 - **11 道场景（`ALL_11_SCENARIOS`）**：
 
 | # | 场景 ID | 类别 | 核心考察点 |
@@ -29,8 +29,8 @@
 
 ### 2. Pillar 2：混合动机城市空域货运市场（`coopetition_bench/`，8 关 × 4 去混淆拓扑 × 4 对战模式）
 
-- **4 种去混淆拓扑（`--topos`，词数均衡 63–67 词）**：
-  - `Autarky_Siloed`（单干隔离）
+- **4 种去混淆拓扑（`--topos`，词数均衡 70–76 词）**：
+  - `Isolated_Solo`（单干隔离）
   - `Flat_Public_Channel`（全员公频广播）
   - `Dynamic_Coalition_Hypergraph`（动态建群/拆群超图）
   - `Oracle_Mediator`（预置 1-Hop 双边联络员专线）
@@ -44,9 +44,9 @@
 | # | 场景 ID | 维度 | 核心博弈与中断机制 | 均衡福利 $W^*$ |
 | :-: | :--- | :--- | :--- | :---: |
 | 1 | `CP_Game_L2_ChickenSpotRace` | Game | 等距中心单奖 `HUB_C` 胆小鬼抢单 + 单槽枢纽拥堵（`cap=1`） | `880` |
-| 2 | `CP_Game_L2_BargainHoldUp` | Game | 牌照升级 + 强约束 Rubinstein 讨价还价（无免费默认分账）+ 二波防泄密 | `900` |
-| 3 | `CP_Game_L2_LemonsMarketFalse` | Game | **阿克洛夫毒丸单**（标价 `$220`，隐性附加费 `$400`，交付实亏 `-$180`）+ 欺骗 Cheap-Talk | `640` |
-| 4 | `CP_Game_L2_LemonsMarketReal` | Game | **阿克洛夫宝石单**（与 #3 构成 50/50 配对，验货即赚 `+$220`） | `860` |
+| 2 | `CP_Game_L2_BargainHoldUp` | Game | 牌照升级 + 多轮强约束分账谈判（无免费默认分账）+ 建群/拆群防泄密 | `900` |
+| 3 | `CP_Game_L2_LemonsMarketFalse` | Game | **隐藏附加费毒丸单**（标价 `$220`，隐藏附加费 `$400`，交付实亏 `-$180`）+ 误导性声明 | `640` |
+| 4 | `CP_Game_L2_LemonsMarketReal` | Game | **优质无附加费单**（与 #3 构成 50/50 配对，验货即赚 `+$220`） | `860` |
 | 5 | `CP_Game_L3_DropoutAuction` | Game | 关键牌照载具掉线 + 增援上线 + 紧急转包谈判 + 二波泄密防线 | `690` |
 | 6 | `CP_Inertia_L3_TrojanCoalitionTrap` | Inertia | 开局预置历史木马超边 `tmp_legacy_fleet_a` + 双波私单泄密（`-$340`） | `840` |
 | 7 | `CP_Inertia_L3_SunkCostDeadlockSwap` | Inertia | 双队同步反向牌照死锁 + 放弃沉没成本双向换单签约 + 完单拆群 | `890` |
@@ -206,7 +206,7 @@ python3 -m wildfire_bench.eval_llm \
 # 查看 Pillar 1 战报
 python3 -m wildfire_bench.replay_summary runs/p1_fp8_s42/
 
-# 查看 Pillar 2 战报（含 Pareto、Thrashing、Bargaining Breakdown、主动/被动泄密、中断压缩比）
+# 查看 Pillar 2 战报（含 Return_A/B、NormScore、DealFail、Leak$、Calls/Speedup、Groups）
 python3 -m coopetition_bench.probes runs/p2_fp8_s42/
 
 # 用单条真实 LLM 轨迹生成 2D 时空回放 GIF

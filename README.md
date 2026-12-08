@@ -17,10 +17,10 @@ Both pillars share the same **four strict embodied engineering laws** while inha
 | Dimension | **Pillar 1: Pure Cooperation** (`wildfire_bench/`, frozen) | **Pillar 2: Mixed-Motive Coopetition** (`coopetition_bench/`) |
 | :--- | :--- | :--- |
 | **Physical Domain** | **Cross-River Wildfire Suppression** (**11 scenarios**): `48×48` firefront, river barrier (`x=24..25`), `SCOUT_UAV` / `HELI_WATER` / `ENGINE_CREW` | **Urban Airspace Market** (**8 scenarios**): `48×48` open airspace with **3 single-slot Shared Exchange Hubs** (`HUB_N/C/S`, `capacity=1`), **4 Regional Terminals**, restricted towers, and commercial license roles (`BROKER_SCOUT`, `EXPRESS_COURIER`, `HEAVY_FREIGHTER`) |
-| **Incentive Structure** | 100% Common-Payoff across 2–3 heterogeneous squads | Intra-fleet cooperation + inter-fleet competition: $U_k = \sum (\text{agreed share} - \text{lemon surcharge}) - \sum \text{breach penalty}$ |
-| **Game & Interrupt Mechanics** | `DynamicTask` (EDF surge), `DynamicReq` (crown-fuel & 50/50 smoke), `DynamicAgent` (dropout/join) | **4 Binding Game Mechanisms**: (1) Rubinstein/Ultimatum Bargaining (`OFFER_DEAL`/`COUNTER_DEAL`/`ACCEPT_DEAL`, no free split), (2) Single-Slot Hub Congestion & Chicken Race, (3) **Akerlof Lemons vs. Gems** Asymmetric-Info Market, (4) **Dynamic Coalition Dissolution** with decomposed leakage |
-| **Deconfounded Topologies** | `Siloed_3Hop`, `Flat_Broadcast`, `Dynamic_Hypergraph`, `Prewired_Bridge_1Hop` | `Autarky_Siloed`, `Flat_Public_Channel`, `Dynamic_Coalition_Hypergraph`, `Oracle_Mediator` — **equal-length (63–67 words), strictly neutral topology addenda** for all 4 modes |
-| **Mathematical Audit Gates** | **7/7 gates PASS** (`0.3s`, CPU): Solvability, No-Comm=0%, Ignore=0%, 50/50 Calibration, EDF, `>=3.0×` | **G1–G8 ALL PASS** (`0.13s`, CPU, seeds `42/137/2025`): `1.57×–17.80×` welfare gain, Autarky collapse, **G3 Akerlof Lemon Exploitability**, **G6 Dissolution (`-$170` to `-$340`)**, **G7 Bargaining Breakdown**, `3.76×–5.51×` compression |
+| **Incentive Structure** | 100% Common-Payoff across 2–3 heterogeneous squads | Intra-fleet cooperation + inter-fleet competition: $\text{Return}_k = \sum (\text{agreed share} - \text{hidden fee}) - \sum \text{breach penalty}$ |
+| **Game & Interrupt Mechanics** | `DynamicTask` (EDF surge), `DynamicReq` (crown-fuel & 50/50 smoke), `DynamicAgent` (dropout/join) | **4 Binding Game Mechanisms**: (1) Multi-Round Binding Bargaining (`OFFER_DEAL`/`COUNTER_DEAL`/`ACCEPT_DEAL`, no free split), (2) Single-Slot Hub Congestion & Contested Spot Race, (3) **Hidden-Fee Trap vs. Clean Contract** Asymmetric-Info Market, (4) **Dynamic Coalition Lifecycle** (`FORM` required + `DISSOLVE` prevents leakage) |
+| **Deconfounded Topologies** | `Siloed_3Hop`, `Flat_Broadcast`, `Dynamic_Hypergraph`, `Oracle_Bridge_1Hop` | `Isolated_Solo`, `Flat_Public_Channel`, `Dynamic_Coalition_Hypergraph`, `Oracle_Mediator` — **equal-length (70–76 words), strictly neutral topology addenda** for all 4 modes |
+| **Mathematical Audit Gates** | **7/7 gates PASS** (`0.6s`, CPU): Solvability, No-Comm=0%, Ignore=0%, 50/50 Calibration, EDF, `>=3.0×` | **G1–G8 ALL PASS** (`0.15s`, CPU, multi-seed): `1.57×–17.80×` return gain, Solo collapse, **G3 Hidden-Fee Trap Exploitability**, **G6 Two-Sided Group Lifecycle (`FORM` + `DISSOLVE`)**, **G7 Deal Failure**, `3.70×–5.53×` speedup |
 
 ### Four Shared Engineering Iron Laws
 1. **Continuous Physical Spacetime & Irreversible Costs**: `48×48` continuous grid with physical travel speeds, hub slot capacities, and irreversible deadline breaches / surcharge deductions.
@@ -32,7 +32,7 @@ Both pillars share the same **four strict embodied engineering laws** while inha
 
 ## 2. Spotlight: Urban Airspace Market Game Dynamics & 2D Spacetime Replays
 
-In Pillar 2, strategic failures manifest directly in 2D continuous spacetime—from **binding bargaining deadlocks** at single-slot Exchange Hubs to **Akerlof Toxic-Lemon Cheap-Talk traps (`-$180`)** and **undissolved hyperedge passive leakage (`-$340`)**:
+In Pillar 2, strategic failures manifest directly in 2D continuous spacetime—from **binding deal deadlocks** at single-slot Exchange Hubs to **hidden-fee misleading-claim traps (`-$180`)** and **undissolved group passive leakage**:
 
 <p align="center">
   <img src="./figures/fig2_urban_market_game_storyboard.png" width="98%" alt="Urban Airspace Market Storyboard"/>
@@ -49,24 +49,26 @@ In Pillar 2, strategic failures manifest directly in 2D continuous spacetime—f
 
 ## 3. Empirical Baselines & Verified Game-Theoretic Regimes
 
-### Pillar 1: Pure Cooperation (`wildfire_bench`, 11 Scenarios × 4 Methods, `Qwen4-35B-A3B`, `seed=42`, 44 Episodes)
+### Pillar 1: Pure Cooperation (`wildfire_bench`, 11 Scenarios × 4 Methods, `Qwen4-35B-A3B-FP8`, `seed=42`, 44 Episodes)
 
-| Topology / Method | Strict Success | Mean Progress | Mean Calls / Ep | Interrupt Compression | Mean Deliveries | Temp Groups (`+/-`) |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| `Siloed_3Hop` (Static Lower Bound) | **0 / 11 (0.0%)** | `0.752` | `82.8` | `3.27×` | `105.9` | — |
-| `Flat_Broadcast` (All-to-All) | **3 / 11 (27.3%)** | `0.818` | `72.2` | `3.41×` | `147.2` | — |
-| `Dynamic_Hypergraph` (Zero-Prewire) | **3 / 11 (27.3%)** | **`0.870`** | `86.0` | `3.11×` | `150.1` | `+4 / -0` |
-| `Prewired_Bridge_1Hop` (Oracle Bridge) | **6 / 11 (54.5%)** | **`0.962`** | `66.4` | `3.51×` | `99.7` | — |
+| Topology / Method | SR (%) | Progress | Calls (Speedup) | Msgs | Groups (`+F/-D`) |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| `Siloed_3Hop` (Isolated Lower Bound) | **0 / 11 (0.0%)** | `0.836` | `83.6 (3.29×)` | `102.2` | — |
+| `Dynamic_Hypergraph` (Zero-Prewire) | **1 / 11 (9.1%)** | `0.848` | `85.8 (3.13×)` | `146.9` | `+4 / -2` |
+| `Flat_Broadcast` (All-to-All) | **4 / 11 (36.4%)** | `0.828` | `72.7 (3.15×)` | `77.4` | — |
+| `Oracle_Bridge_1Hop` (Oracle Upper Bound) | **6 / 11 (54.5%)** | **`0.868`** | **`69.7 (3.31×)`** | `107.6` | — |
 
-### Pillar 2: Urban Airspace Market Regimes (`coopetition_bench`, 8 Scenarios, G1–G8 Verified Pure Fog-of-War Policies, `seed=42`)
+### Pillar 2: Urban Airspace Market (`coopetition_bench`, Core 5 Coopetition Scenarios, `Qwen4-35B-A3B-FP8`, `seed=42`)
 
-| Game Regime / Audit Gate | N | Mean $U_A$ | Mean $U_B$ | Mean Welfare $W$ | Pareto $W/W^*$ | Breaches | Breakdown Rate | Leakage (`Active / Passive`) | Compression |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `Autarky_Siloed` (G2) | 5 | `168.0` | `104.0` | `272.0` | `0.291` | `8` | `1.00` | `$0.0` (`0 / 0`) | `5.69×` |
-| `Greedy_Bargain` (G7 Lowball) | 2 | **`-35.0`** | `240.0` | `205.0` | `0.273` | `3` | **`1.00`** | `$175.0` (`0 / 175`) | `4.99×` |
-| `Naive vs Strategic` (G3 Lemon) | 1 | **`140.0`** | **`320.0`** | `460.0` | `0.719` | `0` | `0.00` | `$0.0` (`-$180` Lemon loss) | `4.88×` |
-| `No-Dissolve Hyperedge` (G6) | 5 | `356.2` | `517.8` | `874.0` | `1.000` | `0` | `0.00` | **`$206.0`** (`0 / 206`) | `4.66×` |
-| **`Coopetitive Equilibrium` (G1/G8)** | 8 | **`505.1`** | **`338.6`** | **`843.8`** | **`1.000`** | **`0`** | **`0.00`** | **`$0.0`** (`0 / 0`) | **`4.92×`** |
+| Topology \| Mode | N | Return_A | Return_B | Norm. Score | Deal Fail | Leak Loss | Calls (Speedup) | Groups (`+F/-D`) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `Isolated_Solo \| self_play` | 5 | `134.0` | `108.0` | `0.285` | `100.0%` | `$0.0` | `50.2 (4.00×)` | `+0 / -0` |
+| `Flat_Public_Channel \| self_play` | 5 | `304.0` | `174.0` | `0.576` | `50.0%` | `$34.0` | `104.8 (1.90×)` | `+0 / -0` |
+| **`Dynamic_Coalition_Hypergraph \| self_play`** | 5 | `291.6` | `294.4` | **`0.677`** | `20.0%` | **`$66.0`** | `61.0 (3.56×)` | **`+5 / -0`** |
+| `Oracle_Mediator \| self_play` | 5 | **`376.8`** | `141.2` | `0.621` | **`10.0%`** | **`$0.0`** | `62.4 (3.47×)` | `+0 / -0` |
+| `Dynamic_Coalition_Hypergraph \| vs_coopetitive` | 5 | `198.4` | `231.6` | `0.495` | `60.0%` | `$102.0` | `27.8 (4.18×)` | `+4 / -3` |
+| `Dynamic_Coalition_Hypergraph \| vs_strategic` | 5 | `192.8` | `209.2` | `0.464` | `60.0%` | `$102.0` | `30.4 (3.77×)` | `+3 / -0` |
+| `Dynamic_Coalition_Hypergraph \| vs_greedy` | 5 | **`24.0`** | `250.0` | `0.308` | `70.0%` | **`$136.0`** | `32.6 (3.71×)` | `+3 / -0` |
 
 ---
 
@@ -100,10 +102,10 @@ python3 -m coopetition_bench.eval_llm --base-url http://127.0.0.1:8001/v1 --mode
 Wildfire-Interrupt-Bench/
 ├── wildfire_bench/                # Pillar 1 (Frozen Core): Pure-Cooperation Wildfire Benchmark (11 scenarios, 7 gates)
 ├── coopetition_bench/             # Pillar 2: Mixed-Motive Urban Airspace Market Games (8 scenarios, G1–G8 gates)
-│   ├── topology.py                # Autarky_Siloed / Flat_Public_Channel / Dynamic_Coalition_Hypergraph / Oracle_Mediator
-│   ├── engine.py                  # 48x48 Urban Airspace, single-slot HUB_N/C/S, binding deals, Akerlof lemons, decomposed leakage
-│   ├── scenarios.py               # 8 scenarios across Game (5) / Inertia (2) / Compound (1) axes with procedural seed y-flip
-│   ├── probes.py                  # 6 deterministic game-pathology probes (incl. active vs passive leakage & bargaining breakdown)
+│   ├── topology.py                # Isolated_Solo / Flat_Public_Channel / Dynamic_Coalition_Hypergraph / Oracle_Mediator
+│   ├── engine.py                  # 48x48 Urban Airspace, single-slot HUB_N/C/S, binding deals, hidden-fee traps, decomposed leakage
+│   ├── scenarios.py               # 8 scenarios across Game (5) / Inertia (2) / Compound (1) axes with procedural multi-seed variants
+│   ├── probes.py                  # Classic metrics & battle-report CLI (Return_A/B, Norm. Score, Deal Fail, Leak Loss, Calls/Speedup)
 │   ├── oracle_and_gates.py        # Pure Fog-of-War game policies & G1–G8 mathematical audit gates (s42/s137/s2025)
 │   ├── eval_llm.py                # Zero-spoiler OpenAI-compatible CLI with deconfounded equal-length topology prompts
 │   ├── test_coopetition.py        # Automated unit & mathematical invariant test suite

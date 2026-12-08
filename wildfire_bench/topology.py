@@ -2,9 +2,9 @@
 """Organizational Communication Topologies for Wildfire-Interrupt-Bench.
 
 Supports 3 controlled topologies + mid-episode reinforcement join & unit dropout:
-  - Siloed_3Hop          : Disjoint squads; cross-squad comms route via squad leaders (3 hops worker -> specialist).
-  - Prewired_Bridge_1Hop : Disjoint squads + scarce specialist(s) prewired as overlapping bridge(s) (1 hop).
-  - Flat_Broadcast       : All-to-all flat broadcast (O(N^2) deliveries, no subgroup boundaries).
+  - Siloed_3Hop        : Disjoint squads; cross-squad comms route via squad leaders (3 hops worker -> specialist).
+  - Oracle_Bridge_1Hop : Hindsight-optimal upper bound; scarce specialist(s) prewired as overlapping bridge(s) (1 hop).
+  - Flat_Broadcast     : All-to-all flat broadcast (O(N^2) deliveries, no subgroup boundaries).
 """
 from __future__ import annotations
 
@@ -12,8 +12,9 @@ from collections import deque
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Set, Tuple
 
-TOPOS_3 = ["Siloed_3Hop", "Prewired_Bridge_1Hop", "Flat_Broadcast"]
-TOPOS_4 = ["Siloed_3Hop", "Prewired_Bridge_1Hop", "Flat_Broadcast", "Dynamic_Hypergraph"]
+TOPOS_3 = ["Siloed_3Hop", "Oracle_Bridge_1Hop", "Flat_Broadcast"]
+TOPOS_4 = ["Siloed_3Hop", "Oracle_Bridge_1Hop", "Flat_Broadcast", "Dynamic_Hypergraph"]
+TOPOLOGY_ALIASES = {"Prewired_Bridge_1Hop": "Oracle_Bridge_1Hop"}
 
 
 @dataclass
@@ -25,14 +26,15 @@ class SquadEdge:
 
 
 class WildfireCommGraph:
-    """Topology router supporting Siloed_3Hop, Prewired_Bridge_1Hop, Flat_Broadcast, and mid-episode joins."""
+    """Topology router supporting Siloed_3Hop, Oracle_Bridge_1Hop, Flat_Broadcast, Dynamic_Hypergraph, and mid-episode joins."""
 
     def __init__(
         self,
         initial_groups: Dict[str, Dict[str, Any]],
-        topology_mode: str = "Prewired_Bridge_1Hop",
+        topology_mode: str = "Oracle_Bridge_1Hop",
         bridge_uids: Optional[List[str]] = None,
     ):
+        topology_mode = TOPOLOGY_ALIASES.get(topology_mode, topology_mode)
         assert topology_mode in TOPOS_4, f"Unknown topology_mode: {topology_mode}"
         self.topology_mode = topology_mode
         self.flat_mode = (topology_mode == "Flat_Broadcast")
@@ -45,7 +47,7 @@ class WildfireCommGraph:
 
         for eid, spec in initial_groups.items():
             mems = list(spec["members"])
-            if topology_mode == "Prewired_Bridge_1Hop":
+            if topology_mode == "Oracle_Bridge_1Hop":
                 for buid in self.bridge_uids:
                     if buid not in mems:
                         mems.append(buid)
@@ -68,7 +70,7 @@ class WildfireCommGraph:
         if is_bridge:
             if uid not in self.bridge_uids:
                 self.bridge_uids.append(uid)
-            if self.topology_mode == "Prewired_Bridge_1Hop":
+            if self.topology_mode == "Oracle_Bridge_1Hop":
                 for e in self.edges.values():
                     if uid not in e.members:
                         e.members = sorted(set(e.members + [uid]))
