@@ -67,6 +67,24 @@ def _parse_json(raw: str) -> Dict[str, Any]:
             return {}
 
 
+def _sanitize_macro_fields(cmd: Dict[str, Any]) -> Dict[str, Any]:
+    """Coerce malformed LLM coordinate/count strings (e.g. 'null_placeholder') safely."""
+    out = dict(cmd)
+    for k in ("x", "y"):
+        v = out.get(k)
+        if v is not None:
+            try:
+                out[k] = float(v)
+            except (TypeError, ValueError):
+                out[k] = None
+    if "count" in out and out["count"] is not None:
+        try:
+            out["count"] = int(round(float(out["count"])))
+        except (TypeError, ValueError):
+            out["count"] = 2
+    return out
+
+
 class WildfireBenchmarkRunner:
     ROUTINE_WAKEUPS = {"MACRO_COMPLETED", "WATCHDOG"}
 
@@ -168,6 +186,7 @@ class WildfireBenchmarkRunner:
                     elif op == "DISSOLVE_GROUP":
                         if graph.dissolve_temp_group(gid):
                             org_applied = {"op": "DISSOLVE_GROUP", "group_id": gid}
+                parsed = _sanitize_macro_fields(parsed)
                 env.assign_macro(uid, parsed)
                 msg_type = str(parsed.get("msg_type", "NONE") or "NONE").upper().strip()
                 msg_to = parsed.get("msg_to", "ALL")
@@ -229,7 +248,12 @@ def main():
     with ThreadPoolExecutor(max_workers=args.workers) as ex:
         futs = {ex.submit(runner.run_episode, sid, topo, args.seed, args.force_poll_all, args.tag): (sid, topo) for sid, topo in jobs}
         for fut in as_completed(futs):
-            res = fut.result()
+            sid, topo = futs[fut]
+            try:
+                res = fut.result()
+            except Exception as exc:
+                print(f"  [ERROR] {topo} | {sid}: {exc!r}", flush=True)
+                continue
             results.append(res)
             (out_dir / f"{args.tag}__{res['topology']}__{res['scenario_id']}__s{args.seed}.json").write_text(json.dumps(res, indent=2, ensure_ascii=False))
             ev, lu = res["evaluation"], res["llm_usage"]

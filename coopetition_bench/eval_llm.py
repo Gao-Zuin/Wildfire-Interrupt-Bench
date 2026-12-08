@@ -112,6 +112,19 @@ def _parse_json(raw: str) -> Dict[str, Any]:
             return {}
 
 
+def _sanitize_macro_fields(cmd: Dict[str, Any]) -> Dict[str, Any]:
+    """Coerce malformed LLM coordinate/count strings safely before engine commit."""
+    out = dict(cmd)
+    for k in ("x", "y"):
+        v = out.get(k)
+        if v is not None:
+            try:
+                out[k] = float(v)
+            except (TypeError, ValueError):
+                out[k] = None
+    return out
+
+
 class CoopetitionBenchmarkRunner:
     ROUTINE_WAKEUPS = {"MACRO_COMPLETED", "WATCHDOG"}
 
@@ -288,7 +301,7 @@ class CoopetitionBenchmarkRunner:
                 da = payload.get("deal_action")
                 deal_applied = env.apply_deal_action(uid, da, graph) if isinstance(da, dict) else None
                 deal_applied_map[uid] = deal_applied
-                env.assign_macro(uid, payload)
+                env.assign_macro(uid, _sanitize_macro_fields(payload))
 
                 if ctrl != "llm":
                     msg_txt = ""
@@ -394,7 +407,12 @@ def main():
             for sid, topo in jobs
         }
         for fut in as_completed(futs):
-            res = fut.result()
+            sid, topo = futs[fut]
+            try:
+                res = fut.result()
+            except Exception as exc:
+                print(f"  [ERROR] {topo} | {sid}: {exc!r}", flush=True)
+                continue
             results.append(res)
             fp = out_dir / f"{args.tag}__{res['match_mode']}__{res['topology']}__{res['scenario_id']}__s{args.seed}.json"
             fp.write_text(json.dumps(res, indent=2, ensure_ascii=False), encoding="utf-8")
