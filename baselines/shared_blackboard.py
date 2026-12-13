@@ -67,14 +67,16 @@ def run_p1_shared_blackboard(
     while not env.is_done():
         woken = env.get_wakeup_units(force_all=False)
         step_decisions: Dict[str, Any] = {}
-        # Mirror new incoming system/dispatch alerts of woken units onto the global blackboard
+        # Mirror ONLY new incoming system/dispatch alerts of woken units onto the global blackboard (no peer duplication!)
         for uid in sorted(woken.keys()):
             obs = env.get_agent_observation(uid, graph)
             for m in obs.get("new_messages") or []:
                 sender = str(m.get("sender", ""))
-                if sender in ("DISPATCH", "SYSTEM", "SENSOR", "CALLER", "WEATHER") or sender.isupper():
-                    entry = {"step": env.step_num, "author": f"{uid}({sender})", "content": str(m.get("text", ""))[:220]}
-                    if entry not in bb_log[-10:]:
+                if sender in env.units:
+                    continue
+                if sender in ("DISPATCH", "SYSTEM", "SENSOR", "CALLER", "WEATHER", "OPS", "HQ", "ALERT") or sender.isupper():
+                    entry = {"step": env.step_num, "author": sender, "content": str(m.get("text", ""))[:220]}
+                    if entry not in bb_log[-24:]:
                         bb_log.append(entry)
 
         for uid in sorted(woken.keys()):
@@ -178,26 +180,31 @@ def run_p2_shared_blackboard(
 
     while not env.is_done():
         woken = env.get_wakeup_units(force_all=False)
-        # On a global Shared Blackboard, incoming dispatch/market feeds are published to the shared board
+        # On a global Shared Blackboard, incoming dispatch/market feeds are published to the shared board (deduplicated)
         for uid in sorted(woken.keys()):
             obs = env.get_agent_observation(uid, graph)
             for m in obs.get("new_messages") or []:
                 txt = str(m.get("text", ""))
                 sender = str(m.get("sender", ""))
+                if sender in env.units:
+                    continue
                 if sender in ("MARKET_ALERT", "FLEET_DISPATCH", "REGULATORY_ALERT", "SYSTEM_ALERT") or "MARKET_ALERT" in txt:
-                    entry = {"step": env.step_num, "author": f"{uid}({env.units[uid].fleet_id})", "content": txt[:240]}
-                    if entry not in bb_log[-10:]:
+                    entry = {"step": env.step_num, "author": f"{sender}({env.units[uid].fleet_id})", "content": txt[:240]}
+                    if entry not in bb_log[-24:]:
                         bb_log.append(entry)
                         # Mark private-intel spot contract leaked via shared blackboard!
+                        leaked_any = False
                         for cm in re.finditer(r"(C_[A-Za-z0-9_]+)", txt):
                             c = env.contracts.get(cm.group(1))
                             if c and c.is_private_intel_spot:
                                 c.leaked_via_passive_feed = True
                                 c.leak_channel = "SHARED_BLACKBOARD"
-                        # Wake rival carriers when a new contract hits the shared blackboard
-                        for ruid, ru in env.units.items():
-                            if not ru.disabled and ru.fleet_id != env.units[uid].fleet_id:
-                                ru.pending_interrupts.append("BLACKBOARD_UPDATE")
+                                leaked_any = True
+                        # Wake rival carriers only when post-init market alerts / leaked spots hit the shared blackboard
+                        if env.step_num > 0 and (leaked_any or sender == "MARKET_ALERT"):
+                            for ruid, ru in env.units.items():
+                                if not ru.disabled and ru.fleet_id != env.units[uid].fleet_id:
+                                    ru.pending_interrupts.append("BLACKBOARD_UPDATE")
 
         pending: List[tuple] = []
         for uid in sorted(woken.keys()):

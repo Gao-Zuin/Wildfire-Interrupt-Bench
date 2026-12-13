@@ -115,13 +115,21 @@ class TestExternalBaselinesAndNewScenarios(unittest.TestCase):
         self.assertIn("norm_score", r2["probes"])
 
     def test_deconfounded_neutral_prompt_lengths(self):
-        # No bloated strawman prompts: addenda remain concise and comparable
+        # No bloated strawman prompts, and strict exact-skill / deal-field parity with native primers!
         self.assertLess(len(P1_BB_ADDENDUM), 600)
         self.assertLess(len(P1_DYLAN_ADDENDUM), 600)
         self.assertLess(len(P2_BB_ADDENDUM), 600)
         self.assertLess(len(P2_DYLAN_ADDENDUM), 600)
-        self.assertLess(len(P1_SUPERVISOR_PRIMER), 1600)
-        self.assertLess(len(P2_SUPERVISOR_PRIMER), 1600)
+        self.assertLess(len(P1_SUPERVISOR_PRIMER), 3200)
+        self.assertLess(len(P2_SUPERVISOR_PRIMER), 4500)
+        # Exact engine skill & schema regression guards
+        self.assertIn("VERIFY_REPORT", P1_SUPERVISOR_PRIMER)
+        self.assertIn("EXTINGUISH_ZONE", P1_SUPERVISOR_PRIMER)
+        self.assertNotIn("VERIFY_ALERT", P1_SUPERVISOR_PRIMER)
+        self.assertNotIn("WATER_DROP", P1_SUPERVISOR_PRIMER)
+        self.assertIn("partner_fleet", P2_SUPERVISOR_PRIMER)
+        self.assertNotIn("partner_uid", P2_SUPERVISOR_PRIMER)
+        self.assertIn("EXECUTE_CONTRACT", P2_SUPERVISOR_PRIMER)
 
     def test_new_scenarios_pass_all_gates(self):
         self.assertEqual(len(ALL_16_SCENARIOS), 16)

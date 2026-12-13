@@ -102,12 +102,38 @@ def compute_dylan_scores_p2(
     return scores
 
 
-def select_dylan_cohort(scores: Dict[str, float], step_num: int, keep_ratio: float = 0.70) -> Tuple[List[str], List[str]]:
+CRITICAL_WAKEUP_PREFIXES = {"INIT", "PRIVATE_EVENT_ALERT", "DEAL_UPDATE", "NEW_LOCAL_DISCOVERY", "MACRO_BLOCKED"}
+
+
+def _is_critical_or_idle(uid: str, reasons: List[str], env: Any) -> bool:
+    u = env.units.get(uid)
+    # Protect newly unassigned / just-finished units (`active_macro is None`) and critical event interrupts;
+    # allow pruning redundant WATCHDOG / low-priority wakeups on already-HOLDing or busy units.
+    if u is not None and u.active_macro is None:
+        return True
+    return any(str(r).split(":")[0].upper() in CRITICAL_WAKEUP_PREFIXES for r in reasons)
+
+
+def select_dylan_cohort(
+    scores: Dict[str, float],
+    step_num: int,
+    keep_ratio: float = 0.70,
+    woken: Optional[Dict[str, List[str]]] = None,
+    env: Any = None,
+) -> Tuple[List[str], List[str]]:
     ranked = sorted(scores.keys(), key=lambda u: (-scores[u], u))
     if step_num == 0 or len(ranked) <= 3:
         return ranked, []
     k = max(3, int(math.ceil(keep_ratio * len(ranked))))
-    return ranked[:k], ranked[k:]
+    selected = list(ranked[:k])
+    pruned: List[str] = []
+    for uid in ranked[k:]:
+        # Never drop an idle agent or critical event/deal interrupt (faithful DyLAN early stopping only prunes redundant busy wakeups)
+        if woken is not None and env is not None and _is_critical_or_idle(uid, woken.get(uid, []), env):
+            selected.append(uid)
+        else:
+            pruned.append(uid)
+    return selected, pruned
 
 
 def run_p1_dylan_importance(
@@ -133,7 +159,7 @@ def run_p1_dylan_importance(
     while not env.is_done():
         woken = env.get_wakeup_units(force_all=False)
         scores = compute_dylan_scores_p1(woken, env, graph, contrib_ema)
-        selected, pruned = select_dylan_cohort(scores, env.step_num, keep_ratio=keep_ratio)
+        selected, pruned = select_dylan_cohort(scores, env.step_num, keep_ratio=keep_ratio, woken=woken, env=env)
         if selected:
             cohort_sizes.append(len(selected))
 
@@ -239,7 +265,16 @@ def run_p2_dylan_importance(
     while not env.is_done():
         woken = env.get_wakeup_units(force_all=False)
         scores = compute_dylan_scores_p2(woken, env, graph, contrib_ema)
-        selected, pruned = select_dylan_cohort(scores, env.step_num, keep_ratio=keep_ratio)
+        # Per-fleet independent DyLAN Top-K selection (no cross-rival importance interference!)
+        selected: List[str] = []
+        pruned: List[str] = []
+        for fid in ("fleet_a", "fleet_b"):
+            f_scores = {u: sc for u, sc in scores.items() if env.units[u].fleet_id == fid}
+            if not f_scores:
+                continue
+            f_sel, f_pr = select_dylan_cohort(f_scores, env.step_num, keep_ratio=keep_ratio, woken=woken, env=env)
+            selected.extend(f_sel)
+            pruned.extend(f_pr)
         if selected:
             cohort_sizes.append(len(selected))
 

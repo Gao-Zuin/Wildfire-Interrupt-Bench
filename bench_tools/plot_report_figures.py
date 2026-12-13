@@ -459,10 +459,10 @@ def plot_external_sota() -> None:
     """Plot head-to-head comparison of Dynamic Hypergraph vs 3 External SOTA Baselines across both Pillars."""
     p1_methods = [
         ("Siloed_3Hop", "Siloed\n3-Hop", ROOT / "runs/p1_fp8_think3k_s42", "#94a3b8"),
-        ("LangGraph_Supervisor", "LangGraph\nSupervisor*", ROOT / "runs/p1_ext_think3k_s42", "#e11d48"),
-        ("Oracle_Bridge_1Hop", "Oracle\nBridge", ROOT / "runs/p1_fp8_think3k_s42", "#7c3aed"),
         ("DyLAN_Importance", "DyLAN\nImportance*", ROOT / "runs/p1_ext_think3k_s42", "#f59e0b"),
+        ("Oracle_Bridge_1Hop", "Oracle\nBridge", ROOT / "runs/p1_fp8_think3k_s42", "#7c3aed"),
         ("Shared_Blackboard", "Shared\nBlackboard*", ROOT / "runs/p1_ext_think3k_s42", "#0284c7"),
+        ("LangGraph_Supervisor", "LangGraph\nSupervisor*", ROOT / "runs/p1_ext_think3k_s42", "#e11d48"),
         ("Flat_Broadcast", "Flat\nBroadcast", ROOT / "runs/p1_fp8_think3k_s42", "#64748b"),
         ("Dynamic_Hypergraph", "Dynamic\nHypergraph\n(Ours)", ROOT / "runs/p1_fp8_think3k_s42", "#10b981"),
     ]
@@ -481,12 +481,12 @@ def plot_external_sota() -> None:
 
     p2_methods = [
         ("Isolated_Solo", "Isolated\nSolo", ROOT / "runs/p2_fp8_s42", "#94a3b8"),
-        ("LangGraph_Supervisor", "LangGraph\nSupervisor*", ROOT / "runs/p2_ext_nonthink_s42", "#e11d48"),
-        ("DyLAN_Importance", "DyLAN\nImportance*", ROOT / "runs/p2_ext_nonthink_s42", "#f59e0b"),
         ("Flat_Public_Channel", "Flat\nPublic", ROOT / "runs/p2_fp8_s42", "#64748b"),
         ("Shared_Blackboard", "Shared\nBlackboard*", ROOT / "runs/p2_ext_nonthink_s42", "#0284c7"),
         ("Oracle_Mediator", "Oracle\nMediator", ROOT / "runs/p2_fp8_s42", "#7c3aed"),
+        ("LangGraph_Supervisor", "LangGraph\nSupervisor*", ROOT / "runs/p2_ext_nonthink_s42", "#e11d48"),
         ("Dynamic_Coalition_Hypergraph", "Dynamic\nHypergraph\n(Ours)", ROOT / "runs/p2_fp8_s42", "#10b981"),
+        ("DyLAN_Importance", "DyLAN\nImportance*", ROOT / "runs/p2_ext_nonthink_s42", "#f59e0b"),
     ]
     p2_rows = []
     for mid, lbl, rdir, col in p2_methods:
@@ -557,13 +557,13 @@ def plot_external_sota() -> None:
                 zorder=5,
             )
     ax2_r.set_ylabel("Avg Secret Leak Loss ($)", fontsize=9.8, fontweight="bold", color="#b91c1c")
-    ax2_r.set_ylim(-50, 200)
-    ax2_r.set_yticks([0, 40, 80, 120, 160, 200])
+    ax2_r.set_ylim(0, 260)
+    ax2_r.set_yticks([0, 50, 100, 150, 200, 250])
     ax2_r.spines["top"].set_visible(False)
 
     ax2.set_xticks(x2)
     ax2.set_xticklabels([r["lbl"] for r in p2_rows], fontsize=8.3, fontweight="bold")
-    ax2.set_ylim(-24, 96)
+    ax2.set_ylim(0, 100)
     ax2.set_ylabel("Normalized Score (% of Oracle Optimum)", fontsize=10, fontweight="bold", color="#1e293b")
     ax2.set_title("B. Pillar 2 Core-8 (self_play): External SOTA* vs. Ours (Score & Leak)", fontsize=11.3, fontweight="bold", color="#0f172a", pad=12)
     ax2.grid(axis="y", linestyle="--", alpha=0.4, color="#cbd5e1")

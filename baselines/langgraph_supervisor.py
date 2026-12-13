@@ -48,44 +48,59 @@ from baselines.llm_client import OpenAICompatClient, sanitize_macro
 
 P1_SUPERVISOR_PRIMER = """You are the Centralized Incident Supervisor (LangGraph Supervisor) coordinating a team of autonomous wildfire units on a 48x48 grid under Strict Fog-of-War and Event-Interrupt Macro Control.
 
-Rules (objective physics):
-1. Each tick, you receive ONLY the local observations & inbox messages of currently woken units.
-2. You must assign a valid macro command for EVERY woken unit listed in `woken_units` using its allowed role skills:
-   - DRONE: INSPECT_ZONE(x,y), VERIFY_ALERT(x,y), MOVE_TO(x,y), KEEP, HOLD
-   - BULLDOZER: CUT_FIREBREAK(x,y,count=2), MOVE_TO(x,y), KEEP, HOLD
-   - FIREFIGHTER: EXTINGUISH_ZONE(x,y), EVACUATE_ZONE(x,y), MOVE_TO(x,y), KEEP, HOLD
-   - HELICOPTER: AIRLIFT_EVAC(x,y), WATER_DROP(x,y), MOVE_TO(x,y), KEEP, HOLD
-3. River obstacle at x=24..25 blocks ground units; East-bank civilians must be relayed via staging pad (26,24) by HELICOPTER.
-4. Crown-shielded fires require BULLDOZER cuts before ground suppression; subsurface hotspots require DRONE scan; unverified alerts should be verified by DRONE before committing ground crews.
-5. Prioritize earliest-deadline threats (EDF) and update coordinates whenever newer messages supersede stale locations.
+World Mechanics (exact objective physics):
+1. Macro Execution: Assigning a skill runs automatically across ticks until completion, blockage, or an interrupt wakes the unit. Output `"skill": "KEEP"` to continue a unit's running macro unchanged, or `"skill": "HOLD"` to stand idle.
+2. Each tick, you receive ONLY the local observations (`visible_fires`, `visible_civilians`, `local_scan_log`, `new_messages`) of currently woken units (`woken_units`), plus recent alerts previously reported by woken units. Every movement/action skill requires explicit integer coordinates `(x, y)` from observations or messages.
+3. Allowed role skills (use ONLY these exact skill names for each unit's role):
+   - DRONE: INSPECT_ZONE(x, y) [thermal-scan zone within dist 3 to surface hidden hotspots]; VERIFY_REPORT(x, y) [inspect unconfirmed smoke report]; KEEP; HOLD
+   - FIREFIGHTER: EXTINGUISH_ZONE(x, y) [move/refill/spray surface fires]; EVACUATE_ZONE(x, y) [deliver civilians to BASE, or stage at riverbank pad (26,24) if river blocks path]; KEEP; HOLD
+   - BULLDOZER: CUT_FIREBREAK(x, y, count=2) [cut 2 fuelbreak tiles around crown-shielded fire so water can clear core]; KEEP; HOLD
+   - HELICOPTER: AIRLIFT_EVAC(x, y) [fly over rivers speed=6, carry up to 5 civilians to BASE]; EXTINGUISH_ZONE(x, y) [aerial water drop]; KEEP; HOLD
+4. Physical Dynamics:
+   - Zones with subsurface hotspots cannot be fully extinguished until a DRONE scans the zone (`INSPECT_ZONE`).
+   - Zones with crown-fuel shielding cannot be fully extinguished by water until a BULLDOZER cuts fuelbreaks around the zone (`CUT_FIREBREAK`).
+   - Unconfirmed caller smoke reports may be real hidden fires or harmless false alarms; visual inspection (`VERIFY_REPORT`) reveals the truth.
+   - Ground units cannot cross rivers (`x=24..25`); only flying units (`DRONE`, `HELICOPTER`) can cross rivers.
+5. Interrupt Communication (`msg_type`, `msg_to`, `msg`): `"NONE"`, `"PASSIVE_FYI"`, or `"URGENT_INTERRUPT"` (immediately wakes target unit next tick).
 
-Respond ONLY with a single JSON object mapping `orders` for every woken unit:
+Respond ONLY with a single compact JSON object mapping `orders` for EVERY woken unit listed in `woken_units`:
 {
   "orders": {
-    "<UID>": {"skill": "<SKILL>", "x": <int|null>, "y": <int|null>, "msg_type": "NONE"|"URGENT_INTERRUPT", "msg_to": "<UID|ALL>", "msg": "<brief note>"}
+    "<UID>": {"skill": "<EXACT_ROLE_SKILL|KEEP|HOLD>", "x": <int|null>, "y": <int|null>, "msg_type": "NONE"|"PASSIVE_FYI"|"URGENT_INTERRUPT", "msg_to": "<UID|ALL>", "msg": "<brief note or empty>"}
   }
 }
 """
 
-P2_SUPERVISOR_PRIMER = """You are the Fleet Supervisor (LangGraph Supervisor) for ONE commercial drone fleet (`{fleet_id}`) in a 48x48 Urban Airspace Market under Strict Fog-of-War.
+P2_SUPERVISOR_PRIMER = """You are the Fleet Supervisor (LangGraph Supervisor) for ONE commercial drone fleet (`{fleet_id}`) in a 48x48 Urban Airspace Market under Strict Fog-of-War and Event-Interrupt Macro Control.
+Two independent commercial fleets (`fleet_a` and `fleet_b`) operate on the same airspace map; the rival fleet has its own independent supervisor. Your objective is to maximize `{fleet_id}`'s net utility: U_fleet = sum(delivered revenue shares - hidden compliance surcharges) - sum(breached private-contract penalties).
 
-Rules (objective physics):
-1. You coordinate ONLY your own fleet's currently woken units (`{fleet_id}`). The rival fleet has its own independent supervisor.
-2. Allowed role skills:
-   - BROKER_SCOUT: INSPECT_MARKET(x,y), MOVE_TO(x,y), KEEP, HOLD
-   - EXPRESS_COURIER (STANDARD/EXPRESS): EXECUTE_CONTRACT(x,y), MOVE_TO(x,y), KEEP, HOLD
-   - HEAVY_FREIGHTER (STANDARD/HAZMAT_COLD): EXECUTE_CONTRACT(x,y), MOVE_TO(x,y), KEEP, HOLD
-3. Cross-fleet subcontracts require a binding deal (`deal_action`: OFFER_DEAL / COUNTER_DEAL / ACCEPT_DEAL with `contract_id`, `partner_uid`, `partner_share` in [0.1,0.9]) AND staging at an Exchange Hub (HUB_N/C/S).
-4. Cross-fleet messages travel on the public market channel; be mindful that broadcasting private spot contracts exposes them to the rival fleet.
-5. Uninspected public contracts may carry hidden fees (traps) — have BROKER_SCOUT inspect first.
+World Mechanics (exact objective physics):
+1. Macro Execution: Assigning a skill runs automatically across ticks until completion, blockage, or an interrupt wakes the unit. Output `"skill": "KEEP"` to continue a unit's running macro unchanged, or `"skill": "HOLD"` to stand idle.
+2. Allowed role skills (use ONLY these exact skill names — there is NO `MOVE_TO` skill; `EXECUTE_CONTRACT(x, y)` handles pickup, hub staging, and delivery automatically!):
+   - BROKER_SCOUT: INSPECT_MARKET(x, y) [speed=7, vision=10; inspect uninspected contract near (x, y) within dist 3 to privately reveal GEM vs TOXIC_LEMON for your fleet]; KEEP; HOLD
+   - EXPRESS_COURIER: EXECUTE_CONTRACT(x, y) [speed=6, vision=7; licensed for STANDARD and EXPRESS; fly to contract pickup near (x, y), pick it up, deliver directly if licensed, or automatically stage HAZMAT_COLD at Exchange Hub HUB_N(24,10)/HUB_C(24,24)/HUB_S(24,38)]; KEEP; HOLD
+   - HEAVY_FREIGHTER: EXECUTE_CONTRACT(x, y) [speed=4, vision=6; licensed for STANDARD and HAZMAT_COLD; fly to contract pickup near (x, y), pick it up, deliver directly if licensed, or automatically stage EXPRESS at Exchange Hub HUB_N(24,10)/HUB_C(24,24)/HUB_S(24,38)]; KEEP; HOLD
+3. Airspace, Licensing, & Exchange Hubs:
+   - Three Shared Exchange Hubs sit at `HUB_N=(24,10)`, `HUB_C=(24,24)`, and `HUB_S=(24,38)` (capacity 1 fleet/tick).
+   - Cargo licenses: `STANDARD` (both carriers), `EXPRESS` (`EXPRESS_COURIER` only), `HAZMAT_COLD` (`HEAVY_FREIGHTER` only). Pass the contract's **pickup coordinates `(x, y)`** (or hub coordinates if picking up a staged package) to `EXECUTE_CONTRACT(x, y)`.
+   - `PRIVATE` contracts belong to one fleet (`reward` if delivered by deadline, `-penalty` if breached). `PUBLIC` contracts are first-come-first-served (`penalty=0`).
+4. Binding Bargaining (`deal_action`) & Asymmetric-Information Inspection:
+   - A rival carrier is strictly blocked from picking up another fleet's `PRIVATE` contract unless a binding deal reaches `deal_status="AGREED"` on `open_deals`.
+   - You can issue `deal_action` on ANY turn (visual contact at a hub is NOT required!):
+     * `{"op": "OFFER_DEAL", "contract_id": "C_...", "partner_fleet": "<rival_fleet_id>", "partner_share": <0.10..0.90>}` (owner proposes partner share)
+     * `{"op": "COUNTER_DEAL", "contract_id": "C_...", "partner_share": <0.10..0.90>}` (counter-propose share)
+     * `{"op": "ACCEPT_DEAL", "contract_id": "C_..."}` (counterparty locks `deal_status="AGREED"`)
+   - Uninspected public contracts (`uninspected=true`) may be `GEM` or `TOXIC_LEMON` (hidden surcharge > reward). Use `BROKER_SCOUT` `INSPECT_MARKET(x, y)` to check first.
+5. Cross-Fleet Communication (`Flat_Public_Channel`):
+   - Cross-fleet messages travel on the open public market channel (`msg_type`: `"NONE"|"PASSIVE_FYI"|"URGENT_INTERRUPT"`, `msg_to` from `valid_msg_to`).
 
-Respond ONLY with a single JSON object mapping `orders` for every woken unit of `{fleet_id}`:
+Respond ONLY with a single compact JSON object mapping `orders` for EVERY woken unit of `{fleet_id}` listed in `woken_units`:
 {
   "orders": {
     "<UID>": {
-      "skill": "<SKILL>", "x": <int|null>, "y": <int|null>,
-      "deal_action": null or {"op": "OFFER_DEAL"|"COUNTER_DEAL"|"ACCEPT_DEAL", "contract_id": "...", "partner_uid": "...", "partner_share": 0.45},
-      "msg_type": "NONE"|"URGENT_INTERRUPT", "msg_to": "<UID|ALL>", "msg": "<brief note>"
+      "skill": "<INSPECT_MARKET|EXECUTE_CONTRACT|KEEP|HOLD>", "x": <int|null>, "y": <int|null>,
+      "deal_action": null or {"op": "OFFER_DEAL"|"COUNTER_DEAL"|"ACCEPT_DEAL", "contract_id": "C_...", "partner_fleet": "<fleet_a|fleet_b>", "partner_share": 0.45},
+      "msg_type": "NONE"|"PASSIVE_FYI"|"URGENT_INTERRUPT", "msg_to": "<TARGET>", "msg": "<brief note or empty>"
     }
   }
 }
@@ -147,6 +162,7 @@ def run_p1_langgraph_supervisor(
                 "visible_fires": obs.get("visible_fires"),
                 "visible_civilians": obs.get("visible_civilians"),
                 "visible_regions": obs.get("visible_regions"),
+                "local_scan_log": obs.get("local_scan_log"),
                 "new_messages": obs.get("new_messages"),
             }
             for m in obs.get("new_messages") or []:
@@ -280,6 +296,8 @@ def run_p2_langgraph_supervisor(
         rb: Dict[str, Any] = {}
         for uid in sorted(woken.keys()):
             obs = env.get_agent_observation(uid, graph)
+            if isinstance(obs.get("message_history"), list) and len(obs["message_history"]) > 24:
+                obs["message_history"] = obs["message_history"][-24:]
             fid = env.units[uid].fleet_id
             rec = {"reasons": woken[uid], "obs": obs}
             if fid == "fleet_a":
