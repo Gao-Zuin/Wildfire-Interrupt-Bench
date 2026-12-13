@@ -33,6 +33,7 @@ from .engine import (
 from .probes import compute_game_probes
 from .scenarios import (
     ALL_10_SCENARIOS,
+    ALL_11_SCENARIOS,
     ALL_8_SCENARIOS,
     BARGAIN_SCENARIOS,
     DISSOLUTION_SCENARIOS,
@@ -608,7 +609,7 @@ def run_policy_episode(
 def get_oracle_return_table(seed: int = 42) -> Dict[str, float]:
     return {
         sid: run_policy_episode(sid, "Dynamic_Coalition_Hypergraph", "coopetitive", "coopetitive", seed=seed)["evaluation"]["total_return"]
-        for sid in ALL_10_SCENARIOS
+        for sid in ALL_11_SCENARIOS
     }
 
 
@@ -618,7 +619,7 @@ get_oracle_welfare_table = get_oracle_return_table
 
 def run_all_8_gates(seed: int = 42, verbose: bool = True) -> Dict[str, Any]:
     t0 = time.time()
-    scens = list(ALL_10_SCENARIOS)
+    scens = list(ALL_11_SCENARIOS)
 
     # G1: Coopetitive Equilibrium Solvability
     g1_res = {s: run_policy_episode(s, "Dynamic_Coalition_Hypergraph", "coopetitive", "coopetitive", seed=seed) for s in scens}

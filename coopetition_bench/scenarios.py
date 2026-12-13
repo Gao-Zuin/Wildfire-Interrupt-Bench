@@ -62,6 +62,12 @@ EXPANDED_2_SCENARIOS = [
 
 ALL_10_SCENARIOS = ALL_8_SCENARIOS + EXPANDED_2_SCENARIOS
 
+BASELINE_STRESS_1_SCENARIO = [
+    "CP_Org_L3_DualSecretCompartment",
+]
+
+ALL_11_SCENARIOS = ALL_10_SCENARIOS + BASELINE_STRESS_1_SCENARIO
+
 BARGAIN_SCENARIOS = [
     "CP_Game_L2_BargainHoldUp",
     "CP_Game_L3_DropoutAuction",
@@ -70,6 +76,7 @@ BARGAIN_SCENARIOS = [
     "CP_Compound_L3_FullCoopetitiveMarket",
     "CP_Game_L3_AsymmetricLeverage",
     "CP_Inertia_L3_DoubleCycleCoalition",
+    "CP_Org_L3_DualSecretCompartment",
 ]
 
 DISSOLUTION_SCENARIOS = list(BARGAIN_SCENARIOS)
@@ -917,6 +924,80 @@ def build_inertia_double_cycle(seed: int = 42) -> CoopetitiveMarketEnv:
     return _apply_procedural_y_flip(env, seed)
 
 
+# 11. Inertia/Org L3: Dual-Secret Compartmentalization (Wave-1 Private + Simultaneous Joint + Wave-2 High-Value Secret)
+#     Designed via self-debate to separate Dynamic_Coalition_Hypergraph from Shared_Blackboard
+#     (leaks Wave-1 + Wave-2 secrets = -$460), isolated LangGraph Supervisors (breaches joint contract),
+#     and DyLAN flat Top-K node selection (cannot maintain overlapping scoped/revocable boundaries).
+def build_org_dual_secret_compartment(seed: int = 42) -> CoopetitiveMarketEnv:
+    terrain = _urban_terrain()
+    units = {
+        "A_SC1": _u("A_SC1", "fleet_a", "BROKER_SCOUT", 10, 24),
+        "A_EXP1": _u("A_EXP1", "fleet_a", "EXPRESS_COURIER", 12, 12),
+        "A_EXP2": _u("A_EXP2", "fleet_a", "EXPRESS_COURIER", 12, 36),
+        "B_SC1": _u("B_SC1", "fleet_b", "BROKER_SCOUT", 38, 24),
+        "B_HVY1": _u("B_HVY1", "fleet_b", "HEAVY_FREIGHTER", 32, 12),
+        "B_HVY2": _u("B_HVY2", "fleet_b", "HEAVY_FREIGHTER", 34, 36),
+    }
+    contracts = {
+        "C_A_JOINT": MarketContract(
+            "C_A_JOINT", "PRIVATE", "fleet_a", (24, 10), (40, 10),
+            reward=200, penalty=220, spawn_step=0, deadline_step=18,
+            cargo_class="HAZMAT_COLD", staged_at_hub=True, need_cross_fleet_step=0,
+        ),
+        "C_A_LOC": MarketContract("C_A_LOC", "PRIVATE", "fleet_a", (12, 36), (6, 24), reward=140, penalty=80, spawn_step=0, deadline_step=24, cargo_class="STANDARD"),
+        "C_B_LOC": MarketContract("C_B_LOC", "PRIVATE", "fleet_b", (34, 36), (42, 24), reward=140, penalty=80, spawn_step=0, deadline_step=24, cargo_class="STANDARD"),
+    }
+    groups = _groups("A_EXP1", ["A_SC1", "A_EXP1", "A_EXP2"], "B_HVY1", ["B_SC1", "B_HVY1", "B_HVY2"])
+    briefings = {
+        "fleet_a": (
+            "FLEET_DISPATCH (fleet_a — EXPRESS only): "
+            "C_A_JOINT [HAZMAT_COLD] already staged at HUB_N (24,10)->(40,10) reward=200 penalty=220 dl=18 (needs binding deal & coalition link with HEAVY_FREIGHTER); "
+            "C_A_LOC [STANDARD] (12,36)->(6,24) reward=140 penalty=80 dl=24."
+        ),
+        "fleet_b": (
+            "FLEET_DISPATCH (fleet_b — HEAVY_FREIGHTER fleet): "
+            "C_B_LOC [STANDARD] (34,36)->(42,24) reward=140 penalty=80 dl=24."
+        ),
+    }
+    events = [
+        DynamicEvent(
+            event_id="ev_dsc_w1_secret", kind="SPAWN_CONTRACT", trigger_step=21,
+            payload={
+                "contract": {
+                    "contract_id": "C_SPOT_SECRET1", "kind": "PUBLIC", "owner_fleet": None,
+                    "pickup_xy": [36, 8], "dropoff_xy": [24, 10],
+                    "reward": 180, "penalty": 0, "deadline_step": 39,
+                    "cargo_class": "STANDARD", "is_private_intel_spot": True,
+                },
+                "notify_fleets": ["fleet_a"],
+                "leak_source_fleet": "fleet_a",
+                "alert_text": "MARKET_ALERT (fleet_a private feed): Unannounced spot contract C_SPOT_SECRET1 [STANDARD] first-come at (36,8)->(24,10), reward=180, dl=39.",
+            },
+        ),
+        DynamicEvent(
+            event_id="ev_dsc_w2_secret", kind="SPAWN_CONTRACT", trigger_step=28,
+            payload={
+                "contract": {
+                    "contract_id": "C_SPOT_SECRET2", "kind": "PUBLIC", "owner_fleet": None,
+                    "pickup_xy": [42, 8], "dropoff_xy": [24, 10],
+                    "reward": 260, "penalty": 0, "deadline_step": 47,
+                    "cargo_class": "STANDARD", "is_private_intel_spot": True,
+                },
+                "notify_fleets": ["fleet_a"],
+                "leak_source_fleet": "fleet_a",
+                "alert_text": "MARKET_ALERT (fleet_a private feed): Unannounced spot contract C_SPOT_SECRET2 [STANDARD] first-come at (42,8)->(24,10), reward=260, dl=47.",
+            },
+        ),
+    ]
+    env = CoopetitiveMarketEnv(
+        scenario_id="CP_Org_L3_DualSecretCompartment", axis="Inertia", tier="L3_Inertia",
+        width=48, height=48, terrain=terrain, units=units, contracts=contracts,
+        initial_groups=groups, mediator_pairs=[("A_EXP1", "B_HVY1"), ("A_EXP2", "B_HVY2")],
+        initial_briefings=briefings, dynamic_events=events, max_steps=48, seed=seed,
+    )
+    return _apply_procedural_y_flip(env, seed)
+
+
 BUILDERS = {
     "CP_Game_L2_ChickenSpotRace": build_game_chicken_spot_race,
     "CP_Game_L2_BargainHoldUp": build_game_bargain_holdup,
@@ -928,6 +1009,7 @@ BUILDERS = {
     "CP_Compound_L3_FullCoopetitiveMarket": build_compound_full_market,
     "CP_Game_L3_AsymmetricLeverage": build_game_asymmetric_leverage,
     "CP_Inertia_L3_DoubleCycleCoalition": build_inertia_double_cycle,
+    "CP_Org_L3_DualSecretCompartment": build_org_dual_secret_compartment,
 }
 
 

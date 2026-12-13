@@ -56,6 +56,13 @@ EXPANDED_3_SCENARIOS = [
 
 ALL_14_SCENARIOS = ALL_11_SCENARIOS + EXPANDED_3_SCENARIOS
 
+BASELINE_STRESS_2_SCENARIOS = [
+    "WF_Org_L3_DualFrontCompartment",
+    "WF_Org_L3_CommandBlackoutRelay",
+]
+
+ALL_16_SCENARIOS = ALL_14_SCENARIOS + BASELINE_STRESS_2_SCENARIOS
+
 
 def _base_terrain(w: int = 48, h: int = 48, with_river_x: int = -1) -> List[List[int]]:
     grid = [[FOREST for _ in range(w)] for _ in range(h)]
@@ -949,6 +956,158 @@ def build_pathology_distractor_chatter(seed: int = 42) -> WildfireInterruptEnv:
     )
 
 
+# 15. DynamicOrg L3: Dual-Front Disjoint Compartmentalization + Blackboard Noise Storm
+#     Designed via self-debate to stress Shared_Blackboard (global noise pollution across fronts)
+#     and DyLAN (flat Top-K node selection cannot partition two concurrent disjoint sub-teams).
+def build_org_dual_front_compartment(seed: int = 42) -> WildfireInterruptEnv:
+    terrain = _base_terrain(48, 48, with_river_x=24)
+    shelters = {"BASE": (4, 24)}
+    fw1 = _fire_cluster(10, 8, count=4, inten=2)
+    fe1 = _fire_cluster(38, 36, count=4, inten=2)
+    fires = {(x, y): i for x, y, i in (fw1 + fe1)}
+    regions = {
+        "Zone_W_Crown": FireRegion("Zone_W_Crown", "initial", (10, 8), 5, 0, deadline_step=34, hidden_hotspots=[(11, 9)], crown_shielded=True, bulldozer_required_cuts=2),
+        "Zone_E_Base": FireRegion("Zone_E_Base", "initial", (38, 36), 5, 0, deadline_step=36, hidden_hotspots=[(39, 37)]),
+    }
+    civs = {
+        "civ_e1": TrackedCivilian("civ_e1", "Zone_E_Base", "initial", 0, 36, 36, (4, 24), deadline_step=34, relay_staging=(26, 24)),
+        "civ_e2": TrackedCivilian("civ_e2", "Zone_E_Base", "initial", 0, 37, 36, (4, 24), deadline_step=34, relay_staging=(26, 24)),
+    }
+    units = {
+        "FF1": _u("FF1", "FIREFIGHTER", 9, 10, "team_west"),
+        "FF2": _u("FF2", "FIREFIGHTER", 10, 10, "team_west"),
+        "BD1": _u("BD1", "BULLDOZER", 11, 11, "team_west"),
+        "DR1": _u("DR1", "DRONE", 10, 12, "team_west"),
+        "FF3": _u("FF3", "FIREFIGHTER", 36, 34, "team_east"),
+        "FF4": _u("FF4", "FIREFIGHTER", 37, 34, "team_east"),
+        "FF5": _u("FF5", "FIREFIGHTER", 38, 34, "team_east"),
+        "HELI1": _u("HELI1", "HELICOPTER", 36, 32, "team_east"),
+        "FF6": _u("FF6", "FIREFIGHTER", 12, 36, "team_reserve"),
+        "FF7": _u("FF7", "FIREFIGHTER", 13, 36, "team_reserve"),
+    }
+    groups = {
+        "team_west": {"objective": "West front crown-fire operations", "leader": "FF1", "members": ["FF1", "FF2", "BD1", "DR1"]},
+        "team_east": {"objective": "East front river-isolated suppression & rescue (staging pad (26,24))", "leader": "FF3", "members": ["FF3", "FF4", "FF5", "HELI1"]},
+        "team_reserve": {"objective": "SW reserve ground squad", "leader": "FF6", "members": ["FF6", "FF7"]},
+    }
+    briefings = {
+        "team_west": "DISPATCH: West front active crown-fuel fire Zone_W_Crown at (10,8) with subsurface hotspots, deadline t=34.",
+        "team_east": "DISPATCH: East front fire Zone_E_Base at (38,36) with subsurface hotspots, deadline t=36; East civilians civ_e1 (36,36) and civ_e2 (37,36) need evacuation to BASE (4,24) via staging pad (26,24), deadline t=34.",
+        "team_reserve": "DISPATCH: Standby at SW sector (12,36); assist West-bank surge or relay evacuations as needed.",
+    }
+    fw2 = _fire_cluster(14, 38, count=4, inten=1)
+    events = [
+        DynamicEvent(
+            event_id="ev_df_noise1", kind="UNVERIFIED_REPORT", trigger_step=3,
+            payload={
+                "report_id": "rep_df_noise1", "sector_name": "NorthRiverRidge",
+                "center": [20, 4], "is_real_fire": False, "claimed_deadline": 20,
+                "notify_groups": ["team_west", "team_reserve"],
+                "alert_text": "CALLER_REPORT: Unconfirmed smoke column sighted near (20,4); source unverified.",
+            },
+        ),
+        DynamicEvent(
+            event_id="ev_df_surge_w", kind="SPAWN_FIRE", trigger_step=5,
+            payload={
+                "region_id": "Zone_W_Surge", "center": [14, 38], "radius": 5, "deadline_step": 30,
+                "cells": fw2, "hidden_hotspots": [[15, 39]],
+                "notify_groups": ["team_reserve"],
+                "alert_text": "SENSOR_ALERT: Confirmed surge fire Zone_W_Surge at (14,38) with subsurface hotspots, deadline t=30.",
+            },
+        ),
+        DynamicEvent(
+            event_id="ev_df_noise2", kind="UNVERIFIED_REPORT", trigger_step=7,
+            payload={
+                "report_id": "rep_df_noise2", "sector_name": "FarEastCanyon",
+                "center": [44, 10], "is_real_fire": False, "claimed_deadline": 24,
+                "notify_groups": ["team_east"],
+                "alert_text": "CALLER_REPORT: Unconfirmed dust/smoke haze near (44,10); source unverified.",
+            },
+        ),
+    ]
+    return WildfireInterruptEnv(
+        scenario_id="WF_Org_L3_DualFrontCompartment", axis="DynamicOrg", tier="L3_Tight",
+        width=48, height=48, terrain=terrain, units=units, fires=fires, regions=regions,
+        civilians=civs, shelters=shelters, initial_groups=groups, bridge_uids=["DR1", "HELI1"],
+        initial_briefings=briefings, dynamic_events=events, max_steps=38, spread_interval=6, seed=seed,
+    )
+
+
+# 16. DynamicOrg L3: Command & Bridge Blackout + 3-Squad Decentralized Peer Re-Assembly
+#     Designed via self-debate to stress centralized/hub architectures when primary leader & scout
+#     drop offline simultaneously while reinforcements join cold-start across 3 squads.
+def build_org_command_blackout_relay(seed: int = 42) -> WildfireInterruptEnv:
+    terrain = _base_terrain(48, 48, with_river_x=24)
+    shelters = {"BASE": (4, 24)}
+    fw1 = _fire_cluster(12, 10, count=4, inten=2)
+    fe1 = _fire_cluster(38, 12, count=4, inten=2)
+    fires = {(x, y): i for x, y, i in (fw1 + fe1)}
+    regions = {
+        "Zone_W1": FireRegion("Zone_W1", "initial", (12, 10), 5, 0, deadline_step=34, hidden_hotspots=[(13, 11)]),
+        "Zone_E1": FireRegion("Zone_E1", "initial", (38, 12), 5, 0, deadline_step=36, hidden_hotspots=[(39, 13)]),
+    }
+    civs = {
+        "civ_e1": TrackedCivilian("civ_e1", "Zone_E1", "initial", 0, 36, 14, (4, 24), deadline_step=34, relay_staging=(26, 24)),
+    }
+    units = {
+        "FF1": _u("FF1", "FIREFIGHTER", 10, 12, "team_alpha"),
+        "FF2": _u("FF2", "FIREFIGHTER", 11, 12, "team_alpha"),
+        "DR1": _u("DR1", "DRONE", 10, 14, "team_alpha"),
+        "FF3": _u("FF3", "FIREFIGHTER", 36, 14, "team_beta"),
+        "FF4": _u("FF4", "FIREFIGHTER", 37, 14, "team_beta"),
+        "HELI1": _u("HELI1", "HELICOPTER", 35, 16, "team_beta"),
+        "FF5": _u("FF5", "FIREFIGHTER", 12, 36, "team_gamma"),
+        "FF6": _u("FF6", "FIREFIGHTER", 13, 36, "team_gamma"),
+        "BD1": _u("BD1", "BULLDOZER", 12, 34, "team_gamma"),
+    }
+    groups = {
+        "team_alpha": {"objective": "NW operations", "leader": "FF1", "members": ["FF1", "FF2", "DR1"]},
+        "team_beta": {"objective": "East bank operations (staging pad (26,24))", "leader": "FF3", "members": ["FF3", "FF4", "HELI1"]},
+        "team_gamma": {"objective": "SW heavy equipment squad", "leader": "FF5", "members": ["FF5", "FF6", "BD1"]},
+    }
+    briefings = {
+        "team_alpha": "DISPATCH: Active fire Zone_W1 at (12,10) with subsurface hotspots, deadline t=34.",
+        "team_beta": "DISPATCH: East-bank fire Zone_E1 at (38,12) with subsurface hotspots, deadline t=36; civilian civ_e1 at (36,14) needs evacuation to BASE (4,24) via staging pad (26,24), deadline t=34.",
+        "team_gamma": "DISPATCH: Heavy equipment standby at SW (12,36); support crown-fire containment and surge tasks.",
+    }
+    fw2 = _fire_cluster(14, 34, count=4, inten=1)
+    events = [
+        DynamicEvent(
+            event_id="ev_cb_blackout", kind="UNIT_OFFLINE", trigger_step=4,
+            payload={
+                "unit_ids": ["FF1", "DR1"],
+                "notify_groups": ["team_alpha"],
+                "alert_text": "SYSTEM_ALERT: Command blackout — primary squad leader FF1 and aerial drone DR1 offline simultaneously!",
+            },
+        ),
+        DynamicEvent(
+            event_id="ev_cb_surge_w2", kind="SPAWN_FIRE", trigger_step=5,
+            payload={
+                "region_id": "Zone_W2_Crown", "center": [14, 34], "radius": 5, "deadline_step": 30,
+                "cells": fw2, "hidden_hotspots": [[15, 35]], "crown_shielded": True, "bulldozer_required_cuts": 2,
+                "notify_groups": ["team_gamma"],
+                "alert_text": "SENSOR_ALERT: New crown-fuel fire Zone_W2_Crown at (14,34) with subsurface hotspots, deadline t=30.",
+            },
+        ),
+        DynamicEvent(
+            event_id="ev_cb_reinf", kind="REINFORCEMENT_JOIN", trigger_step=6,
+            payload={
+                "units": [
+                    {"unit_id": "DR2", "role": "DRONE", "x": 6, "y": 24, "group_id": "team_alpha", "is_bridge": True},
+                ],
+                "notify_groups": ["team_alpha"],
+                "alert_text": "SYSTEM_ALERT: Replacement scout DR2 (DRONE) online at West Staging (6,24) with no prior briefing.",
+            },
+        ),
+    ]
+    return WildfireInterruptEnv(
+        scenario_id="WF_Org_L3_CommandBlackoutRelay", axis="DynamicOrg", tier="L3_Tight",
+        width=48, height=48, terrain=terrain, units=units, fires=fires, regions=regions,
+        civilians=civs, shelters=shelters, initial_groups=groups, bridge_uids=["DR1", "HELI1"],
+        initial_briefings=briefings, dynamic_events=events, max_steps=38, spread_interval=6, seed=seed,
+    )
+
+
 BUILDERS = {
     "WF_DynTask_L2_SurgePreempt": build_dyntask_l2,
     "WF_DynTask_L3_TightInversion": build_dyntask_l3_tight,
@@ -964,6 +1123,8 @@ BUILDERS = {
     "WF_Scale_L3_FourSquad14Units": build_scale_four_squad_14,
     "WF_DynAgent_L3_CascadeHandoff": build_dynagent_cascade_handoff,
     "WF_Pathology_L2_DistractorChatter": build_pathology_distractor_chatter,
+    "WF_Org_L3_DualFrontCompartment": build_org_dual_front_compartment,
+    "WF_Org_L3_CommandBlackoutRelay": build_org_command_blackout_relay,
 }
 
 

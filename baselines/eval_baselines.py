@@ -1,0 +1,126 @@
+"""Unified CLI Evaluator for External SOTA Baselines (LangGraph_Supervisor, Shared_Blackboard, DyLAN_Importance).
+
+Usage:
+    PYTHONPATH=/home/gzy/.local/lib/mas_pkgs /data/gzy/venvs/vllm/bin/python -u -m baselines.eval_baselines \
+        --pillar 1 --methods LangGraph_Supervisor Shared_Blackboard DyLAN_Importance \
+        --base-url http://127.0.0.1:8001/v1 --model qwen-fp8 --enable-thinking --max-tokens 3072 \
+        --workers 8 --out-dir runs/p1_ext_baselines_think3k_s42 --resume
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from pathlib import Path
+from typing import Any, Callable, Dict, List
+
+from wildfire_bench.scenarios import ALL_16_SCENARIOS
+from coopetition_bench.scenarios import ALL_11_SCENARIOS, BARGAIN_SCENARIOS
+from coopetition_bench.oracle_and_gates import get_oracle_return_table
+
+from baselines.llm_client import OpenAICompatClient
+from baselines.langgraph_supervisor import run_p1_langgraph_supervisor, run_p2_langgraph_supervisor
+from baselines.shared_blackboard import run_p1_shared_blackboard, run_p2_shared_blackboard
+from baselines.dylan_importance import run_p1_dylan_importance, run_p2_dylan_importance
+
+
+METHODS_ALL = ["LangGraph_Supervisor", "Shared_Blackboard", "DyLAN_Importance"]
+
+
+def _run_one(
+    pillar: int,
+    method: str,
+    scenario_id: str,
+    client: OpenAICompatClient,
+    seed: int,
+    tag: str,
+    oracle_total: Any = None,
+) -> Dict[str, Any]:
+    if pillar == 1:
+        fn_map: Dict[str, Callable[..., Dict[str, Any]]] = {
+            "LangGraph_Supervisor": run_p1_langgraph_supervisor,
+            "Shared_Blackboard": run_p1_shared_blackboard,
+            "DyLAN_Importance": run_p1_dylan_importance,
+        }
+        return fn_map[method](scenario_id, client, seed=seed, tag=tag)
+    fn_map2: Dict[str, Callable[..., Dict[str, Any]]] = {
+        "LangGraph_Supervisor": run_p2_langgraph_supervisor,
+        "Shared_Blackboard": run_p2_shared_blackboard,
+        "DyLAN_Importance": run_p2_dylan_importance,
+    }
+    return fn_map2[method](scenario_id, client, seed=seed, tag=tag, oracle_total_return=oracle_total)
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description="Evaluate External SOTA MAS Baselines on Pillar 1 or Pillar 2.")
+    ap.add_argument("--pillar", type=int, choices=[1, 2], required=True)
+    ap.add_argument("--methods", nargs="+", default=METHODS_ALL, choices=METHODS_ALL)
+    ap.add_argument("--scenarios", nargs="+", default=None)
+    ap.add_argument("--base-url", default="http://127.0.0.1:8001/v1")
+    ap.add_argument("--model", required=True)
+    ap.add_argument("--api-key", default="EMPTY")
+    ap.add_argument("--tag", default="ext_base")
+    ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--workers", type=int, default=6)
+    ap.add_argument("--enable-thinking", action="store_true")
+    ap.add_argument("--max-tokens", type=int, default=320)
+    ap.add_argument("--out-dir", required=True)
+    ap.add_argument("--resume", action="store_true")
+    args = ap.parse_args()
+
+    scenarios = args.scenarios or (ALL_16_SCENARIOS if args.pillar == 1 else BARGAIN_SCENARIOS)
+    out_dir = Path(args.out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    oracle_table = get_oracle_return_table(seed=args.seed) if args.pillar == 2 else {}
+    client = OpenAICompatClient(
+        base_url=args.base_url, model=args.model, api_key=args.api_key,
+        enable_thinking=args.enable_thinking, max_tokens=args.max_tokens,
+    )
+
+    jobs: List[tuple] = []
+    results: List[Dict[str, Any]] = []
+    for method in args.methods:
+        for sid in scenarios:
+            fp = out_dir / f"{args.tag}__{method}__{sid}__s{args.seed}.json"
+            if args.resume and fp.exists():
+                results.append(json.loads(fp.read_text(encoding="utf-8")))
+            else:
+                jobs.append((method, sid))
+
+    with ThreadPoolExecutor(max_workers=args.workers) as ex:
+        futs = {
+            ex.submit(_run_one, args.pillar, method, sid, client, args.seed, args.tag, oracle_table.get(sid)): (method, sid)
+            for method, sid in jobs
+        }
+        for fut in as_completed(futs):
+            method, sid = futs[fut]
+            try:
+                res = fut.result()
+            except Exception as exc:
+                print(f"  [ERROR] {method} | {sid}: {exc!r}", flush=True)
+                continue
+            results.append(res)
+            fp = out_dir / f"{args.tag}__{method}__{sid}__s{args.seed}.json"
+            fp.write_text(json.dumps(res, indent=2, ensure_ascii=False), encoding="utf-8")
+            ev, lu = res["evaluation"], res["llm_usage"]
+            if args.pillar == 1:
+                print(
+                    f"  [{method:20s}] {sid:34s} | SR={str(ev['strict_success']):5s} Prog={ev['progress']:.2f} "
+                    f"Step={ev['step']:2d}/{ev['max_steps']:2d} Calls={lu['calls']:3d} PF={lu['parse_fails']:2d}",
+                    flush=True,
+                )
+            else:
+                pr = res["probes"]
+                print(
+                    f"  [{method:20s}] {sid:34s} | Ret_A={ev['return_a']:6.1f} Ret_B={ev['return_b']:6.1f} "
+                    f"Score={pr['norm_score']:.2f} DealFail={pr['deal_fail_rate']*100:3.0f}% "
+                    f"Leak=${pr['leak_loss']:5.0f} Calls={lu['calls']:3d} PF={lu['parse_fails']:2d}",
+                    flush=True,
+                )
+
+    (out_dir / f"summary__{args.tag}.json").write_text(json.dumps(results, indent=2, ensure_ascii=False), encoding="utf-8")
+
+
+if __name__ == "__main__":
+    main()
