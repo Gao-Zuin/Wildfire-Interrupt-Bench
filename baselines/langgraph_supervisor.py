@@ -169,7 +169,7 @@ def run_p1_langgraph_supervisor(
         }
         prompt = f"Centralized Supervisor State:\n{json.dumps(payload, ensure_ascii=False)}"
         # Give centralized supervisor slightly higher output budget when dispatching many units simultaneously
-        sup_cap = max(client.max_tokens, 600 if not client.enable_thinking else client.max_tokens)
+        sup_cap = max(client.max_tokens, 4608 if client.enable_thinking else 900)
         parsed, pt, ct, pf = client.query(P1_SUPERVISOR_PRIMER, prompt, max_tokens=sup_cap)
         orders = parsed.get("orders") if isinstance(parsed.get("orders"), dict) else {}
         if not orders and isinstance(parsed, dict) and any(k in woken for k in parsed):
@@ -304,7 +304,7 @@ def run_p2_langgraph_supervisor(
             "fleet_recent_alerts": fleet_mem[fid][-16:],
         }
         sys_p = P2_SUPERVISOR_PRIMER.replace("{fleet_id}", fid)
-        sup_cap = max(client.max_tokens, 600 if not client.enable_thinking else client.max_tokens)
+        sup_cap = max(client.max_tokens, 4608 if client.enable_thinking else 900)
         parsed, pt, ct, pf = client.query(sys_p, json.dumps(payload, ensure_ascii=False), max_tokens=sup_cap)
         orders = parsed.get("orders") if isinstance(parsed.get("orders"), dict) else {}
         if not orders and isinstance(parsed, dict) and any(k in reports for k in parsed):

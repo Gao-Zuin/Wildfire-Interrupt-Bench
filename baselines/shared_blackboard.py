@@ -79,6 +79,8 @@ def run_p1_shared_blackboard(
 
         for uid in sorted(woken.keys()):
             obs = env.get_agent_observation(uid, graph)
+            if isinstance(obs.get("message_history"), list) and len(obs["message_history"]) > 24:
+                obs["message_history"] = obs["message_history"][-24:]
             obs["shared_blackboard"] = {
                 "topics": dict(list(bb_topics.items())[-16:]),
                 "recent_feed": bb_log[-18:],
@@ -200,6 +202,8 @@ def run_p2_shared_blackboard(
         pending: List[tuple] = []
         for uid in sorted(woken.keys()):
             obs = env.get_agent_observation(uid, graph)
+            if isinstance(obs.get("message_history"), list) and len(obs["message_history"]) > 24:
+                obs["message_history"] = obs["message_history"][-24:]
             obs["shared_blackboard"] = {
                 "topics": dict(list(bb_topics.items())[-14:]),
                 "recent_feed": bb_log[-16:],

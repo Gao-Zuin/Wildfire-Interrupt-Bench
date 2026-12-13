@@ -147,6 +147,8 @@ def run_p1_dylan_importance(
 
         for uid in selected:
             obs = env.get_agent_observation(uid, graph)
+            if isinstance(obs.get("message_history"), list) and len(obs["message_history"]) > 24:
+                obs["message_history"] = obs["message_history"][-24:]
             obs["dylan_active_cohort"] = {u: scores[u] for u in selected}
             reasons = woken[uid]
             prompt = (
@@ -248,6 +250,8 @@ def run_p2_dylan_importance(
 
         for uid in selected:
             obs = env.get_agent_observation(uid, graph)
+            if isinstance(obs.get("message_history"), list) and len(obs["message_history"]) > 24:
+                obs["message_history"] = obs["message_history"][-24:]
             obs["dylan_active_cohort"] = {u: scores[u] for u in selected}
             reasons = woken[uid]
             prompt = (

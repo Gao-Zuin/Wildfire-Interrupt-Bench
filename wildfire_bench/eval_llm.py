@@ -157,6 +157,8 @@ class WildfireBenchmarkRunner:
             step_decisions: Dict[str, Any] = {}
             for uid in sorted(woken.keys()):
                 obs = env.get_agent_observation(uid, graph)
+                if isinstance(obs.get("message_history"), list) and len(obs["message_history"]) > 24:
+                    obs["message_history"] = obs["message_history"][-24:]
                 if graph.dynamic_hypergraph:
                     obs["active_roster"] = {au: env.units[au].role for au in env.active_uids()}
                     obs["active_temp_groups"] = sorted(graph.temp_group_ids)

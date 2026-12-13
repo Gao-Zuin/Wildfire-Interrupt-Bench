@@ -70,6 +70,15 @@ P2_CORE_7 = [
     "CP_Inertia_L3_DoubleCycleCoalition",
 ]
 
+P1_SCENARIOS_16: List[Tuple[str, str]] = P1_SCENARIOS + [
+    ("WF_Org_L3_DualFrontCompartment", "DynOrg"),
+    ("WF_Org_L3_CommandBlackoutRelay", "DynOrg"),
+]
+
+P2_CORE_8 = P2_CORE_7 + [
+    "CP_Org_L3_DualSecretCompartment",
+]
+
 TOPO_ALIAS = {
     "Prewired_Bridge_1Hop": "Oracle_Bridge_1Hop",
     "Autarky_Siloed": "Isolated_Solo",
@@ -446,11 +455,139 @@ def plot_p2_core7() -> None:
     print(f"Saved {out_p}")
 
 
+def plot_external_sota() -> None:
+    """Plot head-to-head comparison of Dynamic Hypergraph vs 3 External SOTA Baselines across both Pillars."""
+    p1_methods = [
+        ("Siloed_3Hop", "Siloed\n3-Hop", ROOT / "runs/p1_fp8_think3k_s42", "#94a3b8"),
+        ("LangGraph_Supervisor", "LangGraph\nSupervisor*", ROOT / "runs/p1_ext_think3k_s42", "#e11d48"),
+        ("Oracle_Bridge_1Hop", "Oracle\nBridge", ROOT / "runs/p1_fp8_think3k_s42", "#7c3aed"),
+        ("DyLAN_Importance", "DyLAN\nImportance*", ROOT / "runs/p1_ext_think3k_s42", "#f59e0b"),
+        ("Shared_Blackboard", "Shared\nBlackboard*", ROOT / "runs/p1_ext_think3k_s42", "#0284c7"),
+        ("Flat_Broadcast", "Flat\nBroadcast", ROOT / "runs/p1_fp8_think3k_s42", "#64748b"),
+        ("Dynamic_Hypergraph", "Dynamic\nHypergraph\n(Ours)", ROOT / "runs/p1_fp8_think3k_s42", "#10b981"),
+    ]
+    p1_rows = []
+    for mid, lbl, rdir, col in p1_methods:
+        m = _load_p1(rdir, mid)
+        items = [m[s] for s, _ in P1_SCENARIOS_16 if s in m]
+        n = len(items)
+        if n == 0:
+            continue
+        ok = sum(1 for x in items if x["evaluation"]["strict_success"])
+        prog = 100.0 * sum(x["evaluation"]["progress"] for x in items) / n
+        calls = sum(x["llm_usage"]["calls"] for x in items) / n
+        pf = 100.0 * sum(x["llm_usage"]["parse_fails"] for x in items) / max(1, sum(x["llm_usage"]["calls"] for x in items))
+        p1_rows.append({"lbl": lbl, "col": col, "ok": ok, "n": n, "sr": 100.0 * ok / n, "prog": prog, "calls": calls, "pf": pf})
+
+    p2_methods = [
+        ("Isolated_Solo", "Isolated\nSolo", ROOT / "runs/p2_fp8_s42", "#94a3b8"),
+        ("LangGraph_Supervisor", "LangGraph\nSupervisor*", ROOT / "runs/p2_ext_nonthink_s42", "#e11d48"),
+        ("DyLAN_Importance", "DyLAN\nImportance*", ROOT / "runs/p2_ext_nonthink_s42", "#f59e0b"),
+        ("Flat_Public_Channel", "Flat\nPublic", ROOT / "runs/p2_fp8_s42", "#64748b"),
+        ("Shared_Blackboard", "Shared\nBlackboard*", ROOT / "runs/p2_ext_nonthink_s42", "#0284c7"),
+        ("Oracle_Mediator", "Oracle\nMediator", ROOT / "runs/p2_fp8_s42", "#7c3aed"),
+        ("Dynamic_Coalition_Hypergraph", "Dynamic\nHypergraph\n(Ours)", ROOT / "runs/p2_fp8_s42", "#10b981"),
+    ]
+    p2_rows = []
+    for mid, lbl, rdir, col in p2_methods:
+        # Load across P2_CORE_8
+        out = {}
+        if rdir.exists():
+            for p in sorted(rdir.glob("*.json")):
+                obj = json.loads(p.read_text(encoding="utf-8"))
+                if not isinstance(obj, dict) or "probes" not in obj:
+                    continue
+                t = TOPO_ALIAS.get(obj.get("topology", ""), obj.get("topology", ""))
+                mm = obj.get("match_mode", "self_play")
+                if t == mid and mm == "self_play" and obj["scenario_id"] in P2_CORE_8:
+                    out[obj["scenario_id"]] = obj
+        items = [out[s] for s in P2_CORE_8 if s in out]
+        n = len(items)
+        if n == 0:
+            continue
+        ns = 100.0 * sum(x["probes"].get("norm_score", x["probes"].get("pareto_efficiency_ratio", 0.0)) for x in items) / n
+        lk = sum(x["probes"].get("leak_loss", x["probes"].get("undissolved_leakage_loss", 0.0)) for x in items) / n
+        calls = sum(x["llm_usage"]["calls"] for x in items) / n
+        p2_rows.append({"lbl": lbl, "col": col, "n": n, "norm": ns, "leak": lk, "calls": calls})
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(16.0, 6.2))
+    fig.patch.set_facecolor("white")
+
+    # Panel A: Pillar 1 (16 scenarios, Full Thinking 3k)
+    x1 = np.arange(len(p1_rows))
+    bars1 = ax1.bar(x1, [r["sr"] for r in p1_rows], width=0.56, color=[r["col"] for r in p1_rows], edgecolor="#0f172a", linewidth=0.7)
+    for b, r in zip(bars1, p1_rows):
+        ax1.text(
+            b.get_x() + b.get_width() / 2, b.get_height() + 1.5,
+            f"{r['sr']:.1f}%\n({r['ok']}/{r['n']})\n{r['calls']:.0f}c",
+            ha="center", va="bottom", fontsize=7.8, fontweight="bold", color="#0f172a",
+        )
+    ax1.set_xticks(x1)
+    ax1.set_xticklabels([r["lbl"] for r in p1_rows], fontsize=8.3, fontweight="bold")
+    ax1.set_ylim(0, 92)
+    ax1.set_ylabel("Strict Success Rate — Full Thinking (SR %)", fontsize=10, fontweight="bold", color="#1e293b")
+    ax1.set_title("A. Pillar 1 (16 Scenarios, Full Thinking 3k): External SOTA* vs. Ours", fontsize=11.3, fontweight="bold", color="#0f172a", pad=12)
+    ax1.grid(axis="y", linestyle="--", alpha=0.4, color="#cbd5e1")
+    ax1.set_axisbelow(True)
+    ax1.spines["top"].set_visible(False)
+    ax1.spines["right"].set_visible(False)
+
+    # Panel B: Pillar 2 (Core-8 self_play, NormScore % & Leak Loss $)
+    x2 = np.arange(len(p2_rows))
+    bars2 = ax2.bar(x2, [r["norm"] for r in p2_rows], width=0.46, color=[r["col"] for r in p2_rows], edgecolor="#0f172a", linewidth=0.7, label="Norm. Score (% of Oracle)")
+    ax2.axhline(0, color="#334155", linewidth=0.9)
+    for b, r in zip(bars2, p2_rows):
+        y_pos = max(0, b.get_height()) + 2.0 if b.get_height() >= 0 else b.get_height() - 3.0
+        va = "bottom" if b.get_height() >= 0 else "top"
+        ax2.text(
+            b.get_x() + b.get_width() / 2, y_pos,
+            f"{r['norm']/100:.3f}\n({r['calls']:.0f}c)",
+            ha="center", va=va, fontsize=7.9, fontweight="bold", color="#0f172a",
+            bbox=dict(boxstyle="round,pad=0.14", fc="#ffffff", ec="none", alpha=0.82),
+        )
+
+    ax2_r = ax2.twinx()
+    ax2_r.plot(x2, [r["leak"] for r in p2_rows], color="#dc2626", marker="D", linewidth=2.1, markersize=6.5, linestyle="--", label="Avg Secret Leak Loss ($)", zorder=4)
+    for xi, r in zip(x2, p2_rows):
+        if r["leak"] > 0:
+            ax2_r.text(
+                xi, r["leak"] + 9, f"-${r['leak']:.0f}",
+                ha="center", va="bottom", fontsize=7.9, fontweight="bold", color="#b91c1c",
+                bbox=dict(boxstyle="round,pad=0.14", fc="#ffffff", ec="#fecaca", lw=0.6, alpha=0.92),
+                zorder=5,
+            )
+    ax2_r.set_ylabel("Avg Secret Leak Loss ($)", fontsize=9.8, fontweight="bold", color="#b91c1c")
+    ax2_r.set_ylim(-50, 200)
+    ax2_r.set_yticks([0, 40, 80, 120, 160, 200])
+    ax2_r.spines["top"].set_visible(False)
+
+    ax2.set_xticks(x2)
+    ax2.set_xticklabels([r["lbl"] for r in p2_rows], fontsize=8.3, fontweight="bold")
+    ax2.set_ylim(-24, 96)
+    ax2.set_ylabel("Normalized Score (% of Oracle Optimum)", fontsize=10, fontweight="bold", color="#1e293b")
+    ax2.set_title("B. Pillar 2 Core-8 (self_play): External SOTA* vs. Ours (Score & Leak)", fontsize=11.3, fontweight="bold", color="#0f172a", pad=12)
+    ax2.grid(axis="y", linestyle="--", alpha=0.4, color="#cbd5e1")
+    ax2.set_axisbelow(True)
+    ax2.spines["top"].set_visible(False)
+
+    h1, l1 = ax2.get_legend_handles_labels()
+    h2, l2 = ax2_r.get_legend_handles_labels()
+    ax2.legend(h1 + h2, l1 + l2, loc="lower right", frameon=True, facecolor="#f8fafc", edgecolor="#e2e8f0", fontsize=8.3)
+
+    fig.text(0.5, -0.02, "*External SOTA Baselines: Official LangGraph StateGraph Supervisor, Classic Shared Blackboard, and DyLAN Importance-Ranked Top-K Selection.", ha="center", fontsize=8.8, style="italic", color="#475569")
+    plt.tight_layout(pad=1.5)
+    out_p = FIG_DIR / "fig6_external_sota_comparison.png"
+    fig.savefig(out_p, bbox_inches="tight")
+    plt.close(fig)
+    print(f"Saved {out_p}")
+
+
 def main() -> None:
     FIG_DIR.mkdir(parents=True, exist_ok=True)
     plot_p1_unified()
     plot_p1_heatmap()
     plot_p2_core7()
+    plot_external_sota()
 
 
 if __name__ == "__main__":
