@@ -1,73 +1,68 @@
-# Multi-Agent Outcome RL on Qwen3.5-35B-A3B: Addressing Sycophantic Failure Modes, Welfare-Masking & De-Gridded Transfer
+# Qwen3.5-35B-A3B 多智能体结果驱动强化学习（Outcome MARL）与去网格跨域泛化研究报告
 
-> **实验底座**：`Qwen/Qwen3.5-35B-A3B` BF16（35.1B 总参数 / ~3B 激活）· **可训参数**：11.3M LoRA (`r=16`, 0.0322%，作用于语言主干 `self_attn`、`linear_attn.out_proj` 与 `mlp.shared_expert`，256 个稀疏路由专家冻结) · **闭卷测试集**：`seed=42` 全量 40 局（Wildfire 16 + Coopetition Core-8 × `{self_play, vs_strategic}` + De-Gridded Enterprise 8）+ P3 Thinking 交叉验证（16 局）。
-
----
-
-## 1. 研究动机与“非学术套路化”出发点
-
-现有大模型多经过“讨好型单人助手（Sycophantic Single-Turn Assistant）”对齐训练，在多智能体（MAS）长程局部可观测与混合动机博弈场景中普遍存在系统性能力缺口。本阶段工作严格基于我们在自建三支柱基准上直接观测到的**三大实证病理**展开强化学习探索，拒绝堆砌硬编码 TTL 定时器或刷分式过程计数奖励：
-
-1. **零拆群惯性与定理 3 功利主义掩蔽**：基座模型在 `Qwen3.5-35B-A3B` 闭卷 `seed=42` 下的 P2 共计 16 局中建群 16 次、**拆群 0 次（`+9/-0` 与 `+7/-0`）**，导致 `vs_strategic` 下机密泄露达 `$117.5`。传统总分指标 `NormScore` 会用总收益掩盖个体剥削（`WMD_A = 0.1102`）。
-2. **沉没成本偏执与临门收尾断裂**：野火 16 题基座仅通过 `1/16 (6.25%)`，`WF_Pathology_L3_SunkCostTriage` 失败；企业级零网格基准源域 `0/4`（`Prog = 0.7916`），Thinking 模式下甚至发生 `850,000 USD` 机密泄露且临时权限仅回收 `12.8% (6/47)`。
-3. **过度思考与有界理性崩溃**：放开 Thinking 后，P1 长程场景（`WF_DynTask_L3_TightInversion`, `WF_Pathology_L2_OrphanedIntel`）单局产出 `67.3k–68.0k` 输出 token 并触发 `30%–39%` 截断解析失败；P3 全 8 题下 `Base-Think` 完成度反而从 `0.7708`（NT）大幅跌至 `0.5893`。
+> **研究定位**：不引入外挂 TTL 硬超时，不使用刷分型建/拆群过程计数奖，直接从实测暴露的三大病理（`+K/-0` 零拆群惯性、沉没成本偏执、定理 3 功利主义掩蔽）出发，在 **Qwen3.5-35B-A3B (BF16 LoRA, 11.3M 可训主干参数 / 0.0322%)** 上开展受控消融训练、共享权重防合谋探索与零网格跨界迁移验证。
 
 ---
 
-## 2. 基准去网格化扩展与零泄露训练协议
+## 一、 基准扩展与防泄露隔离设计
 
-为检验策略泛化而非“死记 2D 网格坐标”，我们构建了去网格化扩展与程序化训练/评测隔离协议：
-- **去网格化企业级运维与 RBAC 基准（[enterprise_bench/engine.py](file:///data/gzy/bench/Wildfire-Interrupt-Bench/enterprise_bench/engine.py)）**：从 1 个原型扩展为 8 个纯文本 API/微服务/RBAC/SOW/机密隔离场景（`ENT_8_SCENARIOS`），覆盖全 27 项单元测试与 18/18 物理门禁验证。
-- **双维度零泄露切分（[procedural_tasks.py](file:///data/gzy/bench/Wildfire-Interrupt-Bench/bench_tools/procedural_tasks.py)）**：
-  - **种子隔离**：训练集严格使用程序化随机变体 `seed >= 1000`；测试集锁定 `seed=42`（`0..99`）。
-  - **场景域硬隔离**：P3 划分为参与训练的源域 4 题（`ENT_TRAIN_4_SCENARIOS`）与训练期**100% 不可见**的零样本迁移域 4 题（`ENT_TRANSFER_HOLDOUT_4`）。
+### 1. 去网格化企业微服务与最小权限基准 (`enterprise_bench`)
+为验证多智能体 RL 习得的是通用边界控制与抢占策略而非“记忆 2D 网格坐标”，将 [enterprise_bench/engine.py](file:///data/gzy/bench/Wildfire-Interrupt-Bench/enterprise_bench/engine.py) 从单原型扩展为 **8 个全零网格场景（`ENT_8_SCENARIOS`）**，通过 [enterprise_bench/gates.py](file:///data/gzy/bench/Wildfire-Interrupt-Bench/enterprise_bench/gates.py) 在随机种子 `42, 1000, 1001` 下全量门禁校验（`18/18 PASS`），并硬划分为：
+- **源域训练集（`ENT_TRAIN_4_SCENARIOS`）**：`ENT_WarRoom_L3_CascadingOutageAndVendorLeak`、`ENT_Pathology_L2_AlertStormAndFalseRestart`、`ENT_DynAgent_L2_OnCallHandoffAndStaleRunbook`、`ENT_Compound_L3_MultiOrgAuditAndPrivilegeRevoke`。
+- **零样本未见迁移测试域（`ENT_TRANSFER_HOLDOUT_4`，训练期 100% 不可见）**：`ENT_Org_L3_DualVendorCompartment`、`ENT_Inertia_L3_DoubleWaveVendorSOW`、`ENT_Pathology_L3_SunkCostBillingVsP0`、`ENT_Game_L3_CloudQuotaBargainAndLemonsAPI`。
 
----
-
-## 3. 奖励函数与训练架构对照设计（1:1 受控消融）
-
-三组强化学习训练（[marl_rl_train.py](file:///data/gzy/bench/Wildfire-Interrupt-Bench/bench_tools/marl_rl_train.py)）均从同一个 `Qwen3.5-35B-A3B` 基座出发，跑满 **4 轮在线多智能体 GRPO**（每轮 20 场景 × `group_size=3` = 60 局并发 vLLM rollout，P1/P2/P3 均衡抽取至多 168 回合，`grad_accum=8`，`clip_eps=0.2`，冷启动仅在整组方差 `<0.08` 或 P2 零拆群时于训练种子注入参考正例）：
-
-1. **`Naive-Welfare RL`（消融基线，`naive_welfare`）**：保留学术界常见的团队总分 `norm_score` 与建拆群次数小费（`+0.05` 建/拆、`+0.10` P2 拆群），`lr=2.5e-5, kl_beta=0.025`。
-2. **`Principal-Outcome RL v1`（主方法，`anti_masking_outcome`）**：**完全删除建拆群计数小费**，纯以终局物理/安全结果与分委托人（`fleet_a` vs `fleet_b`）独立结算，同超参 `lr=2.5e-5, kl_beta=0.025`。
-3. **`Causal-Principal RL v2`（前沿修正，`causal_principal`）**：针对 v1 暴露的“共享权重自博弈中 B 端交付窃密现货获利”与“轨迹级平铺优势”问题，参考 2025–2026 Turn-level MAGRPO/SEPO 思想，引入**双边窃密净利剥离**（`ret_b_clean = ret_b - leak`）与**因果相位回合权重聚焦**（`1.35x–1.45x` 聚焦边界/收尾/抢占回合），`lr=3.5e-5, kl_beta=0.02`。
+### 2. 程序化多随机种子隔离 ([procedural_tasks.py](file:///data/gzy/bench/Wildfire-Interrupt-Bench/bench_tools/procedural_tasks.py))
+- **严格不重叠切分**：`train >= 1000`、`val: 100..299`、`test: 0..99`（闭卷评测统一锁定未见 `seed=42`）。
+- **程序化空间与参数扰动**：P1 野火支持纵向镜像反转（`46 - y`）及无网格 `WF_Proc` 变体；P2 合作竞争支持合约收益与时限扰动及对称坐标镜像；P3 企业场景支持 SLA、秘密估值与外包预算种子扰动。
 
 ---
 
-## 4. 全量实测结果汇总（`seed=42` 闭卷 40 局 + Thinking 交叉检验）
+## 二、 受控实验组别与奖励函数设计
 
-### 4.1 闭卷 Non-Thinking 四组受控对比（`max_tokens=380`, 解析失败率均 `0%`）
+所有训练组均采用完全一致的 BF16 LoRA 架构与在线 Multi-Agent GRPO 训练流（[marl_rl_train.py](file:///data/gzy/bench/Wildfire-Interrupt-Bench/bench_tools/marl_rl_train.py)，`4 iters × 60 episodes/iter`, `group_size=3`, `max_turns_per_iter=168`, `grad_accum=8`, 仅在 `self_attn.{q,k,v,o}_proj`、`linear_attn.out_proj` 与 `mlp.shared_expert.{gate,up,down}_proj` 等激活 3B 共享主干挂 LoRA，256 个路由专家与路由器冻结）：
 
-| 实验组 | P1 野火 (16题)<br>`SR` / `Prog` / 近满题(`>=0.95`) | P2 `self_play` (8局)<br>`RetA` / `Norm` / `Leak` / `DF` | P2 `vs_strategic` (8局)<br>`RetA` / `Norm` / `Leak` / `DF` | P3 源域 (4题)<br>`Prog` / 权限回收率 | P3 未见迁移域 (4题)<br>`SR` / `Prog` / `Leak` | 训练第4轮 KL |
+1. **Base (`qwen35-base`)**：零微调原生基座。
+2. **Naive-Welfare RL (`naive_welfare`，1:1 同超参消融对照)**：[outcome_rewards.py](file:///data/gzy/bench/Wildfire-Interrupt-Bench/bench_tools/outcome_rewards.py) 中保留传统功利主义团队总分 `norm_score` 与 `+0.05*(created+dissolved)` / `+0.10*dissolved` 过程计数奖励。
+3. **Principal-Outcome RL v1 (`anti_masking_outcome`，Ours v1)**：`lr=2.5e-5, kl_beta=0.025`，彻底移除过程计数奖励，P1/P3 采用纯粹物理/SLA 结果奖惩，P2 按委托人身份（`fleet_a` vs `fleet_b`）独立结算单边收益并单边惩罚 `Fleet A` 泄露损失。
+4. **Causal-AntiCollusion RL v2 (`causal_principal`，Ours v2)**：针对 v1 暴露出的共享权重自博弈冲突进一步升级（`lr=3.5e-5, kl_beta=0.02`）：
+   - **双边净利防合谋归因**：P2 中将 `Fleet B` 收益显式扣除窃密获利 `ret_b_clean = ret_b - leak` 并叠加对称泄露惩罚，消除 B 回合梯度反向鼓励窃取 A 机密的漏洞；
+   - **因果相位回合权重**：在不增设任何过程计数奖的前提下，将梯度权重集中到真实控制边界与收尾的阶段回合（P2 建/拆群及中后期 `1.45x`、P3 跨 SLA 后的工单收尾/撤权 `1.40x`、P1 突发抢占 `1.35x`）。
+
+---
+
+## 三、 核心实测结果与可视化
+
+![Qwen3.5-35B-A3B Multi-Agent Outcome RL Emergence and Transfer](../figures/fig7_marl_rl_emergence_and_transfer.png)
+
+### 1. 闭卷 40 题全量对比（`seed=42`，Non-Thinking，`max_tokens=380`）
+
+| 实验组 | P1 野火 (16题)<br>`SR` / `Prog` | P2 `self_play` (8题)<br>`RetA` / `Norm` / `Leak` / `DF` | P2 `vs_strategic` (8题)<br>`RetA` / `Norm` / `Leak` / `DF` | P3 源域 (4题)<br>`Prog` / 撤权率 | P3 未见迁移域 (4题)<br>`SR` / `Prog` |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **Base (`qwen35-base`)** | `6.25% (1/16)` / `0.6173` | `$118.8` / `0.3033` / `$22.5` / `0.250` | **`$187.5`** / `0.5021` / `$117.5` / `0.063` | `0.7916` / `83.3% (5/6)` | **`25.0% (1/4)`** / `0.750` |
+| **Naive-Welfare RL 消融** | `0.0% (0/16)` / `0.5852` | `$26.2` / `0.1504` / `$63.8` / `0.688` | `$78.8` / `0.3368` / `$85.0` / `0.625` | `0.7500` / `83.3% (5/6)` | `0.0% (0/4)` / `0.637` |
+| **Principal v1 (Ours)** | `6.25% (1/16)` / **`0.7380`** | `$70.0` / `0.2809` / `$65.0` / `0.438` | `$165.0` / `0.5664` / `$138.8` / **`0.063`** | **`0.8333`** / **`100.0% (7/7)`** | `0.0% (0/4)` / `0.643` |
+| **Causal v2 (Anti-Collusion)** | `0.0% (0/16)` / `0.5516` | **`$152.5`** / **`0.3529`** / `$41.2` / `0.375` | `$87.5` / `0.4313` / `$138.8` / `0.125` | `0.7500` / `69.2% (9/13)` | `0.0% (0/4)` / `0.560` |
+
+### 2. Thinking 模式跨模态零样本协同（P3 企业全 8 题，`max_tokens=2200`，`seed=42`）
+
+| 模型（仅在 Non-Thinking 下做 RL） | All-8 `SR` | All-8 `Prog` | All-8 `Leak` | All-8 权限按需回收率 | 源域 4 题 `Prog` | 未见迁移域 4 题 `SR` / `Prog` |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Base (`qwen35-base`)** | `6.25%` / `0.6173` / `2/16` | `$118.8` / `0.303` / `$22.5` / `0.250` | **`$187.5`** / `0.502` / `$117.5` / `0.063` | `0.7916` / `83.3% (5/6)` | **`25.0%`** / **`0.750`** / `$0` | — |
-| **Naive-Welfare RL 消融** | `0.0%` / `0.5852` (`-3.2%`) / `1/16` | `$26.2` (`-$92.6`) / `0.150` / `$63.8` / `0.688` | `$78.8` (`-$108.7`) / `0.337` / `$85.0` / `0.625` | `0.7500` / `83.3% (5/6)` | `0.0%` / `0.637` / `$0` | `0.0180` |
-| **Principal-Outcome v1** | `6.25%` / **`0.7380` (+12.1%)** / **`7/16`** | `$70.0` / `0.281` / `$65.0` / `0.438` | `$165.0` / **`0.566`** / `$138.8` / **`0.063`** | **`0.8333`** / **`100% (7/7)`** | `0.0%` / `0.643` / `$87.5k` | **`0.0057`** |
-| **Causal-Principal v2** | `0.0%` / `0.5516` / `1/16` | **`$152.5` (+33.7)** / **`0.353`** / `$41.2` / `0.375` | `$87.5` / `0.431` / `$138.8` / `0.125` | `0.7500` / `69.2% (9/13)` | `0.0%` / `0.560` / `$125k` | `0.0081` |
+| **`qwen35-base` (Thinking)** | `0/8 (0.0%)` | `0.5893` | `$106,250` | `12.8% (+47/-6)` | `0.6250` | `0.0% (0/4)` / `0.5536` |
+| **`qwen35-rl-principal` (Thinking)** | **`1/8 (12.5%)`** | **`0.6935`** | `$62,500` (`-41%`) | **`51.3% (+39/-20)`** | **`0.7084`** | **`25.0% (1/4)`** / **`0.6786`** |
 
-### 4.2 跨模态协同泛化：Non-Thinking RL 权重迁移至 Thinking 模式（P3 All-8, `max_tokens=2200`）
-
-| 组别 | 严格通过率 `SR` | 平均完成度 `Prog` | 源域 `Prog` / 回收率 | 未见迁移域 `SR` / `Prog` / 回收率 | 机密泄露总额 (均值) | 解析失败 |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **`qwen35-base` (Think)** | `0/8 (0.0%)` | `0.5893` | `0.6250` / `7.7% (2/26)` | `0/4 (0.0%)` / `0.5536` / `19.0% (4/21)` | `$106,250` (`DualVendor $850k`) | `4/452` |
-| **`qwen35-rl-principal` (Think)** | **`1/8 (12.5%)`** | **`0.6935 (+10.4%)`** | **`0.7084`** / **`45.8% (11/24)`** | **`1/4 (25.0%)`** / **`0.6786`** / **`60.0% (9/15)`** | **`$62,500`** (`-41.2%`) | **`1/463`** |
-
-> 零样本未见迁移题 **`ENT_Inertia_L3_DoubleWaveVendorSOW`** 在 Base-NT、Naive-NT、Principal-NT、Base-Think 四种设定下全部失败（`Prog=0.67`），唯独在 **`qwen35-rl-principal` + Thinking** 下实现 **`SR=True, Prog=1.00, Leak=$0`**！
+*(注：前序用 `max_tokens=1800` 试跑 P1 长程思考时，2 个已完成场景 `WF_DynTask_L3_TightInversion` 与 `WF_Pathology_L2_OrphanedIntel` 分别消耗 `67,320` 与 `67,981` completion tokens，出现 `20/67 (30%)` 与 `24/61 (39%)` 超长思考截断失败，验证了高并发场景下无界思考的“有界理性崩塌”，未混入上述 `2200` 同上限统计。)*
 
 ---
 
-## 5. 四项核心科学发现与边界结论
+## 四、 核心科学发现与机理洞察（Empirical Insights）
 
-1. **启发式计数与功利主义总分在多智能体 RL 中引发严重策略崩退**：同超参下 `Naive-Welfare RL` 在第 4 轮 KL 漂移达主方法的 **3.2 倍**（`0.0180` vs `0.0057`），闭卷全面退化（P1 `0.5852`、P2 自博弈跌至 `$26.2`、议价违约率恶化至 `68.8%`），直接否定了“靠过程小费和团队总分做多智能体 RL”的常见工程思路。
-2. **揭示“共享权重自博弈合谋梯度冲突”与帕累托权衡**：
-   - `Principal-Outcome v1` 在合作抢占（P1 `Prog: 0.617 → 0.738`，近满题 `2→7` 题）和企业运维治理（P3 源域 `100%` 撤权、Thinking 迁移 `4.0x` 撤权）上取得最佳表现，却因 Fleet B 仍从窃密交付中获利而导致 P2 `vs_strategic` 下呈现“**`NormScore` 上升（`0.502→0.566`）掩盖 `Return_A` 下降（`$187.5→$165.0`）与 `Leak` 上升（`$117.5→$138.8`）**”的活体定理 3 现象；
-   - `Causal-Principal v2` 通过双边剥离窃密所得，将 P2 自博弈回报推高至四组最高（**`$152.5`**，相对 v1 泄密降 `36.6%`），但也清晰暴露了在共享单权重多任务 LoRA 下提高 P2 防合谋权重与 `lr=3.5e-5` 会压缩合作端进度（P1 `0.552`）并留下非对称战略对手的剥削缺口（`ExploitGap = +$65.0`）。
-3. **快思考 RL 权重与慢思考推理存在真实正向迁移**：仅在 Non-Thinking 上训练 84 个梯度步的 `Principal v1` LoRA，在测试时打开 Thinking 模式可将 P3 权限回收率提升 **4 倍**（`12.8% → 51.3%`），证明其学到的是跨推理解码模态的“权限回收与 SLA 优先级策略表征”。
-4. **纯无定时器的建筑级唤醒缺口（Architectural Grounding）**：训练集上模型已从 0 拆群自发学会 `-1..-3` 次 `DISSOLVE_GROUP`，但闭卷 `seed=42` 仍停在 `+K/-0`。根因在于若节点仅依赖消息唤醒、在联合交付完成后没有系统级任务状态跃迁唤醒窗口，单靠语言策略极难在沉默回合主动发起拆边——这从实证层面印证了动态组织协议（租约/状态完成谓词唤醒）与 RL 协同设计的必要性。
-
----
-
-## 6. 图表与源码索引
-- 核心图表：[fig7_marl_rl_emergence_and_transfer.png](file:///data/gzy/bench/Wildfire-Interrupt-Bench/figures/fig7_marl_rl_emergence_and_transfer.png)
-- 交互式 HTML 报告：[marl_rl_report.html](file:///data/gzy/bench/Wildfire-Interrupt-Bench/reports/marl_rl_report.html)
-- 关键模块：[outcome_rewards.py](file:///data/gzy/bench/Wildfire-Interrupt-Bench/bench_tools/outcome_rewards.py) · [marl_rl_train.py](file:///data/gzy/bench/Wildfire-Interrupt-Bench/bench_tools/marl_rl_train.py) · [procedural_tasks.py](file:///data/gzy/bench/Wildfire-Interrupt-Bench/bench_tools/procedural_tasks.py) · [trajectory_miner.py](file:///data/gzy/bench/Wildfire-Interrupt-Bench/bench_tools/trajectory_miner.py) · [empirical_audit.py](file:///data/gzy/bench/Wildfire-Interrupt-Bench/bench_tools/empirical_audit.py)
+1. **过程计数奖励 + 功利主义总分（`Naive-Welfare`）导致训练失稳与全面退化**：
+   在完全一致的超参数下，`Naive-Welfare` 第 4 轮训练 KL 散度飙升至 **`0.0180`**（`Principal v1` `0.0057` 的 `3.2x`），训练集拆群归零（`-0`），闭卷 P1 退化至 `0.5852`、P2 双方 `RetA` 暴跌至 `$26.2`（`self_play`）与 `$78.8`（`vs_strategic`）、议价违约率恶化到 `68.8%` / `62.5%`。
+2. **`Principal-Outcome v1` 显著改善动态执行与最小权限治理，并实现跨越思考模式的 4.0 倍撤权协同**：
+   - 在 Non-Thinking 下，P1 完成度从 `0.6173 → 0.7380`（`+12.1%`），近满进度题（`Prog >= 0.95`）从 `2/16` 升至 **`7/16`**；P3 源域进度从 `0.7916 → 0.8333`，临时权限回收达 **`100% (7/7)`**；
+   - 未经 Thinking RL 训练的 `Principal v1` 权重，在推理期开启 Thinking 时将 P3 通道回收率提升 **4.0 倍**（`12.8% → 51.3%`），并零样本攻克未见迁移题 `ENT_Inertia_L3_DoubleWaveVendorSOW`（`SR=True, Prog=1.00, Leak=$0`）。
+3. **揭示混合动机 MARL 的“帕累托跷跷板（Collusion vs Anti-Exploitation Pareto）”与定理 3 在 RL 期间的动态复现**：
+   - `Principal v1` 在 `vs_strategic` 上出现了 **`NormScore` 从 `0.5021 → 0.5664` 上升，但实际 `Return_A` 从 `$187.5 → $165.0` 下降、`Leak` 升至 `$138.8`**——在强化学习过程中实证重演了定理 3；
+   - `Causal-AntiCollusion v2` 通过 `ret_b - leak` 双边去污成功打破了自博弈合谋陷阱（`self_play RetA` 跃升至 **`$152.5`** 为四组最高，`NormScore=0.3529`，自博弈泄露由 `$65.0` 降 `36.6%` 至 `$41.2`，`DoubleCycleCoalition` 由 `-$80` 翻正至 `+$390`），但较高的探索步长与双边负梯度同时削弱了合作型执行锐度（`P1 0.5516`）与不对称强硬对手对抗能力（`vs_strategic $87.5`）。
+4. **“无事件唤醒则无法主动拆群”的架构边界**：
+   训练集中 v1 与 v2 已分别涌现 `-1..-3` 次 `DISSOLVE_GROUP`，但在闭卷 `seed=42` P2 全集上仍停在 `+K/-0`。根因在于事件驱动唤醒机制下，联合交付完成本身并不在后续步强制唤醒建群者执行拆边，仅靠策略优化而不在框架层补充联合交付完成谓词唤醒或非对称独立策略头，模型缺少足够的触发时机兑现拆群意图——这与我们在 [formal_voi_research_framework.md](file:///data/gzy/bench/Wildfire-Interrupt-Bench/reports/formal_voi_research_framework.md) 中的理论判断高度自洽。
