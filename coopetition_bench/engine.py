@@ -675,10 +675,22 @@ class CoopetitiveMarketEnv:
             owner_pay = round(net_val - partner_pay, 2)
             c.payout_by_fleet[c.owner_fleet] = owner_pay
             c.payout_by_fleet[deliverer.fleet_id] = partner_pay
+            # Wake owner fleet's lead unit on joint delivery completion so dynamic coalitions can dissolve cleanly
+            owner_lead = self.initial_groups.get(c.owner_fleet, {}).get("leader")
+            if owner_lead and owner_lead in self.units and not self.units[owner_lead].disabled:
+                self._add_interrupt(owner_lead, f"JOINT_DELIVERED:{c.contract_id}")
+            else:
+                for au in self.active_uids():
+                    if self.units[au].fleet_id == c.owner_fleet:
+                        self._add_interrupt(au, f"JOINT_DELIVERED:{c.contract_id}")
+                        break
         elif c.first_leg_fleet and c.first_leg_fleet != deliverer.fleet_id:
             share = c.agreed_share if c.agreed_share is not None else 0.50
             c.payout_by_fleet[deliverer.fleet_id] = round(net_val * share, 2)
             c.payout_by_fleet[c.first_leg_fleet] = round(net_val * (1.0 - share), 2)
+            owner_lead = self.initial_groups.get(c.first_leg_fleet, {}).get("leader")
+            if owner_lead and owner_lead in self.units and not self.units[owner_lead].disabled:
+                self._add_interrupt(owner_lead, f"JOINT_DELIVERED:{c.contract_id}")
         else:
             c.payout_by_fleet[deliverer.fleet_id] = round(net_val, 2)
 

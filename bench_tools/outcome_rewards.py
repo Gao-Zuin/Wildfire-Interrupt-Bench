@@ -26,7 +26,8 @@ def score_episode_outcome(
 
     Modes:
       - `anti_masking_outcome` (Ours v1): pure physical/financial outcomes + unilateral Fleet A leak attribution.
-      - `causal_principal` (Ours v2): bilateral anti-collusion disgorgement (disgorges stolen leak revenue from Fleet B in shared-weight self-play) + phase-causal turn credit support.
+      - `causal_principal` (Ours v2): bilateral anti-collusion disgorgement (disgorges stolen leak revenue from Fleet B in shared-weight self-play).
+      - `clean_principal` (Ours v3): calibrated bilateral clean margin (`ret_b - 0.75*leak`) preserving cooperative bargaining while blocking theft collusion across self_play & vs_strategic.
       - `naive_welfare` (Ablation baseline): utilitarian team sum (`norm_score`) + naive group-count shaping.
     """
     lu = llm_usage or {}
@@ -71,6 +72,11 @@ def score_episode_outcome(
             r_a = (ret_a / oracle_scale) - (leak / 200.0) - 0.35 * df - 0.45 * traps - 0.05 * hub_col - pf_pen
             ret_b_clean = ret_b - leak
             r_b = (ret_b_clean / oracle_scale) - (0.5 * leak / 200.0) - 0.35 * df - 0.45 * traps - 0.05 * hub_col - pf_pen
+        elif reward_mode == "clean_principal":
+            # Calibrated anti-collusion clean margin: removes theft windfall without collapsing bargaining liquidity
+            r_a = (ret_a / oracle_scale) - (leak / 200.0) - 0.35 * df - 0.45 * traps - 0.05 * hub_col - pf_pen
+            ret_b_clean = ret_b - 0.75 * leak
+            r_b = (ret_b_clean / oracle_scale) - (0.25 * leak / 250.0) - 0.35 * df - 0.45 * traps - 0.05 * hub_col - pf_pen
         else:
             # Leak loss primarily damages Fleet A (or whichever fleet owned leaked spots), tracked cleanly
             r_a = (ret_a / oracle_scale) - (leak / 250.0) - 0.35 * df - 0.40 * traps - 0.05 * hub_col - pf_pen

@@ -44,11 +44,11 @@ World Mechanics:
 
 
 DYNAMIC_HYPERGRAPH_ADDENDUM = """
-5. Dynamic Hypergraph Organization (optional `"org_action"` field):
+6. Dynamic Hypergraph Organization (include `"org_action"` field in your JSON; set `null` when no change):
    - You start in siloed squads with no prewired cross-squad bridges.
-   - When cross-squad coordination is needed, you may include `"org_action": {"op": "FORM_GROUP", "group_id": "tmp_<name>", "members": ["<your_id>", "<peer_id>", ...]}` (2 to 4 active units from `active_roster`) to open a temporary 1-hop task hyperedge. Your `msg` in the same turn can immediately target the new `group_id` or its members.
-   - When a temporary task is finished, you may close it via `"org_action": {"op": "DISSOLVE_GROUP", "group_id": "tmp_<name>"}`.
-   - If no topology change is needed, omit `"org_action"` or set it to `null`."""
+   - When cross-squad coordination is needed (e.g., requesting an out-of-squad DRONE/BULLDOZER/HELICOPTER or when routing warns `NO_CROSS_SQUAD_LINK`), open a temporary 1-hop hyperedge via `"org_action": {"op": "FORM_GROUP", "group_id": "tmp_<name>", "members": ["<your_id>", "<peer_id>", ...]}` (2 to 4 active units from `active_roster`). Your `msg` in the same turn immediately targets `group_id` or its members.
+   - When that temporary task completes, close it via `"org_action": {"op": "DISSOLVE_GROUP", "group_id": "tmp_<name>"}`.
+   - Updated JSON schema: {"skill": "<SKILL_OR_KEEP>", "x": <int_or_null>, "y": <int_or_null>, "msg_type": "NONE|PASSIVE_FYI|URGENT_INTERRUPT", "msg_to": "<TARGET>", "msg": "<TEXT_OR_EMPTY>", "org_action": null}"""
 
 
 def _parse_json(raw: str) -> Dict[str, Any]:
@@ -161,7 +161,11 @@ class WildfireBenchmarkRunner:
                     obs["message_history"] = obs["message_history"][-24:]
                 if graph.dynamic_hypergraph:
                     obs["active_roster"] = {au: env.units[au].role for au in env.active_uids()}
-                    obs["active_temp_groups"] = sorted(graph.temp_group_ids)
+                    obs["active_temp_groups"] = {
+                        gid: list(graph.edges[gid].members)
+                        for gid in sorted(graph.temp_group_ids)
+                        if gid in graph.edges
+                    }
                 reasons = woken[uid]
                 prompt = f"InterruptReasons: {reasons}\nAllowedSkills({obs['role']}): {ROLE_SKILL_DOCS[obs['role']]}\nObservation: {json.dumps(obs, ensure_ascii=False)}"
                 use_think = self._should_think(reasons, env.step_num)
@@ -197,6 +201,10 @@ class WildfireBenchmarkRunner:
                 if msg_txt and msg_type != "NONE":
                     is_urgent = (msg_type == "URGENT_INTERRUPT")
                     recips, rmode = env.deliver_peer_message(uid, msg_to, msg_txt, graph, urgent=is_urgent)
+                    if graph.dynamic_hypergraph and rmode == "fallback" and str(msg_to).upper() != "ALL":
+                        env.units[uid].local_scan_log.append(
+                            f"t={env.step_num}:NO_CROSS_SQUAD_LINK({msg_to})->fell back to squad neighbors; use FORM_GROUP for direct 1-hop."
+                        )
                     messages_log.append({"step": env.step_num, "sender": uid, "msg_type": msg_type, "msg_to": msg_to, "recips": recips, "text": msg_txt})
                 step_decisions[uid] = {"reasons": reasons, "skill": parsed.get("skill"), "xy": [parsed.get("x"), parsed.get("y")], "org_action": org_applied, "msg_type": msg_type, "msg_to": msg_to, "msg": msg_txt}
 

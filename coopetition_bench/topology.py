@@ -329,13 +329,18 @@ class CoopetitionCommGraph:
         return True
 
     def dissolve_temp_group(self, group_id: str, step: int = 0, by: str = "") -> bool:
-        if not self.dynamic_hypergraph or group_id not in self.temp_group_ids:
+        if not self.dynamic_hypergraph:
             return False
-        self.edges.pop(group_id, None)
-        self.temp_group_ids.discard(group_id)
+        gid = group_id if group_id in self.temp_group_ids else (
+            f"tmp_{group_id}" if f"tmp_{group_id}" in self.temp_group_ids else ""
+        )
+        if not gid:
+            return False
+        self.edges.pop(gid, None)
+        self.temp_group_ids.discard(gid)
         self.temp_groups_dissolved += 1
         self.temp_group_history.append({
-            "step": step, "op": "DISSOLVE_GROUP", "group_id": group_id, "by": by,
+            "step": step, "op": "DISSOLVE_GROUP", "group_id": gid, "by": by,
         })
         return True
 

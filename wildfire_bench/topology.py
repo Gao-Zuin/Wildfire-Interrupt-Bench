@@ -229,10 +229,15 @@ class WildfireCommGraph:
 
     def dissolve_temp_group(self, group_id: str) -> bool:
         """Dissolve a temporary task hyperedge once its cross-squad task completes."""
-        if not self.dynamic_hypergraph or group_id not in self.temp_group_ids:
+        if not self.dynamic_hypergraph:
             return False
-        self.edges.pop(group_id, None)
-        self.temp_group_ids.discard(group_id)
+        gid = group_id if group_id in self.temp_group_ids else (
+            f"tmp_{group_id}" if f"tmp_{group_id}" in self.temp_group_ids else ""
+        )
+        if not gid:
+            return False
+        self.edges.pop(gid, None)
+        self.temp_group_ids.discard(gid)
         self.temp_groups_dissolved += 1
         return True
 

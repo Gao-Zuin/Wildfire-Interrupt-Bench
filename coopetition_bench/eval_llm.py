@@ -242,7 +242,11 @@ class CoopetitionBenchmarkRunner:
 
                 if graph.dynamic_hypergraph:
                     obs["active_roster"] = {au: f"{env.units[au].role}({env.units[au].fleet_id})" for au in env.active_uids()}
-                    obs["all_active_temp_groups"] = sorted(graph.temp_group_ids)
+                    obs["all_active_temp_groups"] = {
+                        gid: list(graph.edges[gid].members)
+                        for gid in sorted(graph.temp_group_ids)
+                        if gid in graph.edges
+                    }
                 reasons = woken[uid]
                 prompt = (
                     f"InterruptReasons: {reasons}\n"

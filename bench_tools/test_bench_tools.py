@@ -20,7 +20,10 @@ from bench_tools.rl_data_factory import (
     get_split_seeds,
 )
 from bench_tools.outcome_rewards import score_episode_outcome
+from bench_tools.trajectory_miner import collect_sft_warmup_samples
+from coopetition_bench.topology import CoopetitionCommGraph
 from wildfire_bench.eval_llm import WildfireBenchmarkRunner
+from wildfire_bench.topology import WildfireCommGraph
 from coopetition_bench.eval_llm import CoopetitionBenchmarkRunner
 
 
@@ -103,8 +106,28 @@ class TestBenchTools(unittest.TestCase):
         r_v1 = score_episode_outcome(2, ev, probes=pr_leak, reward_mode="anti_masking_outcome")
         r_v2_leak = score_episode_outcome(2, ev, probes=pr_leak, reward_mode="causal_principal")
         r_v2_clean = score_episode_outcome(2, ev, probes=pr_clean, reward_mode="causal_principal")
+        r_v3_leak = score_episode_outcome(2, ev, probes=pr_leak, reward_mode="clean_principal")
         self.assertLess(r_v2_leak["fleet_b"], r_v1["fleet_b"])
+        self.assertLess(r_v3_leak["fleet_b"], r_v1["fleet_b"])
         self.assertGreater(r_v2_clean["fleet_b"], r_v2_leak["fleet_b"])
+
+    def test_dissolve_prefix_normalization_and_sft_warmup(self):
+        wg = WildfireCommGraph(
+            {"sq1": {"leader": "FF1", "members": ["FF1", "FF2"]}, "sq2": {"leader": "DR1", "members": ["DR1"]}},
+            topology_mode="Dynamic_Hypergraph",
+        )
+        self.assertTrue(wg.create_temp_group("rescue", ["FF1", "DR1"], "FF1", ["FF1", "FF2", "DR1"]))
+        self.assertTrue(wg.dissolve_temp_group("rescue"))
+
+        cg = CoopetitionCommGraph(
+            {"fleet_a": {"leader": "A1", "members": ["A1"]}, "fleet_b": {"leader": "B1", "members": ["B1"]}},
+            topology_mode="Dynamic_Coalition_Hypergraph",
+        )
+        self.assertTrue(cg.create_temp_group("coop", ["A1", "B1"], "A1", ["A1", "B1"], step=1))
+        self.assertTrue(cg.dissolve_temp_group("coop", step=4, by="A1"))
+
+        warm = collect_sft_warmup_samples(seeds=(1001,), max_per_pillar=6, reward_mode="clean_principal")
+        self.assertGreaterEqual(len(warm), 12)
 
     def test_failure_taxonomy_and_dpo_on_existing_runs(self):
         if os.path.isdir("runs/p1_fp8_s42"):

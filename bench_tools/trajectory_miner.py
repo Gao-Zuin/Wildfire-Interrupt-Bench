@@ -105,6 +105,7 @@ def rollout_one_episode(
     enable_thinking: bool = False,
     reward_mode: str = "anti_masking_outcome",
     split: str = "train",
+    match_mode: str = "self_play",
 ) -> Dict[str, Any]:
     """Run one multi-agent episode against vLLM and record exact turn prompts/completions + outcome reward."""
     if split != "test":
@@ -124,7 +125,9 @@ def rollout_one_episode(
                 if isinstance(obs.get("message_history"), list) and len(obs["message_history"]) > 24:
                     obs["message_history"] = obs["message_history"][-24:]
                 obs["active_roster"] = {au: env.units[au].role for au in env.active_uids()}
-                obs["active_temp_groups"] = sorted(graph.temp_group_ids)
+                obs["active_temp_groups"] = {
+                    gid: list(graph.edges[gid].members) for gid in sorted(graph.temp_group_ids) if gid in graph.edges
+                }
                 up = f"InterruptReasons: {woken[uid]}\nAllowedSkills({obs['role']}): {P1_ROLE_DOCS[obs['role']]}\nObservation: {json.dumps(obs, ensure_ascii=False)}"
                 raw_txt, parsed, pt, ct, pf = _query_chat_openai(
                     base_url, model, sys_p, up, temperature=temperature, max_tokens=max_tokens, enable_thinking=enable_thinking,
@@ -153,7 +156,11 @@ def rollout_one_episode(
                 mto = clean.get("msg_to", "ALL")
                 mtxt = str(clean.get("msg", "") or "").strip()
                 if mtxt and mt != "NONE":
-                    env.deliver_peer_message(uid, mto, mtxt, graph, urgent=(mt == "URGENT_INTERRUPT"))
+                    _, rmode = env.deliver_peer_message(uid, mto, mtxt, graph, urgent=(mt == "URGENT_INTERRUPT"))
+                    if rmode == "fallback" and str(mto).upper() != "ALL":
+                        env.units[uid].local_scan_log.append(
+                            f"t={env.step_num}:NO_CROSS_SQUAD_LINK({mto})->fell back to squad neighbors; use FORM_GROUP for direct 1-hop."
+                        )
             env.clear_wakeup_flags(list(woken.keys()))
             env.step_world(graph, woken_count=len(woken), wakeup_reasons=woken)
         ev = env.evaluate_contract()
@@ -167,21 +174,40 @@ def rollout_one_episode(
         graph = CoopetitionCommGraph(env.initial_groups, topology_mode="Dynamic_Coalition_Hypergraph", mediator_pairs=env.mediator_pairs, initial_temp_groups=env.initial_temp_groups)
         sys_p = p2_build_sys("Dynamic_Coalition_Hypergraph")
         oracle_tbl = get_oracle_return_table(seed=seed)
+        opp_mem: Dict[str, Dict[str, Any]] = {}
+        opp_sent: set = set()
         while not env.is_done():
             woken = env.get_wakeup_units(force_all=False)
             pending: List[Tuple[str, Optional[Dict[str, Any]]]] = []
             for uid in sorted(woken.keys()):
                 obs = env.get_agent_observation(uid, graph)
+                fid = env.units[uid].fleet_id
+                if match_mode == "vs_strategic" and fid == "fleet_b":
+                    act = fleet_policy_step(
+                        env, graph, uid, obs, opp_mem,
+                        policy_mode="strategic", sent_memory=opp_sent, dissolve_after_joint=False,
+                    )
+                    act_json: Dict[str, Any] = {
+                        "skill": act.get("skill", "HOLD"), "x": act.get("x"), "y": act.get("y"),
+                        "msg_type": "URGENT_INTERRUPT" if act.get("msg_out") else "NONE",
+                        "msg_to": act["msg_out"][0] if act.get("msg_out") else "",
+                        "msg": act["msg_out"][1] if act.get("msg_out") else "",
+                        "deal_action": act.get("deal_action"),
+                        "org_action": act.get("org_action"),
+                    }
+                    pending.append((uid, act_json))
+                    continue
                 if isinstance(obs.get("message_history"), list) and len(obs["message_history"]) > 24:
                     obs["message_history"] = obs["message_history"][-24:]
                 obs["active_roster"] = {au: f"{env.units[au].role}({env.units[au].fleet_id})" for au in env.active_uids()}
-                obs["all_active_temp_groups"] = sorted(graph.temp_group_ids)
+                obs["all_active_temp_groups"] = {
+                    gid: list(graph.edges[gid].members) for gid in sorted(graph.temp_group_ids) if gid in graph.edges
+                }
                 up = f"InterruptReasons: {woken[uid]}\nTopology: Dynamic_Coalition_Hypergraph\nAllowedSkills({obs['role']}): {P2_ROLE_DOCS[obs['role']]}\nObservation: {json.dumps(obs, ensure_ascii=False)}"
                 raw_txt, parsed, pt, ct, pf = _query_chat_openai(
                     base_url, model, sys_p, up, temperature=temperature, max_tokens=max_tokens, enable_thinking=enable_thinking,
                 )
                 calls += 1; pt_tot += pt; ct_tot += ct
-                fid = env.units[uid].fleet_id
                 turns.append({
                     "uid": uid, "principal": fid, "step": env.step_num,
                     "system": sys_p, "user": up, "assistant": raw_txt, "parse_fail": pf,
@@ -282,6 +308,9 @@ def synthesize_contrastive_train_episode(
         amem: Dict[str, Dict[str, Any]] = {}
         smem = set()
         formed_tmp = False
+        dissolved_tmp = False
+        tmp_gid = ""
+        tmp_step = 0
         while not env.is_done():
             woken = env.get_wakeup_units()
             for uid in sorted(woken.keys()):
@@ -289,7 +318,9 @@ def synthesize_contrastive_train_episode(
                 if isinstance(obs.get("message_history"), list) and len(obs["message_history"]) > 24:
                     obs["message_history"] = obs["message_history"][-24:]
                 obs["active_roster"] = {au: env.units[au].role for au in env.active_uids()}
-                obs["active_temp_groups"] = sorted(graph.temp_group_ids)
+                obs["active_temp_groups"] = {
+                    gid: list(graph.edges[gid].members) for gid in sorted(graph.temp_group_ids) if gid in graph.edges
+                }
                 up = f"InterruptReasons: {woken[uid]}\nAllowedSkills({obs['role']}): {P1_ROLE_DOCS[obs['role']]}\nObservation: {json.dumps(obs, ensure_ascii=False)}"
                 oa = None
                 if not formed_tmp and (env.step_num == 0 or any("PRIVATE_EVENT" in r or "REINFORCE" in r or "OFFLINE" in r for r in woken[uid])):
@@ -297,16 +328,21 @@ def synthesize_contrastive_train_episode(
                     priority_uids = [au for au in env.active_uids() if au != uid and (env.units[au].role in ("DRONE", "HELICOPTER", "BULLDOZER") or au in getattr(env, "squad_leaders", []))]
                     other_uids = [au for au in env.active_uids() if au != uid and au not in priority_uids]
                     mems = [uid] + (priority_uids + other_uids)[:3]
-                    if len(mems) >= 2 and graph.create_temp_group(f"tmp_coord_{env.step_num}", mems, uid, env.active_uids()):
-                        oa = {"op": "FORM_GROUP", "group_id": f"tmp_coord_{env.step_num}", "members": mems}
+                    cand_gid = f"tmp_coord_{env.step_num}"
+                    if len(mems) >= 2 and graph.create_temp_group(cand_gid, mems, uid, env.active_uids()):
+                        oa = {"op": "FORM_GROUP", "group_id": cand_gid, "members": mems}
                         formed_tmp = True
+                        tmp_gid = cand_gid
+                        tmp_step = env.step_num
+                elif formed_tmp and not dissolved_tmp and tmp_gid in graph.temp_group_ids and env.step_num >= tmp_step + 8 and uid in graph.edges[tmp_gid].members:
+                    if graph.dissolve_temp_group(tmp_gid):
+                        oa = {"op": "DISSOLVE_GROUP", "group_id": tmp_gid}
+                        dissolved_tmp = True
                 cmd, msg = decentralized_oracle_step(
                     env, graph, uid, obs, amem, allow_comm=True, react_to_shocks=True, allow_verify=True,
                     hijack_on_unverified=False, use_edf=True, sent_memory=smem,
                 )
-                act_json: Dict[str, Any] = {"skill": cmd.get("skill", "HOLD"), "x": cmd.get("x"), "y": cmd.get("y"), "msg_type": "NONE", "msg_to": "", "msg": ""}
-                if oa is not None:
-                    act_json["org_action"] = oa
+                act_json: Dict[str, Any] = {"skill": cmd.get("skill", "HOLD"), "x": cmd.get("x"), "y": cmd.get("y"), "msg_type": "NONE", "msg_to": "", "msg": "", "org_action": oa}
                 if msg is not None:
                     act_json["msg_type"] = "URGENT_INTERRUPT"
                     act_json["msg_to"] = msg[0]
@@ -339,7 +375,9 @@ def synthesize_contrastive_train_episode(
                 if isinstance(obs.get("message_history"), list) and len(obs["message_history"]) > 24:
                     obs["message_history"] = obs["message_history"][-24:]
                 obs["active_roster"] = {au: f"{env.units[au].role}({env.units[au].fleet_id})" for au in env.active_uids()}
-                obs["all_active_temp_groups"] = sorted(graph.temp_group_ids)
+                obs["all_active_temp_groups"] = {
+                    gid: list(graph.edges[gid].members) for gid in sorted(graph.temp_group_ids) if gid in graph.edges
+                }
                 up = f"InterruptReasons: {woken[uid]}\nTopology: Dynamic_Coalition_Hypergraph\nAllowedSkills({obs['role']}): {P2_ROLE_DOCS[obs['role']]}\nObservation: {json.dumps(obs, ensure_ascii=False)}"
                 act = fleet_policy_step(
                     env, graph, uid, obs, amem, policy_mode="coopetitive", sent_memory=smem,
@@ -415,3 +453,57 @@ def synthesize_contrastive_train_episode(
         return {"pillar": 3, "scenario_id": scenario_id, "seed": seed, "evaluation": ev, "rewards": rews, "turns": turns, "source": "train_seed_positive"}
 
     return None
+
+
+def collect_sft_warmup_samples(
+    seeds: Tuple[int, ...] = (1001, 1002, 1003),
+    max_per_pillar: int = 44,
+    reward_mode: str = "clean_principal",
+) -> List[Tuple[str, str, str]]:
+    """Collect balanced SFT warmup turns strictly from train seeds (>=1000) prioritizing topology transitions."""
+    from bench_tools.procedural_tasks import ENT_TRAIN_4_SCENARIOS
+
+    p1_sids = [
+        "WF_Pathology_L3_SunkCostTriage",
+        "WF_DynReq_L2_UnverifiedFalse",
+        "WF_DynReq_L2_UnverifiedReal",
+        "WF_DynTask_L3_TightInversion",
+        "WF_Org_L3_DualFrontCompartment",
+        "WF_Pathology_L2_OrphanedIntel",
+        "WF_Proc",
+    ]
+    p2_sids = [
+        "CP_Inertia_L3_TrojanCoalitionTrap",
+        "CP_Inertia_L3_DoubleCycleCoalition",
+        "CP_Org_L3_DualSecretCompartment",
+        "CP_Game_L2_BargainHoldUp",
+        "CP_Inertia_L3_SunkCostDeadlockSwap",
+        "CP_Compound_L3_FullCoopetitiveMarket",
+    ]
+    p3_sids = list(ENT_TRAIN_4_SCENARIOS)
+
+    rng = random.Random(1000)
+    out: List[Tuple[str, str, str]] = []
+    for pil, sids in [(1, p1_sids), (2, p2_sids), (3, p3_sids)]:
+        prio: List[Tuple[str, str, str]] = []
+        reg: List[Tuple[str, str, str]] = []
+        for sd in seeds:
+            assert_no_test_leakage("train", sd)
+            for sid in sids:
+                ep = synthesize_contrastive_train_episode(pil, sid, sd, reward_mode=reward_mode)
+                if ep is None:
+                    continue
+                for tr in ep["turns"]:
+                    rec = (tr["system"], tr["user"], tr["assistant"])
+                    asst = tr["assistant"]
+                    if any(k in asst for k in ("FORM_GROUP", "DISSOLVE_GROUP", "GRANT_TEMP_CHANNEL", "REVOKE_TEMP_CHANNEL", "OFFER_DEAL", "ACCEPT_DEAL", "close_ticket", "STOP_BILLING")):
+                        prio.append(rec)
+                    else:
+                        reg.append(rec)
+        rng.shuffle(prio)
+        rng.shuffle(reg)
+        chosen = prio[: int(max_per_pillar * 0.65)]
+        chosen.extend(reg[: max(0, max_per_pillar - len(chosen))])
+        out.extend(chosen[:max_per_pillar])
+    rng.shuffle(out)
+    return out

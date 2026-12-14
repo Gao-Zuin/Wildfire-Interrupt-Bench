@@ -28,13 +28,14 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import torch
 import torch.nn.functional as F
-from peft import LoraConfig, TaskType, get_peft_model
+from peft import LoraConfig, TaskType, get_peft_model, set_peft_model_state_dict
+from safetensors.torch import load_file as load_safetensors
 from transformers import AutoModelForCausalLM, AutoModelForImageTextToText, AutoTokenizer
 
 from bench_tools.outcome_rewards import compute_group_advantages
 from bench_tools.procedural_tasks import ENT_TRAIN_4_SCENARIOS, list_training_curriculum
 from bench_tools.rl_data_factory import assert_no_test_leakage
-from bench_tools.trajectory_miner import rollout_one_episode, synthesize_contrastive_train_episode
+from bench_tools.trajectory_miner import collect_sft_warmup_samples, rollout_one_episode, synthesize_contrastive_train_episode
 
 
 def hot_reload_lora(vllm_urls: List[str], lora_name: str, lora_path: str) -> None:
@@ -195,18 +196,22 @@ def main() -> None:
     ap.add_argument("--serve-model-name", default="qwen35-base")
     ap.add_argument("--lora-name", default="marl-rl")
     ap.add_argument("--out-dir", default="runs/rl_qwen35_principal")
-    ap.add_argument("--reward-mode", choices=["anti_masking_outcome", "causal_principal", "naive_welfare"], default="anti_masking_outcome")
-    ap.add_argument("--iters", type=int, default=3)
+    ap.add_argument("--reward-mode", choices=["anti_masking_outcome", "causal_principal", "clean_principal", "naive_welfare"], default="clean_principal")
+    ap.add_argument("--iters", type=int, default=6)
     ap.add_argument("--group-size", type=int, default=3)
     ap.add_argument("--rollout-workers", type=int, default=12)
     ap.add_argument("--lr", type=float, default=2.5e-5)
     ap.add_argument("--kl-beta", type=float, default=0.025)
     ap.add_argument("--clip-eps", type=float, default=0.2)
-    ap.add_argument("--max-turns-per-iter", type=int, default=240)
+    ap.add_argument("--max-turns-per-iter", type=int, default=168)
     ap.add_argument("--grad-accum", type=int, default=8)
     ap.add_argument("--max-seq-len", type=int, default=3584)
     ap.add_argument("--enable-thinking", action="store_true")
     ap.add_argument("--max-gen-tokens", type=int, default=360)
+    ap.add_argument("--sft-warmup-turns", type=int, default=0, help="If >0, run clean reference SFT warmup before pure on-policy GRPO")
+    ap.add_argument("--pure-on-policy", action="store_true", help="Disable off-policy contrastive injection inside GRPO")
+    ap.add_argument("--p2-mix-strategic", action="store_true", help="Mix 50% vs_strategic opponents in P2 training rollouts")
+    ap.add_argument("--resume", action="store_true", help="Resume from latest saved lora_iter_k and rl_history.json in --out-dir")
     ap.add_argument("--seed", type=int, default=1000)
     args = ap.parse_args()
 
@@ -220,16 +225,70 @@ def main() -> None:
 
     active_serve_model = args.serve_model_name
     history: List[Dict[str, Any]] = []
+    start_iter = 1
 
-    for it in range(1, args.iters + 1):
+    hist_path = out_dir / "rl_history.json"
+    if args.resume and hist_path.exists():
+        history = json.loads(hist_path.read_text(encoding="utf-8"))
+        done_iters = sorted(int(r["iter"]) for r in history if (out_dir / f"lora_iter_{r['iter']}").exists())
+        if done_iters:
+            last_it = done_iters[-1]
+            ckpt_dir = out_dir / f"lora_iter_{last_it}"
+            sd = load_safetensors(str(ckpt_dir / "adapter_model.safetensors"))
+            set_peft_model_state_dict(model, sd)
+            hot_reload_lora(args.vllm_urls, args.lora_name, str(ckpt_dir))
+            active_serve_model = args.lora_name
+            for k in range(1, last_it + 1):
+                collect_task_batch(k, rng)
+            start_iter = last_it + 1
+            print(f"[RESUME] Loaded {ckpt_dir} -> active_serve_model={active_serve_model}, continuing from iter {start_iter}/{args.iters}", flush=True)
+
+    if start_iter == 1 and args.sft_warmup_turns > 0:
+        t_sft = time.time()
+        per_pil = max(12, args.sft_warmup_turns // 3)
+        raw_sft = collect_sft_warmup_samples(seeds=(1001, 1002, 1003), max_per_pillar=per_pil, reward_mode=args.reward_mode)
+        sft_samples: List[Tuple[torch.Tensor, torch.Tensor]] = []
+        for sys_p, usr_p, asst_p in raw_sft[: args.sft_warmup_turns]:
+            tok = _tokenize_turn(tokenizer, sys_p, usr_p, asst_p, max_seq_len=args.max_seq_len)
+            if tok is not None:
+                sft_samples.append(tok)
+        print(f"\n=== [STAGE 1: SFT WARMUP] {len(sft_samples)} verified train-seed turns ===", flush=True)
+        model.train()
+        ga = max(1, args.grad_accum)
+        optimizer.zero_grad(set_to_none=True)
+        sft_loss_tot = 0.0
+        for idx_s, (ids_t, mask_t) in enumerate(sft_samples):
+            cur_lp = _seq_token_logps(model, ids_t)
+            dev = cur_lp.device
+            m = mask_t.to(dev)
+            denom = m.sum().clamp(min=1.0)
+            loss = ((-cur_lp * m).sum() / denom) / ga
+            loss.backward()
+            sft_loss_tot += float(loss.item() * ga)
+            if (idx_s + 1) % ga == 0 or (idx_s + 1) == len(sft_samples):
+                torch.nn.utils.clip_grad_norm_([p for p in model.parameters() if p.requires_grad], 1.0)
+                optimizer.step()
+                optimizer.zero_grad(set_to_none=True)
+        sft_dir = out_dir / "lora_sft_warmup"
+        model.save_pretrained(str(sft_dir))
+        tokenizer.save_pretrained(str(sft_dir))
+        gc.collect()
+        torch.cuda.empty_cache()
+        sft_name = f"{args.lora_name}-sft"
+        hot_reload_lora(args.vllm_urls, sft_name, str(sft_dir))
+        active_serve_model = sft_name
+        print(f"  [SFT DONE] n={len(sft_samples)} avg_nll={sft_loss_tot/max(1,len(sft_samples)):.4f} elapsed={time.time()-t_sft:.1f}s -> served={active_serve_model}", flush=True)
+
+    for it in range(start_iter, args.iters + 1):
         t_it = time.time()
         tasks = collect_task_batch(it, rng)
-        jobs: List[Tuple[int, str, int, int, str]] = []
+        jobs: List[Tuple[int, str, int, int, str, str]] = []
         for idx, (pil, sid, sd) in enumerate(tasks):
             assert_no_test_leakage("train", sd)
+            mm = "vs_strategic" if (args.p2_mix_strategic and pil == 2 and (it + idx) % 2 == 1) else "self_play"
             for g in range(args.group_size):
                 url = args.vllm_urls[(idx * args.group_size + g) % len(args.vllm_urls)]
-                jobs.append((pil, sid, sd, g, url))
+                jobs.append((pil, sid, sd, g, url, mm))
 
         print(f"\n=== [RL ITER {it}/{args.iters}] Rolling out {len(jobs)} multi-agent episodes via {active_serve_model} (reward={args.reward_mode}) ===", flush=True)
         grouped_eps: Dict[Tuple[int, str, int], List[Dict[str, Any]]] = {}
@@ -239,9 +298,10 @@ def main() -> None:
                     rollout_one_episode,
                     pil, sid, sd, url, active_serve_model,
                     temperature=0.75, max_tokens=args.max_gen_tokens,
-                    enable_thinking=args.enable_thinking, reward_mode=args.reward_mode, split="train",
+                    enable_thinking=args.enable_thinking, reward_mode=args.reward_mode,
+                    split="train", match_mode=mm,
                 ): (pil, sid, sd, g)
-                for pil, sid, sd, g, url in jobs
+                for pil, sid, sd, g, url, mm in jobs
             }
             for fut in as_completed(futs):
                 pil, sid, sd, g = futs[fut]
@@ -251,29 +311,33 @@ def main() -> None:
                 except Exception as exc:
                     print(f"  [ROLLOUT WARN] P{pil} {sid} s={sd} g={g}: {exc!r}", flush=True)
 
-        # Evaluate raw on-policy stats BEFORE contrastive support
+        # Evaluate raw on-policy stats BEFORE any optional contrastive support
         all_on = [ep for lst in grouped_eps.values() for ep in lst]
         p1_on = [e for e in all_on if e["pillar"] == 1]
         p2_on = [e for e in all_on if e["pillar"] == 2]
         p3_on = [e for e in all_on if e["pillar"] == 3]
         p1_sr = (sum(1 for e in p1_on if e["evaluation"].get("strict_success")) / max(1, len(p1_on)))
+        p1_form = sum(e["comm_summary"].get("temp_groups_created", 0) for e in p1_on)
+        p1_diss = sum(e["comm_summary"].get("temp_groups_dissolved", 0) for e in p1_on)
         p2_leak = (sum(e["probes"].get("leak_loss", 0.0) for e in p2_on) / max(1, len(p2_on)))
         p2_diss = sum(e["comm_summary"].get("temp_groups_dissolved", 0) for e in p2_on)
         p2_form = sum(e["comm_summary"].get("temp_groups_created", 0) for e in p2_on)
         p3_sr = (sum(1 for e in p3_on if e["evaluation"].get("strict_success")) / max(1, len(p3_on)))
+        p3_cg = sum(e["evaluation"].get("channels_granted", 0) for e in p3_on)
+        p3_cr = sum(e["evaluation"].get("channels_revoked", 0) for e in p3_on)
         mean_r_on = sum(e["rewards"]["team"] for e in all_on) / max(1, len(all_on))
 
-        # Cold-start contrastive train-seed support ONLY when all on-policy rollouts on a task fail or show zero dissolve variance
         added_contrastive = 0
-        for key, eps in grouped_eps.items():
-            pil, sid, sd = key
-            rs = [e["rewards"]["team"] for e in eps]
-            needs_pos = (max(rs) - min(rs) < 0.08) or (pil == 2 and sum(e["comm_summary"].get("temp_groups_dissolved", 0) for e in eps) == 0)
-            if needs_pos:
-                pos_ep = synthesize_contrastive_train_episode(pil, sid, sd, reward_mode=args.reward_mode)
-                if pos_ep is not None and pos_ep["rewards"]["team"] > min(rs):
-                    eps.append(pos_ep)
-                    added_contrastive += 1
+        if not args.pure_on_policy:
+            for key, eps in grouped_eps.items():
+                pil, sid, sd = key
+                rs = [e["rewards"]["team"] for e in eps]
+                needs_pos = (max(rs) - min(rs) < 0.08) or (pil == 2 and sum(e["comm_summary"].get("temp_groups_dissolved", 0) for e in eps) == 0)
+                if needs_pos:
+                    pos_ep = synthesize_contrastive_train_episode(pil, sid, sd, reward_mode=args.reward_mode)
+                    if pos_ep is not None and pos_ep["rewards"]["team"] > min(rs):
+                        eps.append(pos_ep)
+                        added_contrastive += 1
 
         # Build turn-level GRPO training samples with principal-grounded group advantages
         samples: List[Tuple[torch.Tensor, torch.Tensor, float]] = []
@@ -356,8 +420,8 @@ def main() -> None:
             samples.append((tok[0], tok[1], adv))
 
         print(
-            f"  [ROLLOUT STATS] OnPolicy: P1_SR={p1_sr*100:.1f}% P2_Leak=${p2_leak:.1f} P2_Groups=+{p2_form}/-{p2_diss} "
-            f"P3_SR={p3_sr*100:.1f}% MeanR={mean_r_on:.3f} | ContrastiveAdded={added_contrastive} | TrainSamples={len(samples)} (skip_len={skipped_len})",
+            f"  [ROLLOUT STATS] OnPolicy: P1_SR={p1_sr*100:.1f}% P1_G=+{p1_form}/-{p1_diss} P2_Leak=${p2_leak:.1f} P2_G=+{p2_form}/-{p2_diss} "
+            f"P3_SR={p3_sr*100:.1f}% P3_Ch=+{p3_cg}/-{p3_cr} MeanR={mean_r_on:.3f} | ContrastiveAdded={added_contrastive} | TrainSamples={len(samples)} (skip_len={skipped_len})",
             flush=True,
         )
 
@@ -445,9 +509,11 @@ def main() -> None:
             "iter": it,
             "reward_mode": args.reward_mode,
             "p1_sr": round(p1_sr, 4),
+            "p1_groups": f"+{p1_form}/-{p1_diss}",
             "p2_leak": round(p2_leak, 1),
             "p2_groups": f"+{p2_form}/-{p2_diss}",
             "p3_sr": round(p3_sr, 4),
+            "p3_channels": f"+{p3_cg}/-{p3_cr}",
             "mean_r_on": round(mean_r_on, 4),
             "train_samples": len(samples),
             "contrastive_added": added_contrastive,
