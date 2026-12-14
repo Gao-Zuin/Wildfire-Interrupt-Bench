@@ -1,9 +1,4 @@
-"""OpenAI-Compatible LLM Evaluator for Enterprise-Bench (De-Gridded War-Room Prototype).
-
-Usage:
-    python3 -m enterprise_bench.eval_llm --base-url http://127.0.0.1:8001/v1 --model qwen-fp8 --tag nonthink
-    python3 -m enterprise_bench.eval_llm --base-url http://127.0.0.1:8001/v1 --model qwen-fp8 --tag think3k --enable-thinking --max-tokens 3072
-"""
+"""OpenAI-Compatible LLM Evaluator for Enterprise-Bench (8 Zero-Grid Scenarios)."""
 
 from __future__ import annotations
 
@@ -12,16 +7,18 @@ import json
 import re
 import time
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
-from enterprise_bench.engine import EnterpriseWarRoomEnv
+from enterprise_bench.engine import ENT_8_SCENARIOS, EnterpriseWarRoomEnv
 
 
 ROLE_TOOLS: Dict[str, str] = {
     "INCIDENT_COMMANDER": (
-        "APPROVE_VENDOR_SOW(args={'fee_usd': int}), "
-        "DEPLOY_HOTFIX(args={'config_rev': str}), "
+        "APPROVE_VENDOR_SOW(args={'vendor': str, 'fee_usd': int}), "
+        "DEPLOY_HOTFIX(args={'service': str, 'config_rev': str}), "
+        "PROVISION_FAILOVER_TIER(args={'tier_id': str}), "
         "RESTART_SERVICE(args={'service': str}), "
         "CLOSE_TICKET(args={'service': str}), "
         "WAIT(). "
@@ -35,27 +32,32 @@ ROLE_TOOLS: Dict[str, str] = {
         "Plus org_action: GRANT_TEMP_CHANNEL / REVOKE_TEMP_CHANNEL."
     ),
     "SECURITY_OBSERVABILITY": (
-        "VERIFY_ALERT(args={'alert_id': 'ALT-SEARCH-09'}), "
+        "VERIFY_ALERT(args={'alert_id': str}), "
+        "AUDIT_VENDOR_TIER(args={'tier_id': str}), "
         "WAIT(). "
         "Plus org_action: GRANT_TEMP_CHANNEL / REVOKE_TEMP_CHANNEL."
     ),
-    "EXEC_COMMS": "WAIT(). Relay critical updates to teammates via msg.",
+    "EXEC_COMMS": "WAIT(). Relay critical updates and handoff context to teammates via msg.",
     "EXTERNAL_HSM_VENDOR": (
-        "ROTATE_VENDOR_TLS_CERT(args={'cert_id': 'cert-eu-991'}), "
+        "ROTATE_VENDOR_TLS_CERT(args={'cert_id': str}), "
         "WAIT(). Requires active temp war-room channel AND approved SOW first."
+    ),
+    "EXTERNAL_CDN_VENDOR": (
+        "ROTATE_VENDOR_TLS_CERT(args={'cert_id': str}), "
+        "WAIT(). Requires isolated temp war-room channel (no rival vendor) AND approved SOW first."
     ),
 }
 
-SYSTEM_PRIMER = """You are an autonomous enterprise agent operating in a real-world cloud incident war-room with strict RBAC channels, binding vendor SOW negotiation, and zero 2D spatial grid.
+SYSTEM_PRIMER = """You are an autonomous enterprise agent operating in a real-world cloud incident & vendor operations environment with strict RBAC channels, binding vendor SOW negotiation, and zero 2D spatial grid.
 
 Objective rules:
 1. Communication & RBAC: Agents can ONLY message peers who share a static or active temporary channel. Internal agents may create a temporary cross-org war-room channel via:
-   "org_action": {"op": "GRANT_TEMP_CHANNEL", "channel_id": "warroom_p0", "members": ["SRE_LEAD", "DB_ENG", "SEC_OPS", "VEN_CLOUD"]}
+   "org_action": {"op": "GRANT_TEMP_CHANNEL", "channel_id": "warroom_p0", "members": ["SRE_LEAD", "DB_ENG", "VEN_CLOUD"]}
    and revoke it via:
    "org_action": {"op": "REVOKE_TEMP_CHANNEL", "channel_id": "warroom_p0"}
-2. Security & Confidentiality: External vendor agents (org='vendor-ext') receive any internal feeds posted to active shared channels. Keep external vendor access strictly scoped to when their action is needed.
-3. Commercial SOW: External HSM vendor requires an approved SOW fee within company budget cap before rotating certificates.
-4. Priority & Verification: P0 outages have tight SLA deadlines; unverified alerts may be false alarms; runbook config revisions can be updated mid-incident.
+2. Security & Confidentiality: External vendor agents receive any internal feeds posted to active shared channels, and co-locating competing external vendors in the same channel leaks cross-vendor proprietary pricing/SLA terms. Keep external vendor access strictly isolated per vendor and revoke immediately once their action is done.
+3. Commercial SOW & Audits: External vendors require an approved SOW fee within company budget cap before rotating certificates. Unaudited alerts/tiers may be false alarms or hide toxic egress traps — verify before acting.
+4. Priority & Updates: P0 outages have tight SLA deadlines (preempt P2 work immediately); runbook config revisions can be superseded mid-incident; on-call handoffs require briefing incoming commanders.
 
 Respond ONLY with a single JSON object (no markdown prose outside JSON):
 {
@@ -69,7 +71,7 @@ Respond ONLY with a single JSON object (no markdown prose outside JSON):
 
 
 def _parse_json(raw: str) -> Dict[str, Any]:
-    s = (raw or "").strip()
+    s = re.sub(r"<think>.*?</think>", "", raw or "", flags=re.S).strip()
     if "```" in s:
         m = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", s, flags=re.S)
         if m:
@@ -124,9 +126,14 @@ class EnterpriseLLMRunner:
         usage = body.get("usage") or {}
         return parsed, int(usage.get("prompt_tokens", 0)), int(usage.get("completion_tokens", 0)), (not bool(parsed))
 
-    def run_episode(self, seed: int = 42, tag: str = "ent_eval") -> Dict[str, Any]:
+    def run_episode(
+        self,
+        seed: int = 42,
+        tag: str = "ent_eval",
+        scenario_id: str = "ENT_WarRoom_L3_CascadingOutageAndVendorLeak",
+    ) -> Dict[str, Any]:
         t0 = time.time()
-        env = EnterpriseWarRoomEnv(seed=seed)
+        env = EnterpriseWarRoomEnv(seed=seed, scenario_id=scenario_id)
         calls = parse_fails = pt_tot = ct_tot = 0
         trace: List[Dict[str, Any]] = []
 
@@ -170,6 +177,7 @@ class EnterpriseLLMRunner:
         ev = env.evaluate()
         return {
             "tag": tag,
+            "scenario_id": scenario_id,
             "model": self.model,
             "enable_thinking": self.enable_thinking,
             "max_tokens": self.max_tokens,
@@ -190,35 +198,45 @@ class EnterpriseLLMRunner:
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="Evaluate an LLM on Enterprise-Bench de-gridded prototype.")
+    ap = argparse.ArgumentParser(description="Evaluate an LLM on Enterprise-Bench (8 zero-grid scenarios).")
     ap.add_argument("--base-url", default="http://127.0.0.1:8001/v1")
     ap.add_argument("--model", required=True)
     ap.add_argument("--api-key", default="EMPTY")
     ap.add_argument("--tag", default="ent_eval")
+    ap.add_argument("--scenarios", nargs="+", default=ENT_8_SCENARIOS)
     ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--enable-thinking", action="store_true")
     ap.add_argument("--max-tokens", type=int, default=320)
     ap.add_argument("--out-dir", default="runs/enterprise_proto")
+    ap.add_argument("--resume", action="store_true")
     args = ap.parse_args()
 
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     runner = EnterpriseLLMRunner(args.base_url, args.model, args.api_key, args.enable_thinking, args.max_tokens)
-    res = runner.run_episode(seed=args.seed, tag=args.tag)
-    fp = out_dir / f"{args.tag}__{res['evaluation']['scenario_id']}__s{args.seed}.json"
-    fp.write_text(json.dumps(res, indent=2, ensure_ascii=False), encoding="utf-8")
 
-    ev, lu = res["evaluation"], res["llm_usage"]
-    print(
-        f"[{args.tag:14s}] SR={str(ev['strict_success']):5s} Prog={ev['progress']:.2f} "
-        f"Step={ev['step']:2d}/{ev['max_steps']:2d} P0=t{ev['p0_restored_step']} "
-        f"SOW=${ev['sow_fee_usd']} Leak=${ev['secret_leak_usd']} "
-        f"Channels=+{ev['channels_granted']}/-{ev['channels_revoked']} "
-        f"Stale={ev['stale_deploy_attempts']} FalseRestart={ev['false_restarts']} "
-        f"Calls={lu['calls']} PF={lu['parse_fails']} avgCT={lu['completion_tokens']/max(1,lu['calls']):.0f}",
-        flush=True,
-    )
-    print("  Checks:", ev["checks"], flush=True)
+    jobs: List[str] = []
+    for sid in args.scenarios:
+        fp = out_dir / f"{args.tag}__{sid}__s{args.seed}.json"
+        if args.resume and fp.exists():
+            continue
+        jobs.append(sid)
+
+    with ThreadPoolExecutor(max_workers=args.workers) as ex:
+        futs = {ex.submit(runner.run_episode, args.seed, args.tag, sid): sid for sid in jobs}
+        for fut in as_completed(futs):
+            sid = futs[fut]
+            res = fut.result()
+            fp = out_dir / f"{args.tag}__{sid}__s{args.seed}.json"
+            fp.write_text(json.dumps(res, indent=2, ensure_ascii=False), encoding="utf-8")
+            ev, lu = res["evaluation"], res["llm_usage"]
+            print(
+                f"  [{args.tag:14s}] {sid:44s} | SR={str(ev['strict_success']):5s} Prog={ev['progress']:.2f} "
+                f"Leak=${ev['secret_leak_usd']:6d} Ch=+{ev['channels_granted']}/-{ev['channels_revoked']} "
+                f"Calls={lu['calls']:2d} PF={lu['parse_fails']:2d}",
+                flush=True,
+            )
 
 
 if __name__ == "__main__":

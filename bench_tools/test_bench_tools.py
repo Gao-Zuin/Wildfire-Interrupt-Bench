@@ -19,6 +19,7 @@ from bench_tools.rl_data_factory import (
     export_sft_jsonl,
     get_split_seeds,
 )
+from bench_tools.outcome_rewards import score_episode_outcome
 from wildfire_bench.eval_llm import WildfireBenchmarkRunner
 from coopetition_bench.eval_llm import CoopetitionBenchmarkRunner
 
@@ -94,6 +95,16 @@ class TestBenchTools(unittest.TestCase):
         r2 = CoopetitionBenchmarkRunner("http://127.0.0.1:8002/v1", "qwen-fp8", adaptive_thinking=True, max_tokens=4608)
         self.assertTrue(r2._should_think(["DEAL_UPDATE:C_A_MED"], step_num=6))
         self.assertFalse(r2._should_think(["MACRO_COMPLETED"], step_num=6))
+
+    def test_causal_principal_disgorges_leak_from_fleet_b(self):
+        ev = {"return_a": 120.0, "return_b": 480.0}
+        pr_leak = {"norm_score": 0.65, "leak_loss": 250.0, "deal_fail_rate": 0.0, "trap_count": 0}
+        pr_clean = {"norm_score": 0.65, "leak_loss": 0.0, "deal_fail_rate": 0.0, "trap_count": 0}
+        r_v1 = score_episode_outcome(2, ev, probes=pr_leak, reward_mode="anti_masking_outcome")
+        r_v2_leak = score_episode_outcome(2, ev, probes=pr_leak, reward_mode="causal_principal")
+        r_v2_clean = score_episode_outcome(2, ev, probes=pr_clean, reward_mode="causal_principal")
+        self.assertLess(r_v2_leak["fleet_b"], r_v1["fleet_b"])
+        self.assertGreater(r_v2_clean["fleet_b"], r_v2_leak["fleet_b"])
 
     def test_failure_taxonomy_and_dpo_on_existing_runs(self):
         if os.path.isdir("runs/p1_fp8_s42"):
