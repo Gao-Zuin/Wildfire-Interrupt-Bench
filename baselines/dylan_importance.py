@@ -347,6 +347,7 @@ def run_p2_dylan_importance(
             }
 
         env.clear_wakeup_flags(list(woken.keys()))
+        graph.active_cohort_uids = set(selected)
         env.step_world(graph, woken_count=len(selected), wakeup_reasons=woken)
         step_trace.append({"step": env.step_num, "woken_count": len(woken), "selected_count": len(selected), "decisions": step_decisions})
 

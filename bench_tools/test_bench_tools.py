@@ -19,10 +19,14 @@ from bench_tools.rl_data_factory import (
     export_sft_jsonl,
     get_split_seeds,
 )
+from baselines.llm_client import parse_json_obj
 from bench_tools.outcome_rewards import score_episode_outcome
 from bench_tools.trajectory_miner import collect_sft_warmup_samples
+from coopetition_bench.scenarios import make_scenario as make_p2_scenario
 from coopetition_bench.topology import CoopetitionCommGraph
+from enterprise_bench.engine import EnterpriseWarRoomEnv
 from wildfire_bench.eval_llm import WildfireBenchmarkRunner
+from wildfire_bench.scenarios import ALL_16_SCENARIOS, make_scenario as make_p1_scenario
 from wildfire_bench.topology import WildfireCommGraph
 from coopetition_bench.eval_llm import CoopetitionBenchmarkRunner
 
@@ -128,6 +132,45 @@ class TestBenchTools(unittest.TestCase):
 
         warm = collect_sft_warmup_samples(seeds=(1001,), max_per_pillar=6, reward_mode="clean_principal")
         self.assertGreaterEqual(len(warm), 12)
+
+    def test_environment_audit_fixes(self):
+        # 1. P1 multi-seed distinctness (42, 137, 2025) & deadline breach lowers progress < 1.0
+        sigs = set()
+        for sd in (42, 137, 2025):
+            e = make_p1_scenario("WF_Pathology_L3_SunkCostTriage", seed=sd)
+            sigs.add((tuple((u.x, u.y) for u in e.units.values()), tuple(sorted(e.fires.keys()))))
+        self.assertEqual(len(sigs), 3)
+        e_br = make_p1_scenario("WF_Pathology_L3_SunkCostTriage", seed=42)
+        e_br.fires.clear()
+        for ev in e_br.dynamic_events:
+            ev.triggered = True
+        next(iter(e_br.regions.values())).breached_deadline = True
+        ev_res = e_br.evaluate_contract()
+        self.assertFalse(ev_res["strict_success"])
+        self.assertLess(ev_res["progress"], 1.0)
+
+        # 2. P3 tool & org error feedback delivered into agent inbox
+        ent = EnterpriseWarRoomEnv(seed=42)
+        res = ent.execute_tool("SRE_LEAD", "CLOSE_TICKET", {"service": "svc-auth-gateway"})
+        self.assertFalse(res["ok"])
+        self.assertTrue(any("TOOL_FAILED(CLOSE_TICKET)" in m["text"] for m in ent.agents["SRE_LEAD"].inbox))
+        ent.execute_org_action("SRE_LEAD", {"op": "REVOKE_TEMP_CHANNEL", "channel_id": "nonexistent"})
+        self.assertTrue(any("ORG_ACTION_FAILED(REVOKE_TEMP_CHANNEL)" in m["text"] for m in ent.agents["SRE_LEAD"].inbox))
+
+        # 3. P2 apply_deal_action rejection logged into local_scan_log
+        p2 = make_p2_scenario("CP_Game_L2_BargainHoldUp", seed=42)
+        cg = CoopetitionCommGraph(p2.initial_groups, topology_mode="Dynamic_Coalition_Hypergraph")
+        self.assertIsNone(p2.apply_deal_action("A_EXP1", {"op": "ACCEPT_DEAL", "contract_id": "C_BAD"}, cg))
+        self.assertTrue(any("DEAL_REJECTED(ACCEPT_DEAL,C_BAD)" in ln for ln in p2.units["A_EXP1"].local_scan_log))
+
+        # 4. Baselines parse_json_obj strips <think> containing braces
+        raw = '<think>Consider {"skill": "WRONG"} first.</think>\n{"skill": "HOLD", "x": null, "y": null}'
+        self.assertEqual(parse_json_obj(raw)["skill"], "HOLD")
+
+        # 5. CoopetitionCommGraph mirror_private_alerts=False suppresses passive leakage
+        cg_lg = CoopetitionCommGraph(p2.initial_groups, topology_mode="Flat_Public_Channel")
+        cg_lg.mirror_private_alerts = False
+        self.assertEqual(cg_lg.dispatch_leak_recipients("fleet_a", p2.active_uids()), [])
 
     def test_failure_taxonomy_and_dpo_on_existing_runs(self):
         if os.path.isdir("runs/p1_fp8_s42"):

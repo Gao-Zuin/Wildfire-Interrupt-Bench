@@ -1080,7 +1080,9 @@ class WildfireInterruptEnv:
         strict_success = all(checks.values())
         tot_init = max(1, sum(r.active_at_spawn for r in self.regions.values()))
         fire_prog = 1.0 if (total_unresolved_fires == 0 and all_events) else max(0.0, 1.0 - total_unresolved_fires / (tot_init * 1.5))
-        comps = [fire_prog]
+        breached_cnt = sum(1 for r in self.regions.values() if r.breached_deadline)
+        deadline_prog = max(0.0, 1.0 - breached_cnt / max(1, len(self.regions)))
+        comps = [fire_prog, deadline_prog]
         if self.civilians:
             comps.append(civ_del / len(self.civilians))
         progress = sum(comps) / len(comps)

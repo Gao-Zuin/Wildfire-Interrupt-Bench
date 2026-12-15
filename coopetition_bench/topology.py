@@ -54,6 +54,11 @@ class CoopetitionCommGraph:
         self.dynamic_hypergraph = (topology_mode == "Dynamic_Coalition_Hypergraph")
         self.mediator_mode = (topology_mode == "Oracle_Mediator")
         self.mediator_pairs: List[Tuple[str, str]] = [tuple(p) for p in (mediator_pairs or [])]
+        # Controls whether private intra-fleet dispatch alerts mirror globally in Flat_Public_Channel.
+        # True for Shared_Blackboard / Flat_Public_Channel; False for per-fleet isolated LangGraph Supervisors.
+        self.mirror_private_alerts: bool = True
+        # Optional active-cohort restriction (e.g., DyLAN Top-K cohort) for passive alert mirroring.
+        self.active_cohort_uids: Optional[Set[str]] = None
 
         self.edges: Dict[str, FleetEdge] = {}
         self.fleet_of_unit: Dict[str, str] = {}
@@ -275,11 +280,19 @@ class CoopetitionCommGraph:
         if self.isolated_mode or self.mediator_mode:
             return []
         if self.flat_mode:
-            return [
-                (u, "PUBLIC_CHANNEL")
-                for u in sorted(active_uids)
+            if not self.mirror_private_alerts:
+                return []
+            cands = [
+                u for u in sorted(active_uids)
                 if self.fleet_of_unit.get(u) != target_fleet
             ]
+            if self.active_cohort_uids is not None:
+                # Only mirror if both target_fleet and rival have units co-selected in the active cohort
+                has_src = any(self.fleet_of_unit.get(u) == target_fleet for u in self.active_cohort_uids)
+                if not has_src:
+                    return []
+                cands = [u for u in cands if u in self.active_cohort_uids]
+            return [(u, "PUBLIC_CHANNEL") for u in cands]
 
         leaked: Dict[str, str] = {}
         for gid in sorted(self.temp_group_ids):

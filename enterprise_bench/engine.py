@@ -587,6 +587,16 @@ class EnterpriseWarRoomEnv:
                 rec = {"step": self.step_num, "op": "REVOKE_TEMP_CHANNEL", "channel_id": cid, "by": uid}
                 self.channel_history.append(rec)
                 return rec
+            ag.inbox.append({
+                "step": self.step_num, "from": "SYSTEM_ORG_ERROR", "to": uid,
+                "text": f"ORG_ACTION_FAILED({op}): channel '{cid}' not found or already inactive.",
+            })
+            return None
+        if op:
+            ag.inbox.append({
+                "step": self.step_num, "from": "SYSTEM_ORG_ERROR", "to": uid,
+                "text": f"ORG_ACTION_FAILED({op}): invalid org_action parameters.",
+            })
         return None
 
     def _active_outage_service(self, target_hint: Optional[str] = None) -> Optional[Tuple[str, Dict[str, Any]]]:
@@ -599,6 +609,20 @@ class EnterpriseWarRoomEnv:
         return None
 
     def execute_tool(self, uid: str, tool: str, args: Dict[str, Any]) -> Dict[str, Any]:
+        res = self._execute_tool_impl(uid, tool, args)
+        if not res.get("ok") and res.get("error") != "AGENT_OFFLINE" and uid in self.agents:
+            ag = self.agents[uid]
+            tname = str(tool or "WAIT").upper().strip()
+            ag.inbox.append({
+                "step": self.step_num,
+                "from": "SYSTEM_TOOL_ERROR",
+                "to": uid,
+                "text": f"TOOL_FAILED({tname}): {res.get('error', 'unknown error')}",
+            })
+            self._wake(uid, f"TOOL_ERROR:{tname}")
+        return res
+
+    def _execute_tool_impl(self, uid: str, tool: str, args: Dict[str, Any]) -> Dict[str, Any]:
         ag = self.agents[uid]
         if ag.disabled:
             return {"ok": False, "error": "AGENT_OFFLINE"}

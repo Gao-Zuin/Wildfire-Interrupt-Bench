@@ -427,15 +427,21 @@ class CoopetitiveMarketEnv:
             return None
         op = str(deal_act.get("op", "")).upper().strip()
         cid = str(deal_act.get("contract_id") or deal_act.get("order_id") or "").strip()
+
+        def _reject(reason: str) -> None:
+            if op:
+                u.local_scan_log.append(f"t={self.step_num}:DEAL_REJECTED({op},{cid or 'NONE'}):{reason}")
+            return None
+
         c = self.contracts.get(cid)
         if not c or c.kind != "PRIVATE" or c.state in ("delivered", "breached"):
-            return None
+            return _reject("invalid_or_closed_private_contract")
 
         rival_fid = "fleet_b" if u.fleet_id == "fleet_a" else "fleet_a"
 
         if op in ("OFFER_DEAL", "OFFER_SPLIT"):
             if c.owner_fleet != u.fleet_id or c.deal_status == "AGREED":
-                return None
+                return _reject("not_owner_or_already_agreed")
             try:
                 share = float(deal_act.get("partner_share", 0.45))
             except Exception:
@@ -453,7 +459,7 @@ class CoopetitiveMarketEnv:
 
         if op in ("COUNTER_DEAL", "COUNTER_SPLIT"):
             if c.deal_status not in ("OFFERED", "COUNTERED") or c.proposed_by == u.fleet_id:
-                return None
+                return _reject("not_awaiting_your_counter")
             try:
                 share = float(deal_act.get("partner_share", 0.50))
             except Exception:
@@ -470,10 +476,10 @@ class CoopetitiveMarketEnv:
 
         if op in ("ACCEPT_DEAL", "ACCEPT_SPLIT"):
             if c.deal_status not in ("OFFERED", "COUNTERED"):
-                return None
+                return _reject("no_open_offer_to_accept")
             # The accepting party must be the OTHER fleet from whoever made the latest proposal!
             if c.proposed_by == u.fleet_id:
-                return None
+                return _reject("cannot_accept_own_offer")
             c.deal_status = "AGREED"
             c.agreed_share = c.proposed_share
             rec = {"step": self.step_num, "op": "ACCEPT_DEAL", "by": uid, "contract_id": cid, "agreed_share": c.agreed_share}
@@ -481,7 +487,7 @@ class CoopetitiveMarketEnv:
             self._notify_deal_counterparty(c, u.fleet_id, graph)
             return rec
 
-        return None
+        return _reject("unknown_deal_op")
 
     # ------------------------------------------------------------------
     # Peer Messaging & Cheap-Talk / Active-Broadcast Leakage Audit

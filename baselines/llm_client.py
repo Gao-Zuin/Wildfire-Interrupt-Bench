@@ -13,7 +13,7 @@ from typing import Any, Callable, Dict, Optional, Tuple
 
 
 def parse_json_obj(raw: str) -> Dict[str, Any]:
-    s = (raw or "").strip()
+    s = re.sub(r"<think>.*?</think>", "", (raw or ""), flags=re.S).strip()
     if "```" in s:
         m = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", s, flags=re.S)
         if m:

@@ -260,6 +260,7 @@ def run_p1_langgraph_supervisor(
             "prompt_tokens": final_state["pt_tot"],
             "completion_tokens": final_state["ct_tot"],
             "total_tokens": final_state["pt_tot"] + final_state["ct_tot"],
+            "supervisor_max_tokens": max(client.max_tokens, 4608 if client.enable_thinking else 900),
         },
         "messages": messages_log,
         "step_trace": step_trace,
@@ -276,11 +277,13 @@ def run_p2_langgraph_supervisor(
     """Run one Pillar 2 episode with two independent per-fleet LangGraph Supervisors."""
     t0 = time.time()
     env = make_p2_scenario(scenario_id, seed=seed)
-    # Per-fleet LangGraph supervisors use Flat_Public_Channel for inter-fleet communication
+    # Per-fleet independent LangGraph Supervisors keep private intra-fleet dispatches isolated;
+    # cross-fleet messages still travel openly if explicitly sent by a supervisor.
     graph = CoopetitionCommGraph(
         env.initial_groups, topology_mode="Flat_Public_Channel",
         mediator_pairs=env.mediator_pairs, initial_temp_groups=env.initial_temp_groups,
     )
+    graph.mirror_private_alerts = False
     if oracle_total_return is None:
         oracle_total_return = get_oracle_return_table(seed=seed).get(scenario_id)
 
@@ -430,6 +433,7 @@ def run_p2_langgraph_supervisor(
             "prompt_tokens": final_state["pt_tot"],
             "completion_tokens": final_state["ct_tot"],
             "total_tokens": final_state["pt_tot"] + final_state["ct_tot"],
+            "supervisor_max_tokens": max(client.max_tokens, 4608 if client.enable_thinking else 900),
         },
         "messages": messages_log,
         "step_trace": step_trace,

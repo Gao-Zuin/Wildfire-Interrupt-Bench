@@ -12,6 +12,8 @@ Design guarantees:
 """
 from __future__ import annotations
 
+import random
+import re
 from typing import Dict, List, Tuple
 
 from .engine import (
@@ -1128,7 +1130,108 @@ BUILDERS = {
 }
 
 
+def _apply_wildfire_seed_variation(env: WildfireInterruptEnv, seed: int) -> WildfireInterruptEnv:
+    """Apply deterministic, feasibility-preserving spatial variation when seed != 42.
+
+    Preserves seed=42 bit-for-bit, keeps UnverifiedFalse/UnverifiedReal 50/50 paired on any seed,
+    and preserves shelter (4,24), river barrier x=24..25, and staging pad (26,24).
+    """
+    if seed == 42:
+        return env
+    rng = random.Random(seed * 7919 + 31)
+    do_y_flip = bool(rng.randint(0, 1))
+    dy = rng.choice([-2, -1, 1, 2])
+    dx = rng.choice([-1, 0, 1])
+
+    def xf(x: int, y: int) -> Tuple[int, int]:
+        # Keep BASE (4,24), West Staging (5..6,24), River (24..25,*), and East Staging (26,24) invariant
+        if (x, y) in ((4, 24), (5, 24), (6, 24), (26, 24)):
+            return (x, y)
+        ny = (48 - y) if do_y_flip else y
+        if ny != 24:
+            ny = max(2, min(45, ny + dy))
+            if ny == 24:
+                ny = 23 if dy < 0 else 25
+        nx = x
+        if x not in (4, 5, 6, 24, 25, 26):
+            cand = x + dx
+            if 7 <= cand <= 45 and cand not in (24, 25) and (cand < 24) == (x < 24):
+                nx = cand
+        return (nx, ny)
+
+    def rewrite_text(txt: str) -> str:
+        def repl(m: re.Match) -> str:
+            ox, oy = int(m.group(1)), int(m.group(2))
+            nx, ny = xf(ox, oy)
+            return f"({nx},{ny})"
+        return re.sub(r"\((\d+)\s*,\s*(\d+)\)", repl, txt)
+
+    # Transform WATER tiles symmetrically
+    new_terrain = [row[:] for row in env.terrain]
+    water_coords = [(x, y) for y in range(48) for x in range(48) if env.terrain[y][x] == WATER]
+    for wx, wy in water_coords:
+        new_terrain[wy][wx] = FOREST
+    for wx, wy in water_coords:
+        nwx, nwy = xf(wx, wy)
+        if new_terrain[nwy][nwx] == FOREST:
+            new_terrain[nwy][nwx] = WATER
+    env.terrain = new_terrain
+
+    for u in env.units.values():
+        u.x, u.y = xf(u.x, u.y)
+
+    new_fires: Dict[Tuple[int, int], int] = {}
+    for (fx, fy), inten in env.fires.items():
+        nfx, nfy = xf(fx, fy)
+        new_fires[(nfx, nfy)] = max(inten, new_fires.get((nfx, nfy), 0))
+    env.fires = new_fires
+    env.fire_region_map = {xf(fx, fy): rid for (fx, fy), rid in env.fire_region_map.items()}
+
+    for reg in env.regions.values():
+        reg.center = xf(reg.center[0], reg.center[1])
+        reg.hidden_hotspots = [xf(hx, hy) for hx, hy in reg.hidden_hotspots]
+
+    for civ in env.civilians.values():
+        civ.x, civ.y = xf(civ.x, civ.y)
+
+    for u in env.units.values():
+        new_hist = []
+        for msg in u.message_history:
+            m2 = dict(msg)
+            m2["text"] = rewrite_text(m2["text"])
+            new_hist.append(m2)
+        u.message_history = new_hist
+        u.inbox_unread = [dict(m) for m in u.message_history]
+
+    for ev in env.dynamic_events:
+        p = ev.payload
+        if "center" in p and isinstance(p["center"], list) and len(p["center"]) == 2:
+            cx, cy = xf(int(p["center"][0]), int(p["center"][1]))
+            p["center"] = [cx, cy]
+        if "new_xy" in p and isinstance(p["new_xy"], list) and len(p["new_xy"]) == 2:
+            cx, cy = xf(int(p["new_xy"][0]), int(p["new_xy"][1]))
+            p["new_xy"] = [cx, cy]
+        if "hidden_hotspots" in p:
+            p["hidden_hotspots"] = [list(xf(int(h[0]), int(h[1]))) for h in p["hidden_hotspots"]]
+        if "cells" in p:
+            p["cells"] = [(xf(int(x), int(y))[0], xf(int(x), int(y))[1], inten) for x, y, inten in p["cells"]]
+        if "civilians" in p and isinstance(p["civilians"], list):
+            for cspec in p["civilians"]:
+                if "x" in cspec and "y" in cspec:
+                    cspec["x"], cspec["y"] = xf(int(cspec["x"]), int(cspec["y"]))
+        if "units" in p and isinstance(p["units"], list):
+            for uspec in p["units"]:
+                if "x" in uspec and "y" in uspec:
+                    uspec["x"], uspec["y"] = xf(int(uspec["x"]), int(uspec["y"]))
+        if "alert_text" in p:
+            p["alert_text"] = rewrite_text(p["alert_text"])
+
+    env._update_local_vision(mark_discovery_interrupt=False)
+    return env
+
+
 def make_scenario(scenario_id: str, seed: int = 42) -> WildfireInterruptEnv:
     if scenario_id not in BUILDERS:
         raise ValueError(f"Unknown scenario_id: {scenario_id}. Valid: {list(BUILDERS.keys())}")
-    return BUILDERS[scenario_id](seed=seed)
+    env = BUILDERS[scenario_id](seed=seed)
+    return _apply_wildfire_seed_variation(env, seed)

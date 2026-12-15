@@ -68,77 +68,7 @@ def _base_wf_terrain(with_river: bool = True) -> List[List[int]]:
 
 
 def _apply_p1_procedural_variation(env: WildfireInterruptEnv, seed: int) -> WildfireInterruptEnv:
-    """Apply exact symmetry-preserving y-reflection (y <-> 48 - y keeping y=24 intact) when seed != 42."""
-    if seed == 42:
-        return env
-    # Vertical reflection across the east-west axis y=24 keeps shelter (4,24) & staging (26,24) invariant,
-    # while shifting all non-midline fires, water, civilians, and units symmetrically so feasibility is preserved!
-    do_y_flip = (seed % 2 == 1) or (seed >= 1000)
-
-    def xf(x: int, y: int) -> Tuple[int, int]:
-        if not do_y_flip or y == 24:
-            return (x, y)
-        return (x, max(1, min(46, 46 - y)))
-
-    def rewrite_text(txt: str) -> str:
-        def repl(m: re.Match) -> str:
-            ox, oy = int(m.group(1)), int(m.group(2))
-            nx, ny = xf(ox, oy)
-            return f"({nx},{ny})"
-        return re.sub(r"\((\d+)\s*,\s*(\d+)\)", repl, txt)
-
-    if do_y_flip:
-        # Reflect terrain WATER tiles symmetrically across y=24
-        new_terrain = [row[:] for row in env.terrain]
-        for y in range(48):
-            for x in range(48):
-                if env.terrain[y][x] == WATER:
-                    new_terrain[y][x] = FOREST
-        for y in range(48):
-            for x in range(48):
-                if env.terrain[y][x] == WATER:
-                    _, ny = xf(x, y)
-                    new_terrain[ny][x] = WATER
-        env.terrain = new_terrain
-
-    for u in env.units.values():
-        u.x, u.y = xf(u.x, u.y)
-
-    new_fires: Dict[Tuple[int, int], int] = {}
-    for (fx, fy), inten in env.fires.items():
-        nfx, nfy = xf(fx, fy)
-        new_fires[(nfx, nfy)] = max(inten, new_fires.get((nfx, nfy), 0))
-    env.fires = new_fires
-    env.fire_region_map = {xf(fx, fy): rid for (fx, fy), rid in env.fire_region_map.items()}
-
-    for reg in env.regions.values():
-        rx, ry = xf(reg.center[0], reg.center[1])
-        reg.center = (rx, ry)
-        reg.hidden_hotspots = [xf(hx, hy) for hx, hy in reg.hidden_hotspots]
-
-    for civ in env.civilians.values():
-        civ.x, civ.y = xf(civ.x, civ.y)
-
-    for uid, u in env.units.items():
-        new_hist = []
-        for msg in u.message_history:
-            m2 = dict(msg)
-            m2["text"] = rewrite_text(m2["text"])
-            new_hist.append(m2)
-        u.message_history = new_hist
-        u.inbox_unread = [dict(m) for m in u.message_history]
-
-    for ev in env.dynamic_events:
-        p = ev.payload
-        if "center" in p and isinstance(p["center"], list) and len(p["center"]) == 2:
-            cx, cy = xf(int(p["center"][0]), int(p["center"][1]))
-            p["center"] = [cx, cy]
-        if "hidden_hotspots" in p:
-            p["hidden_hotspots"] = [list(xf(int(h[0]), int(h[1]))) for h in p["hidden_hotspots"]]
-        if "cells" in p:
-            p["cells"] = [(xf(int(x), int(y))[0], xf(int(x), int(y))[1], inten) for x, y, inten in p["cells"]]
-        if "alert_text" in p:
-            p["alert_text"] = rewrite_text(p["alert_text"])
+    """Multi-seed spatial variation is now applied directly in `wildfire_bench.scenarios.make_scenario`."""
     return env
 
 
