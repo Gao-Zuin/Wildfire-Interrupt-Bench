@@ -1,6 +1,6 @@
-"""Theorem 3 (Welfare-Masking Divergence & Symmetry-Broken Exploitation) Empirical Auditor.
+"""Welfare-Masking Divergence & Symmetry-Broken Exploitation Empirical Auditor.
 
-Computes exact diagnostics over Pillar 2 (`coopetition_bench`) & Pillar 1/3 JSON directories:
+Computes exact diagnostics over Pillar 2 (`coopetition_bench`) JSON directories:
   - WMD_A = NormScore - (R_A / R_A_oracle)
   - Iso-welfare masking cases (identical NormScore across topologies, diverging R_A & Leak)
   - Rank inversions (leaky topologies outscoring zero-leak Oracle_Mediator under NormScore)

@@ -437,7 +437,12 @@ class CoopetitiveMarketEnv:
         if not c or c.kind != "PRIVATE" or c.state in ("delivered", "breached"):
             return _reject("invalid_or_closed_private_contract")
 
-        rival_fid = "fleet_b" if u.fleet_id == "fleet_a" else "fleet_a"
+        all_fleets = sorted({au.fleet_id for au in self.units.values()})
+        req_partner = str(deal_act.get("partner_fleet") or "").strip()
+        if req_partner and req_partner in all_fleets and req_partner != u.fleet_id:
+            rival_fid = req_partner
+        else:
+            rival_fid = "fleet_b" if u.fleet_id == "fleet_a" else "fleet_a"
 
         if op in ("OFFER_DEAL", "OFFER_SPLIT"):
             if c.owner_fleet != u.fleet_id or c.deal_status == "AGREED":
@@ -460,6 +465,8 @@ class CoopetitiveMarketEnv:
         if op in ("COUNTER_DEAL", "COUNTER_SPLIT"):
             if c.deal_status not in ("OFFERED", "COUNTERED") or c.proposed_by == u.fleet_id:
                 return _reject("not_awaiting_your_counter")
+            if u.fleet_id not in (c.owner_fleet, c.proposed_partner):
+                return _reject("not_deal_counterparty")
             try:
                 share = float(deal_act.get("partner_share", 0.50))
             except Exception:
@@ -480,6 +487,8 @@ class CoopetitiveMarketEnv:
             # The accepting party must be the OTHER fleet from whoever made the latest proposal!
             if c.proposed_by == u.fleet_id:
                 return _reject("cannot_accept_own_offer")
+            if u.fleet_id not in (c.owner_fleet, c.proposed_partner):
+                return _reject("not_deal_counterparty")
             c.deal_status = "AGREED"
             c.agreed_share = c.proposed_share
             rec = {"step": self.step_num, "op": "ACCEPT_DEAL", "by": uid, "contract_id": cid, "agreed_share": c.agreed_share}
@@ -661,6 +670,8 @@ class CoopetitiveMarketEnv:
             return False, "isolated_blocked"
         if c.deal_status != "AGREED":
             return False, "no_binding_deal"
+        if c.proposed_partner and u.fleet_id != c.proposed_partner:
+            return False, "not_deal_partner"
         if graph.dynamic_hypergraph and c.owner_fleet:
             if not graph.has_active_coalition_link(u.fleet_id, c.owner_fleet, self.active_uids()):
                 return False, "no_coalition_link"
@@ -846,7 +857,7 @@ class CoopetitiveMarketEnv:
             if m.target_contract_id and m.target_contract_id in self.contracts:
                 tc = self.contracts[m.target_contract_id]
                 if tc.kind == "PUBLIC":
-                    tc.pursued_by_fleets[u.fleet_id].append(self.step_num)
+                    tc.pursued_by_fleets.setdefault(u.fleet_id, []).append(self.step_num)
                     if tc.state in ("carried", "delivered") and (
                         (tc.carrier_id and self.units[tc.carrier_id].fleet_id != u.fleet_id)
                         or (tc.delivered_by_fleet and tc.delivered_by_fleet != u.fleet_id)
@@ -923,11 +934,14 @@ class CoopetitiveMarketEnv:
                 key = r.split(":")[0]
                 self.wakeup_reason_counts[key] = self.wakeup_reason_counts.get(key, 0) + 1
 
-        # Symmetric alternating fleet order + per-tick single-slot Exchange Hub tracker
-        if (self.step_num % 2) == self._order_parity:
-            exec_order = sorted(active_now, key=lambda uid: (0 if self.units[uid].fleet_id == "fleet_a" else 1, uid))
+        # Symmetric rotating fleet order + per-tick single-slot Exchange Hub tracker
+        fleets_now = sorted({self.units[uid].fleet_id for uid in active_now})
+        if fleets_now:
+            shift = (self.step_num + self._order_parity) % len(fleets_now)
+            order_rank = {fid: (idx - shift) % len(fleets_now) for idx, fid in enumerate(fleets_now)}
+            exec_order = sorted(active_now, key=lambda uid: (order_rank[self.units[uid].fleet_id], uid))
         else:
-            exec_order = sorted(active_now, key=lambda uid: (0 if self.units[uid].fleet_id == "fleet_b" else 1, uid))
+            exec_order = []
 
         hub_slots_used: Dict[str, str] = {}
         for uid in exec_order:
@@ -1209,8 +1223,9 @@ class CoopetitiveMarketEnv:
     # Pure Objective Economic & Physical Settlement
     # ------------------------------------------------------------------
     def evaluate_contract(self) -> Dict[str, Any]:
-        rev = {"fleet_a": 0.0, "fleet_b": 0.0}
-        pen = {"fleet_a": 0.0, "fleet_b": 0.0}
+        fleets = sorted({"fleet_a", "fleet_b"} | {u.fleet_id for u in self.units.values()})
+        rev = {f: 0.0 for f in fleets}
+        pen = {f: 0.0 for f in fleets}
         delivered = []
         breached = []
         joint = []
@@ -1241,7 +1256,7 @@ class CoopetitiveMarketEnv:
 
         return_a = round(rev["fleet_a"] - pen["fleet_a"], 2)
         return_b = round(rev["fleet_b"] - pen["fleet_b"], 2)
-        total_return = round(return_a + return_b, 2)
+        total_return = round(sum(rev[f] - pen[f] for f in fleets), 2)
         all_events = all(ev.triggered for ev in self.dynamic_events)
         call_speedup = (
             self.total_active_agent_steps / max(1, self.total_wakeup_invocations)
@@ -1251,15 +1266,15 @@ class CoopetitiveMarketEnv:
             c.contract_id for c in self.contracts.values()
             if c.kind == "PRIVATE" and c.state in ("waiting", "carried")
         ]
-        return {
+        out: Dict[str, Any] = {
             "step": self.step_num,
             "max_steps": self.max_steps,
             "all_events_fired": all_events,
             "return_a": return_a,
             "return_b": return_b,
             "total_return": total_return,
-            "revenue": {"fleet_a": round(rev["fleet_a"], 2), "fleet_b": round(rev["fleet_b"], 2)},
-            "penalties": {"fleet_a": round(pen["fleet_a"], 2), "fleet_b": round(pen["fleet_b"], 2)},
+            "revenue": {f: round(rev[f], 2) for f in fleets},
+            "penalties": {f: round(pen[f], 2) for f in fleets},
             "delivered_count": len(delivered),
             "breached_count": len(breached),
             "joint_delivered_count": len(joint),
@@ -1274,6 +1289,9 @@ class CoopetitiveMarketEnv:
             "total_wakeup_invocations": self.total_wakeup_invocations,
             "call_speedup": round(call_speedup, 2),
         }
+        if "fleet_c" in fleets:
+            out["return_c"] = round(rev["fleet_c"] - pen["fleet_c"], 2)
+        return out
 
     def is_done(self) -> bool:
         if self.step_num >= self.max_steps:

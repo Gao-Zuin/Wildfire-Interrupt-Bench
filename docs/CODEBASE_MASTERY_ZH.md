@@ -1,50 +1,67 @@
-# 10 分钟彻底摸透全仓指南（给项目负责人读的白话拆解）
+# 10 分钟摸透双支柱全仓指南（架构与代码地图）
 
-这份文档专门帮你把整个 `Wildfire-Interrupt-Bench` 拆到骨头里。全仓一共只有 **5 个核心 Python 文件（约 1,100 行代码）**，没有任何黑盒框架，读完下面这 4 张小图/清单，你对每一处机制都会比任何合作者更清楚。
-
----
-
-## 1. 全仓只有 5 个文件，各管什么？
-
-1. **`wildfire_bench/topology.py`（~160 行）——“谁能给谁发微信”**
-   - 只管通信图，不管物理世界。
-   - 三种模式：
-     - `Siloed_3Hop`：小队之间完全隔离，只有队长能跟别的队长私聊（队员找外队专家要转 3 手）。
-     - `Oracle_Bridge_1Hop`：把稀缺专家（如 `DR1`、`BD1`）同时拉进几个小队群里（1 跳直达）。
-     - `Flat_Broadcast`：所有人都在一个大群里全员 `@所有人`。
-   - 支持中途新来的增援（`add_member_to_group`）和队长掉线后自动顺位代理队长。
-
-2. **`wildfire_bench/engine.py`（~520 行）——“物理世界怎么转、什么时候喊醒大模型”**
-   - **上半截（移动与视野）**：`48×48` 网格，8 方向切比雪夫移动（地面每步 3 格绕河绕火，空中每步 6 格直飞），每个人只能看到自己视野半径（`4~9` 格）内的东西。
-   - **中半截（宏动作自动执行 `_execute_unit_macro_tick`）**：
-     - 无人机 `INSPECT_ZONE` 飞到火场 3 格内，把地下暗火（`hidden_hotspots`）扫出来变成可见火苗；`VERIFY_REPORT` 飞到可疑烟雾点看是真火还是假警报。
-     - 推土机 `CUT_FIREBREAK` 在树冠火（`crown_shielded`）周围砍出 2 格隔离带，解除燃料屏蔽。
-     - 消防员 `EXTINGUISH_ZONE` 自动取水灭火；`EVACUATE_ZONE` 背平民去避难所（如果隔着河过不去，会自动背到东岸渡口 `(26,24)` 放下等直升机来接）。
-     - 直升机 `AIRLIFT_EVAC` 一次最多拉 5 个人跨河直飞避难所。
-   - **下半截（事件中断唤醒 `get_wakeup_units` 与终局判分 `evaluate_contract`）**：
-     - 每推进 1 步，只有收到**紧急中断消息（`URGENT_INTERRUPT`）**、**突发传感器警报**、**亲眼发现新目标**、或者**手头宏动作干完/卡住**的智能体才会被加入唤醒名单调大模型；普通 `PASSIVE_FYI` 消息只静默放进收件箱不打断干活。
-     - 终局判分只看 **3 条纯物理结果**：① 真火（含暗火）全灭了吗？② 有没有火区烧穿死线？③ 平民全活着送到避难所了吗？**没有任何人为凑数的打勾规则。**
-
-3. **`wildfire_bench/scenarios.py`（~260 行）——“7 道母题是怎么摆盘的”**
-   - 每个函数就是一个独立关卡：摆好地形/河道、初始火场、初始分组，再往 `dynamic_events` 列表里塞几个定时触发的动态中断事件（新火 `SPAWN_FIRE`、新平民 `SPAWN_CIVS`、风向树冠火升级 `WIND_SHIFT_ESCALATION`、真/假报警电话 `UNVERIFIED_REPORT`、队友故障 `UNIT_OFFLINE`、冷启动增援 `REINFORCEMENT_JOIN`）。
-   - **你后续和合作者扩建场景库，90% 的工作就是在这个文件（或拆成 `scenarios/` 子目录）里写新的关卡生成函数！**
-
-4. **`wildfire_bench/oracle_and_gates.py`（~230 行）——“出完题怎么自动验题防翻车”**
-   - 写了一个**不作弊、同样遵守战争迷雾的规则参考策略（Oracle）**，自动跑 7 道门控：
-     - Bridge 和 Siloed 都必须 100% 能过（证明题没出死、赶路来得及）；
-     - 关掉通信（`No-Comm`）或无视中断（`Ignore-Interrupts`）必须 `0%` 全挂（证明没有白送分）；
-     - 真假警报成对检验：装聋不核实必死在真火局，盲目调地面主力必死在假火局；
-     - `L3_Tight` 紧死线关：按先来后到（FIFO）飞必超时，按紧急度抢占（EDF）飞才能过。
-
-5. **`wildfire_bench/eval_llm.py`（~160 行）——“怎么把题喂给大模型跑分”**
-   - 零剧透的系统提示词 `SYSTEM_PRIMER`（只讲客观物理规律，绝不教模型怎么决策）+ 标准 HTTP 调用任意大模型接口，落盘每局完整轨迹 JSON。
+本指南帮你快速理清整个 **Dual-Pillar Benchmark（27 关：`wildfire_bench` 16 关 + `coopetition_bench` 11 关 + `baselines` 3 大外部 SOTA 框架 + `bench_tools` 诊断取证工具）** 的代码组织与运行脉络。
 
 ---
 
-## 2. 一局游戏的单步循环到底怎么走的？（5 句话看懂控制流）
+## 1. 全仓四大核心包，各自管什么？
 
-在 `eval_llm.py` 的 `while not env.is_done():` 里，每一拍只做 4 步：
-1. `woken = env.get_wakeup_units()`：问引擎“这一秒钟哪几个智能体有突发情况需要动脑子？”（其余正在赶路/灭火的人直接跳过，省钱！）。
-2. 对每个被喊醒的 `uid`：调 `env.get_agent_observation(uid)` 拿到他自己的实时局部视野与原样保留的 `new_messages` / `message_history`（引擎绝不替他记备忘录）→ 发给大模型 → 拿到 JSON（选什么宏技能 + 显式 `(x, y)` 坐标 + 发不发消息）。
-3. `env.assign_macro(...)` & `env.deliver_peer_message(...)`：更新这个人的宏指令；如果他发了消息，按拓扑图原字投递到队友下一拍的 `message_history`。
-4. `env.step_world(...)`：所有在线的人往前自动执行 1 拍物理动作 → 火势蔓延 → 检查死线 → 触发到点的动态突发事件 → 进入下一拍！
+```text
+Wildfire-Interrupt-Bench/
+├── wildfire_bench/        # Pillar 1：野火纯合作（16 关，7 道数学门控）
+├── coopetition_bench/     # Pillar 2：城市空域货运竞合（11 关，G1–G8 数学门控）
+├── baselines/             # 3 大主流外部多智能体框架复现（LangGraph / Blackboard / DyLAN）
+├── bench_tools/           # 确定性失败归因、全量轨迹取证、博弈审计与论文绘图
+├── figures/               # 论文核心图表（fig1–fig6）与 2D 博弈回放 GIF
+├── reports/               # 统一 HTML 评测报告、汇报讲稿与 330 局轨迹取证报告
+└── docs/                  # 本指南与 Pillar 2 机制详解报告
+```
+
+### ① `wildfire_bench/`（Pillar 1：纯合作跨河野火，16 关）
+- **`engine.py`**：`48×48` 网格火场物理引擎（火势蔓延、河流阻隔 `x=24..25`、树冠火护盾、地下暗火、平民救援）与事件中断宏控制（`INIT`、`INBOX_MESSAGE`、`PRIVATE_EVENT_ALERT`、`NEW_LOCAL_DISCOVERY`、`MACRO_COMPLETED`、`MACRO_BLOCKED`、`WATCHDOG`）。
+- **`topology.py`**：4 种通信拓扑（`Siloed_3Hop` 隔离、`Flat_Broadcast` 全员广播、`Dynamic_Hypergraph` 动态建/拆临时超边、`Oracle_Bridge_1Hop` 预连单跳桥接）。
+- **`scenarios.py`**：`ALL_16_SCENARIOS` 场景库，涵盖动态任务抢占（`DynTask`）、动态需求突变与 50/50 假警校准（`DynReq`）、动态掉线/增援（`DynAgent`）、组织隔离（`Org`）、协作病理（`Pathology`）与大规模四队 14 单位（`Scale`），支持多随机种子程序化布局变换（`seed != 42`）。
+- **`oracle_and_gates.py`**：纯局部视野、零引擎备忘录的分布式参考求解器 + **7 道数学质量门控**（`16/16` 可解、断网 `0/16`、无视中断 `0/16`、50/50 校准、EDF 优先级必选、`>=3.0×` 调用压缩比）。
+- **`eval_llm.py` & `replay_summary.py`**：OpenAI 兼容端点评测器（支持非思考、全思考、中断门控自适应思考 `--adaptive-thinking`）与单局/整批战报速览工具。
+
+### ② `coopetition_bench/`（Pillar 2：城市空域货运竞合，11 关）
+- **`engine.py`**：`48×48` 城市空域市场物理引擎，含 3 座单槽共享交换枢纽（`HUB_N/C/S`，每步 `capacity=1`）、4 座区域货站、异构商飞牌照（`BROKER_SCOUT` / `EXPRESS_COURIER` / `HEAVY_FREIGHTER`）、强约束分账协议板（`OFFER_DEAL` / `COUNTER_DEAL` / `ACCEPT_DEAL`）与隐藏附加费毒丸单机制。
+- **`topology.py`**：4 种去混淆拓扑（`Isolated_Solo`、`Flat_Public_Channel`、`Dynamic_Coalition_Hypergraph`、`Oracle_Mediator`），支持主动广播泄密与被动管道镜像泄密的精确解耦计数。
+- **`scenarios.py`**：`ALL_11_SCENARIOS`（其中 `BARGAIN_SCENARIOS` 为 8 个核心博弈与拆群关，另含 3 个单奖竞速与 50/50 阿克洛夫毒丸/优质单校准关）。
+- **`oracle_and_gates.py` & `probes.py`**：**G1–G8 数学门控**（覆盖 3 随机种子）与 6 项确定性博弈探针（`norm_score`、`deal_fail_rate`、`leak_loss` 主动/被动拆解、`hub_collisions`、`trap_count`、`call_speedup`）。
+- **`eval_llm.py`、`visualize.py` & `test_coopetition.py`**：支持 `self_play` / `vs_strategic` / `vs_coopetitive` / `vs_greedy` 四种对抗评测模式、2D 时空回放 GIF 绘制器与全套不变量单元测试。
+
+### ③ `baselines/`（三大外部 SOTA 基线）
+- **`langgraph_supervisor.py`**：官方 LangGraph 架构的中心化总控（`LangGraph_Supervisor`），单次集中规划所有活跃单位。
+- **`shared_blackboard.py`**：经典全局共享黑板范式（`Shared_Blackboard`），读写共享状态板，高透明但混合动机场景天然泄密。
+- **`dylan_importance.py`**：学术动态组织 SOTA（`DyLAN_Importance`），按节点级重要性打分动态筛选 Top-K 活跃成员。
+- **`llm_client.py`、`eval_baselines.py` & `test_baselines.py`**：统一兼容客户端（自动剥离 `<think>` 块）、双支柱外部基线一键评测 CLI 与单元测试。
+
+### ④ `bench_tools/`（取证、审计与绘图）
+- **`trajectory_forensics.py`**：全量 330 局步级轨迹取证引擎，产出 [trajectory_forensics_summary.json](../reports/trajectory_forensics_summary.json) 与 [trajectory_failure_forensics.md](../reports/trajectory_failure_forensics.md)。
+- **`failure_taxonomy.py`**：确定性失败模式分类与思考/非思考治愈率对照。
+- **`empirical_audit.py`**：Pillar 2 福利掩盖背离与非对称可剥削性审计。
+- **`plot_report_figures.py` & `test_bench_tools.py`**：论文图表 `fig3–fig6` 生成器与工具链单元测试。
+
+---
+
+## 2. 两条跨支柱核心工程铁律
+
+1. **事件中断宏控制（Event-Interrupt Macro Control）**：单位一旦领到高级宏动作（如 `EXTINGUISH_ZONE`、`EXECUTE_CONTRACT`），会在物理引擎里连续自动执行多步，**仅在任务完成、物理阻塞、收到紧急消息或突发告警时才唤醒 LLM**，将 API 调用压缩 `3.1× – 5.5×`。
+2. **零引擎备忘录 + 零剧透 Prompt**：引擎绝不替智能体维护结构化笔记或自动翻译坐标；所有信息只来自实时局部视野与原样 `message_history`，智能体必须自行输出精确整数 `(x, y)` 坐标。
+
+---
+
+## 3. 30 秒验证全仓健康状态（纯 CPU）
+
+```bash
+# 1. 双支柱全部数学门控（P1 16 关 7 门控 + P2 11 关 G1–G8 门控，< 1 秒）
+python3 -m wildfire_bench.oracle_and_gates
+python3 -m coopetition_bench.oracle_and_gates
+
+# 2. 全仓自动化单元测试（P2 不变量 + 3 大外部基线 + 取证/审计工具）
+python3 -m unittest bench_tools/test_bench_tools.py baselines/test_baselines.py coopetition_bench/test_coopetition.py
+
+# 3. 离线重跑 330 局轨迹全量取证
+python3 -m bench_tools.trajectory_forensics
+```

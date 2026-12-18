@@ -29,7 +29,7 @@ from baselines.dylan_importance import (
     run_p2_dylan_importance,
     select_dylan_cohort,
 )
-from wildfire_bench.scenarios import ALL_16_SCENARIOS, BASELINE_STRESS_2_SCENARIOS
+from wildfire_bench.scenarios import ALL_16_SCENARIOS, ALL_17_SCENARIOS, ALL_19_SCENARIOS, BASELINE_STRESS_2_SCENARIOS, OVERLOAD_1_SCENARIO
 from wildfire_bench.oracle_and_gates import run_all_7_gates
 from coopetition_bench.oracle_and_gates import run_all_8_gates
 
@@ -131,13 +131,41 @@ class TestExternalBaselinesAndNewScenarios(unittest.TestCase):
         self.assertNotIn("partner_uid", P2_SUPERVISOR_PRIMER)
         self.assertIn("EXECUTE_CONTRACT", P2_SUPERVISOR_PRIMER)
 
+    def test_supervisor_dispatch_cap_defers_excess_orders(self):
+        def _active_sup(sys_p: str, usr_p: str) -> str:
+            import re
+            uids = re.findall(r'"([A-Z]+[0-9]+)"', usr_p)
+            orders = {u: {"skill": "INSPECT_ZONE" if u.startswith("DR") else "EXTINGUISH_ZONE", "x": 10, "y": 10, "msg_type": "NONE", "msg_to": "ALL", "msg": ""} for u in set(uids)}
+            return json.dumps({"orders": orders})
+
+        c = OpenAICompatClient(mock_fn=_active_sup)
+        r = run_p1_langgraph_supervisor("WF_Scale_L3_MultiFrontOverload", c, seed=42, supervisor_dispatch_cap=2)
+        self.assertEqual(r["llm_usage"]["supervisor_dispatch_cap"], 2)
+        self.assertGreater(r["llm_usage"]["deferred_dispatches"], 0)
+
+    def test_p2_baselines_match_mode_and_three_fleets(self):
+        c_sup = OpenAICompatClient(mock_fn=_mock_p2_supervisor)
+        c_ag = OpenAICompatClient(mock_fn=_mock_agent)
+        for fn, cl, expected_topo in [
+            (run_p2_langgraph_supervisor, c_sup, "LangGraph_Supervisor"),
+            (run_p2_shared_blackboard, c_ag, "Shared_Blackboard"),
+            (run_p2_dylan_importance, c_ag, "DyLAN_Importance"),
+        ]:
+            res = fn("CP_Org_L3_TriFleetSelectiveCoalition", cl, seed=42, match_mode="vs_strategic")
+            self.assertEqual(res["topology"], expected_topo)
+            self.assertEqual(res["match_mode"], "vs_strategic")
+            self.assertIn("return_c", res["evaluation"])
+            self.assertIn("norm_score", res["probes"])
+
     def test_new_scenarios_pass_all_gates(self):
         self.assertEqual(len(ALL_16_SCENARIOS), 16)
+        self.assertEqual(len(ALL_17_SCENARIOS), 17)
         self.assertEqual(len(BASELINE_STRESS_2_SCENARIOS), 2)
-        p1_gates = run_all_7_gates(seed=42, verbose=False, scenarios=ALL_16_SCENARIOS)
-        self.assertTrue(p1_gates["all_7_gates_pass"], f"P1 16-scenario gates failed: {p1_gates}")
+        self.assertEqual(len(OVERLOAD_1_SCENARIO), 1)
+        p1_gates = run_all_7_gates(seed=42, verbose=False, scenarios=ALL_19_SCENARIOS)
+        self.assertTrue(p1_gates["all_7_gates_pass"], f"P1 19-scenario gates failed: {p1_gates}")
         p2_gates = run_all_8_gates(seed=42, verbose=False)
-        self.assertTrue(p2_gates["all_8_gates_pass"], f"P2 11-scenario gates failed: {p2_gates}")
+        self.assertTrue(p2_gates["all_8_gates_pass"], f"P2 14-scenario gates failed: {p2_gates}")
 
 
 if __name__ == "__main__":

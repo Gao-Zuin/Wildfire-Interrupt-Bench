@@ -6,16 +6,17 @@ import argparse
 import json
 import re
 import time
+import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import Any, Dict, List, Tuple
 
-from .scenarios import ALL_11_SCENARIOS, ALL_14_SCENARIOS, ALL_7_SCENARIOS, make_scenario
+from .scenarios import ALL_11_SCENARIOS, ALL_14_SCENARIOS, ALL_16_SCENARIOS, ALL_17_SCENARIOS, ALL_19_SCENARIOS, ALL_7_SCENARIOS, make_scenario
 from .topology import TOPOS_3, TOPOS_4, WildfireCommGraph
 
 ROLE_SKILL_DOCS = {
-    "DRONE": 'INSPECT_ZONE(x, y) [thermal-scan zone within dist 3 to surface hidden hotspots]; VERIFY_REPORT(x, y) [inspect unconfirmed smoke report]; KEEP; HOLD',
+    "DRONE": 'INSPECT_ZONE(x, y) [fly over rivers speed=7 to (x, y) and thermal-scan within dist 3 to surface hidden hotspots]; VERIFY_REPORT(x, y) [fly over rivers speed=7 to (x, y) and inspect unconfirmed smoke report]; KEEP; HOLD',
     "FIREFIGHTER": 'EXTINGUISH_ZONE(x, y) [move/refill/spray surface fires]; EVACUATE_ZONE(x, y) [deliver civilians to BASE, or stage at riverbank pad (26,24) if river blocks path]; KEEP; HOLD',
     "BULLDOZER": 'CUT_FIREBREAK(x, y, count=2) [cut 2 fuelbreak tiles around crown-shielded fire so water can clear core]; KEEP; HOLD',
     "HELICOPTER": 'AIRLIFT_EVAC(x, y) [fly over rivers speed=6, carry up to 5 civilians to BASE]; EXTINGUISH_ZONE(x, y) [aerial water drop]; KEEP; HOLD',
@@ -136,8 +137,28 @@ class WildfireBenchmarkRunner:
             method="POST",
         )
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({})) if ("127.0.0.1" in self.base_url or "localhost" in self.base_url) else urllib.request.build_opener()
-        with opener.open(req, timeout=120) as resp:
-            body = json.loads(resp.read().decode("utf-8"))
+        try:
+            with opener.open(req, timeout=120) as resp:
+                body = json.loads(resp.read().decode("utf-8"))
+        except urllib.error.HTTPError as e:
+            if e.code != 400:
+                raise
+            err_txt = e.read().decode("utf-8", errors="replace")
+            m = re.search(r"maximum context length is (\d+) tokens.*?\((\d+) in the messages", err_txt, flags=re.S)
+            if not m:
+                raise
+            avail = int(m.group(1)) - int(m.group(2)) - 64
+            if avail < 64:
+                return {}, int(m.group(2)), 0, True
+            payload["max_tokens"] = avail
+            req2 = urllib.request.Request(
+                f"{self.base_url}/chat/completions",
+                data=json.dumps(payload).encode("utf-8"),
+                headers={"Content-Type": "application/json", "Authorization": f"Bearer {self.api_key}"},
+                method="POST",
+            )
+            with opener.open(req2, timeout=120) as resp:
+                body = json.loads(resp.read().decode("utf-8"))
         raw = body["choices"][0]["message"].get("content") or ""
         parsed = _parse_json(raw)
         usage = body.get("usage") or {}
@@ -227,7 +248,7 @@ def main():
     ap.add_argument("--model", required=True)
     ap.add_argument("--api-key", default="EMPTY")
     ap.add_argument("--tag", default="eval")
-    ap.add_argument("--scenarios", nargs="+", default=ALL_14_SCENARIOS)
+    ap.add_argument("--scenarios", nargs="+", default=ALL_19_SCENARIOS)
     ap.add_argument("--topos", nargs="+", default=TOPOS_4)
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--workers", type=int, default=4)

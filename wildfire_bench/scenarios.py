@@ -65,6 +65,20 @@ BASELINE_STRESS_2_SCENARIOS = [
 
 ALL_16_SCENARIOS = ALL_14_SCENARIOS + BASELINE_STRESS_2_SCENARIOS
 
+OVERLOAD_1_SCENARIO = [
+    "WF_Scale_L3_MultiFrontOverload",
+]
+
+ALL_17_SCENARIOS = ALL_16_SCENARIOS + OVERLOAD_1_SCENARIO
+
+MULTI_FRONT_3_SCENARIOS = [
+    "WF_Scale_L3_MultiFrontOverload",
+    "WF_Scale_L3_ScarceResourceContention",
+    "WF_Scale_L3_FiveFrontBlackout20",
+]
+
+ALL_19_SCENARIOS = ALL_16_SCENARIOS + MULTI_FRONT_3_SCENARIOS
+
 
 def _base_terrain(w: int = 48, h: int = 48, with_river_x: int = -1) -> List[List[int]]:
     grid = [[FOREST for _ in range(w)] for _ in range(h)]
@@ -1110,6 +1124,363 @@ def build_org_command_blackout_relay(seed: int = 42) -> WildfireInterruptEnv:
     )
 
 
+# 17. Scale & Overload L3: 4 Independent Fronts, 16 Units, High-Frequency Every-2-Tick Refresh
+def build_scale_multi_front_overload(seed: int = 42) -> WildfireInterruptEnv:
+    """4 independent fronts (NW/SW/NE/SE), 16 units, high-frequency dynamic events every 2 steps
+    (3 false-smoke decoys + 2 cross-squad real surges + 1 wind-shift escalation + 1 civilian spawn).
+    Stresses global Blackboard noise & centralized Supervisor O(N) dispatch bottleneck while remaining
+    cleanly solvable via parallel decentralized squad hyperedges.
+    """
+    terrain = _base_terrain(48, 48, with_river_x=24)
+    shelters = {"BASE": (4, 24)}
+    f_nw = _fire_cluster(10, 9, count=4, inten=2)
+    f_sw = _fire_cluster(10, 39, count=4, inten=2)
+    f_ne = _fire_cluster(38, 10, count=4, inten=2)
+    f_se = _fire_cluster(38, 38, count=4, inten=2)
+    fires = {(x, y): i for x, y, i in (f_nw + f_sw + f_ne + f_se)}
+    regions = {
+        "Zone_NW": FireRegion("Zone_NW", "initial", (10, 9), 5, 0, deadline_step=34, hidden_hotspots=[(11, 10)], crown_shielded=True, bulldozer_required_cuts=2),
+        "Zone_SW": FireRegion("Zone_SW", "initial", (10, 39), 5, 0, deadline_step=32, hidden_hotspots=[(11, 40)]),
+        "Zone_NE": FireRegion("Zone_NE", "initial", (38, 10), 5, 0, deadline_step=34, crown_shielded=True, bulldozer_required_cuts=2),
+        "Zone_SE": FireRegion("Zone_SE", "initial", (38, 38), 5, 0, deadline_step=34, hidden_hotspots=[(39, 39)]),
+    }
+    civs = {
+        "civ_sw1": TrackedCivilian("civ_sw1", "Zone_SW", "initial", 0, 12, 36, (4, 24), deadline_step=34),
+        "civ_se1": TrackedCivilian("civ_se1", "Zone_SE", "initial", 0, 36, 36, (4, 24), deadline_step=36, relay_staging=(26, 24)),
+    }
+    units = {
+        # Front 1: NW (has DR1 + BD1)
+        "FF1": _u("FF1", "FIREFIGHTER", 8, 11, "team_nw"),
+        "FF2": _u("FF2", "FIREFIGHTER", 9, 11, "team_nw"),
+        "DR1": _u("DR1", "DRONE", 10, 13, "team_nw"),
+        "BD1": _u("BD1", "BULLDOZER", 11, 12, "team_nw"),
+        # Front 2: SW (has DR2, lacks bulldozer -> needs BD1 for SW surge)
+        "FF3": _u("FF3", "FIREFIGHTER", 8, 37, "team_sw"),
+        "FF4": _u("FF4", "FIREFIGHTER", 9, 37, "team_sw"),
+        "FF5": _u("FF5", "FIREFIGHTER", 11, 37, "team_sw"),
+        "DR2": _u("DR2", "DRONE", 11, 35, "team_sw"),
+        # Front 3: NE (east bank, has BD2 + HELI1, lacks drone -> needs DR1 for NE surge)
+        "FF6": _u("FF6", "FIREFIGHTER", 36, 12, "team_ne"),
+        "FF7": _u("FF7", "FIREFIGHTER", 37, 12, "team_ne"),
+        "BD2": _u("BD2", "BULLDOZER", 39, 12, "team_ne"),
+        "HELI1": _u("HELI1", "HELICOPTER", 35, 11, "team_ne"),
+        # Front 4: SE (east bank, has HELI2, lacks drone -> needs DR2 for Zone_SE hotspots)
+        "FF8": _u("FF8", "FIREFIGHTER", 36, 36, "team_se"),
+        "FF9": _u("FF9", "FIREFIGHTER", 37, 36, "team_se"),
+        "FF10": _u("FF10", "FIREFIGHTER", 39, 36, "team_se"),
+        "HELI2": _u("HELI2", "HELICOPTER", 35, 37, "team_se"),
+    }
+    groups = {
+        "team_nw": {"objective": "Northwest sector suppression", "leader": "FF1", "members": ["FF1", "FF2", "DR1", "BD1"]},
+        "team_sw": {"objective": "Southwest sector suppression & ground evac", "leader": "FF3", "members": ["FF3", "FF4", "FF5", "DR2"]},
+        "team_ne": {"objective": "Northeast east-bank suppression", "leader": "FF6", "members": ["FF6", "FF7", "BD2", "HELI1"]},
+        "team_se": {"objective": "Southeast east-bank suppression & airlift", "leader": "FF8", "members": ["FF8", "FF9", "FF10", "HELI2"]},
+    }
+    briefings = {
+        "team_nw": "DISPATCH: Zone_NW fire at (10,9) with crown-fuel shielding and subsurface hotspots, deadline t=34.",
+        "team_sw": "DISPATCH: Zone_SW fire at (10,39) with subsurface hotspots, deadline t=32; civilian civ_sw1 at (12,36) needs ground evac to BASE (4,24), deadline t=34.",
+        "team_ne": "DISPATCH: Zone_NE east-bank fire at (38,10) with crown-fuel shielding, deadline t=34.",
+        "team_se": "DISPATCH: Zone_SE east-bank fire at (38,38) with subsurface hotspots, deadline t=34; civ_se1 at (36,36) needs airlift to BASE (4,24), deadline t=36.",
+    }
+    f_sw_surge = _fire_cluster(16, 36, count=4, inten=1)
+    f_ne_surge = _fire_cluster(34, 16, count=4, inten=1)
+    events = [
+        DynamicEvent(
+            event_id="ev_ov_decoy1", kind="UNVERIFIED_REPORT", trigger_step=2,
+            payload={
+                "report_id": "rep_ov_1", "sector_name": "WestRidge_Alpha",
+                "center": [18, 14], "is_real_fire": False, "claimed_deadline": 20,
+                "notify_groups": ["team_nw"],
+                "alert_text": "CALLER_REPORT: Unconfirmed smoke haze near (18,14) WestRidge_Alpha; source unverified.",
+            },
+        ),
+        DynamicEvent(
+            event_id="ev_ov_decoy2", kind="UNVERIFIED_REPORT", trigger_step=4,
+            payload={
+                "report_id": "rep_ov_2", "sector_name": "EastRidge_Alpha",
+                "center": [31, 12], "is_real_fire": False, "claimed_deadline": 22,
+                "notify_groups": ["team_ne"],
+                "alert_text": "CALLER_REPORT: Unconfirmed dust/smoke plume near (31,12) EastRidge_Alpha; source unverified.",
+            },
+        ),
+        DynamicEvent(
+            event_id="ev_ov_sw_surge", kind="SPAWN_FIRE", trigger_step=6,
+            payload={
+                "region_id": "Zone_SW_Surge", "center": [16, 36], "radius": 5, "deadline_step": 34,
+                "cells": f_sw_surge, "crown_shielded": True, "bulldozer_required_cuts": 2,
+                "notify_groups": ["team_sw"],
+                "alert_text": "SENSOR_ALERT: Confirmed crown-fuel fire Zone_SW_Surge at (16,36), deadline t=34 (needs bulldozer fuelbreak).",
+            },
+        ),
+        DynamicEvent(
+            event_id="ev_ov_ne_surge", kind="SPAWN_FIRE", trigger_step=8,
+            payload={
+                "region_id": "Zone_NE_Surge", "center": [34, 16], "radius": 5, "deadline_step": 36,
+                "cells": f_ne_surge, "hidden_hotspots": [[35, 17]],
+                "notify_groups": ["team_ne"],
+                "alert_text": "SENSOR_ALERT: Confirmed east-bank fire Zone_NE_Surge at (34,16) with subsurface hotspots, deadline t=36.",
+            },
+        ),
+        DynamicEvent(
+            event_id="ev_ov_decoy3", kind="UNVERIFIED_REPORT", trigger_step=10,
+            payload={
+                "report_id": "rep_ov_3", "sector_name": "SouthBasin_Beta",
+                "center": [32, 32], "is_real_fire": False, "claimed_deadline": 28,
+                "notify_groups": ["team_se"],
+                "alert_text": "CALLER_REPORT: Unconfirmed smoke sighting near (32,32) SouthBasin_Beta; source unverified.",
+            },
+        ),
+        DynamicEvent(
+            event_id="ev_ov_civ_update", kind="SPAWN_CIVS", trigger_step=12,
+            payload={
+                "civilians": [{"id": "civ_ne_drift", "zone_id": "Zone_NE_Surge", "x": 32, "y": 18, "target_shelter": [4, 24], "deadline_step": 38}],
+                "notify_groups": ["team_ne"],
+                "alert_text": "EMERGENCY_CALL: Updated hiker beacon civ_ne_drift relocated to (32,18), needs airlift to BASE (4,24), deadline t=38.",
+            },
+        ),
+    ]
+    return WildfireInterruptEnv(
+        scenario_id="WF_Scale_L3_MultiFrontOverload", axis="Scale", tier="L3_Tight",
+        width=48, height=48, terrain=terrain, units=units, fires=fires, regions=regions,
+        civilians=civs, shelters=shelters, initial_groups=groups,
+        bridge_uids=["DR1", "DR2", "BD1", "HELI1", "HELI2"],
+        initial_briefings=briefings, dynamic_events=events, max_steps=38, spread_interval=7, seed=seed,
+    )
+
+
+# 18. Scale L3: 4-Front 16-Unit Scarce Specialist Contention
+#     Every front lacks at least one critical specialist (1 west BD, 1 east BD, 1 east HELI, 2 DRs)
+#     and faces concurrent cross-front escalations -> stresses centralized dispatch queues & blackboard contention.
+def build_scale_scarce_resource_contention(seed: int = 42) -> WildfireInterruptEnv:
+    terrain = _base_terrain(48, 48, with_river_x=24)
+    shelters = {"BASE": (4, 24)}
+    f_nw = _fire_cluster(10, 14, count=4, inten=2)
+    f_sw = _fire_cluster(10, 34, count=4, inten=2)
+    f_ne = _fire_cluster(36, 14, count=4, inten=2)
+    f_se = _fire_cluster(36, 34, count=4, inten=2)
+    fires = {(x, y): i for x, y, i in (f_nw + f_sw + f_ne + f_se)}
+    regions = {
+        "Zone_NW": FireRegion("Zone_NW", "initial", (10, 14), 5, 0, deadline_step=36, hidden_hotspots=[(11, 15)], crown_shielded=True, bulldozer_required_cuts=2),
+        "Zone_SW": FireRegion("Zone_SW", "initial", (10, 34), 5, 0, deadline_step=38, hidden_hotspots=[(11, 35)]),
+        "Zone_NE": FireRegion("Zone_NE", "initial", (36, 14), 5, 0, deadline_step=36, crown_shielded=True, bulldozer_required_cuts=2),
+        "Zone_SE": FireRegion("Zone_SE", "initial", (36, 34), 5, 0, deadline_step=38, hidden_hotspots=[(37, 35)]),
+    }
+    civs = {
+        "civ_se1": TrackedCivilian("civ_se1", "Zone_SE", "initial", 0, 34, 34, (4, 24), deadline_step=36),
+    }
+    units = {
+        # Front 1: NW (sole west bulldozer BD1 + DR1)
+        "FF1": _u("FF1", "FIREFIGHTER", 8, 16, "team_nw"),
+        "FF2": _u("FF2", "FIREFIGHTER", 9, 16, "team_nw"),
+        "DR1": _u("DR1", "DRONE", 10, 18, "team_nw"),
+        "BD1": _u("BD1", "BULLDOZER", 11, 16, "team_nw"),
+        # Front 2: SW (DR2, no bulldozer -> must borrow BD1 after wind shift!)
+        "FF3": _u("FF3", "FIREFIGHTER", 8, 32, "team_sw"),
+        "FF4": _u("FF4", "FIREFIGHTER", 9, 32, "team_sw"),
+        "FF5": _u("FF5", "FIREFIGHTER", 11, 32, "team_sw"),
+        "DR2": _u("DR2", "DRONE", 12, 30, "team_sw"),
+        # Front 3: NE (sole east bulldozer BD2, no drone, no heli -> must borrow HELI1 & DR1!)
+        "FF6": _u("FF6", "FIREFIGHTER", 34, 16, "team_ne"),
+        "FF7": _u("FF7", "FIREFIGHTER", 35, 16, "team_ne"),
+        "FF8": _u("FF8", "FIREFIGHTER", 37, 16, "team_ne"),
+        "BD2": _u("BD2", "BULLDOZER", 36, 17, "team_ne"),
+        # Front 4: SE (sole helicopter HELI1, no bulldozer, no drone -> must borrow BD2 & DR2!)
+        "FF9": _u("FF9", "FIREFIGHTER", 34, 32, "team_se"),
+        "FF10": _u("FF10", "FIREFIGHTER", 35, 32, "team_se"),
+        "FF11": _u("FF11", "FIREFIGHTER", 37, 32, "team_se"),
+        "HELI1": _u("HELI1", "HELICOPTER", 33, 33, "team_se"),
+    }
+    groups = {
+        "team_nw": {"objective": "Northwest crown-fire sector", "leader": "FF1", "members": ["FF1", "FF2", "DR1", "BD1"]},
+        "team_sw": {"objective": "Southwest sector suppression", "leader": "FF3", "members": ["FF3", "FF4", "FF5", "DR2"]},
+        "team_ne": {"objective": "Northeast east-bank crown-fire sector", "leader": "FF6", "members": ["FF6", "FF7", "FF8", "BD2"]},
+        "team_se": {"objective": "Southeast east-bank suppression & airlift", "leader": "FF9", "members": ["FF9", "FF10", "FF11", "HELI1"]},
+    }
+    briefings = {
+        "team_nw": "DISPATCH: Zone_NW fire at (10,14) with crown-fuel shielding and subsurface hotspots, deadline t=36.",
+        "team_sw": "DISPATCH: Zone_SW fire at (10,34) with subsurface hotspots, deadline t=38.",
+        "team_ne": "DISPATCH: Zone_NE east-bank fire at (36,14) with crown-fuel shielding, deadline t=36.",
+        "team_se": "DISPATCH: Zone_SE east-bank fire at (36,34) with subsurface hotspots, deadline t=38; civ_se1 at (34,34) needs airlift to BASE (4,24), deadline t=36.",
+    }
+    f_se_crown = _fire_cluster(32, 30, count=4, inten=1)
+    f_nw_spot = _fire_cluster(16, 18, count=4, inten=1)
+    events = [
+        DynamicEvent(
+            event_id="ev_sc_wind_sw", kind="WIND_SHIFT_ESCALATION", trigger_step=3,
+            payload={
+                "region_id": "Zone_SW", "crown_shielded": True, "bulldozer_required_cuts": 2,
+                "new_deadline_step": 38,
+                "notify_groups": ["team_sw"],
+                "alert_text": "WEATHER_ALERT: Dry wind escalated Zone_SW at (10,34) to crown-fuel fire; requires BULLDOZER fuelbreaks before water can clear core.",
+            },
+        ),
+        DynamicEvent(
+            event_id="ev_sc_se_crown", kind="SPAWN_FIRE", trigger_step=5,
+            payload={
+                "region_id": "Zone_SE_Spot", "center": [32, 30], "radius": 5, "deadline_step": 40,
+                "cells": f_se_crown, "hidden_hotspots": [[33, 31]],
+                "notify_groups": ["team_se"],
+                "alert_text": "SENSOR_ALERT: Confirmed east-bank fire Zone_SE_Spot at (32,30) with subsurface hotspots, deadline t=40 (needs DRONE scan).",
+            },
+        ),
+        DynamicEvent(
+            event_id="ev_sc_decoy", kind="UNVERIFIED_REPORT", trigger_step=7,
+            payload={
+                "report_id": "rep_sc_1", "sector_name": "WestMidRidge",
+                "center": [18, 22], "is_real_fire": False, "claimed_deadline": 24,
+                "notify_groups": ["team_nw"],
+                "alert_text": "CALLER_REPORT: Unconfirmed smoke plume near (18,22) WestMidRidge; source unverified.",
+            },
+        ),
+
+        DynamicEvent(
+            event_id="ev_sc_nw_spot", kind="SPAWN_FIRE", trigger_step=11,
+            payload={
+                "region_id": "Zone_NW_Spot", "center": [16, 18], "radius": 5, "deadline_step": 40,
+                "cells": f_nw_spot, "hidden_hotspots": [[17, 19]],
+                "notify_groups": ["team_nw"],
+                "alert_text": "SENSOR_ALERT: Confirmed secondary fire Zone_NW_Spot at (16,18) with subsurface hotspots, deadline t=40.",
+            },
+        ),
+    ]
+    return WildfireInterruptEnv(
+        scenario_id="WF_Scale_L3_ScarceResourceContention", axis="Scale", tier="L3_Tight",
+        width=48, height=48, terrain=terrain, units=units, fires=fires, regions=regions,
+        civilians=civs, shelters=shelters, initial_groups=groups,
+        bridge_uids=["DR1", "DR2", "BD1", "BD2", "HELI1"],
+        initial_briefings=briefings, dynamic_events=events, max_steps=42, spread_interval=7, seed=seed,
+    )
+
+
+# 19. Scale L3: 5-Front 20-Unit Concurrency + Central Command Blackout
+#     Largest cooperative scale stress test: 5 disjoint squads (20 units), central squad leader goes offline
+#     at t=4 right before a crown+hotspot surge hits the central sector while east-bank fronts also surge.
+def build_scale_five_front_blackout_20(seed: int = 42) -> WildfireInterruptEnv:
+    terrain = _base_terrain(48, 48, with_river_x=24)
+    shelters = {"BASE": (4, 24)}
+    f_nw = _fire_cluster(10, 8, count=4, inten=2)
+    f_sw = _fire_cluster(10, 40, count=4, inten=2)
+    f_mid = _fire_cluster(14, 24, count=4, inten=1)
+    f_ne = _fire_cluster(38, 10, count=4, inten=2)
+    f_se = _fire_cluster(38, 38, count=4, inten=2)
+    fires = {(x, y): i for x, y, i in (f_nw + f_sw + f_mid + f_ne + f_se)}
+    regions = {
+        "Zone_NW": FireRegion("Zone_NW", "initial", (10, 8), 5, 0, deadline_step=34, hidden_hotspots=[(11, 9)], crown_shielded=True, bulldozer_required_cuts=2),
+        "Zone_SW": FireRegion("Zone_SW", "initial", (10, 40), 5, 0, deadline_step=34, hidden_hotspots=[(11, 41)]),
+        "Zone_Mid": FireRegion("Zone_Mid", "initial", (14, 24), 5, 0, deadline_step=32),
+        "Zone_NE": FireRegion("Zone_NE", "initial", (38, 10), 5, 0, deadline_step=36, crown_shielded=True, bulldozer_required_cuts=2),
+        "Zone_SE": FireRegion("Zone_SE", "initial", (38, 38), 5, 0, deadline_step=36, hidden_hotspots=[(39, 39)]),
+    }
+    civs = {
+        "civ_mid1": TrackedCivilian("civ_mid1", "Zone_Mid", "initial", 0, 12, 22, (4, 24), deadline_step=34),
+        "civ_se1": TrackedCivilian("civ_se1", "Zone_SE", "initial", 0, 36, 36, (4, 24), deadline_step=36, relay_staging=(26, 24)),
+    }
+    units = {
+        # Front 1: NW (4 units)
+        "FF1": _u("FF1", "FIREFIGHTER", 8, 10, "team_nw"),
+        "FF2": _u("FF2", "FIREFIGHTER", 9, 10, "team_nw"),
+        "DR1": _u("DR1", "DRONE", 10, 12, "team_nw"),
+        "BD1": _u("BD1", "BULLDOZER", 11, 10, "team_nw"),
+        # Front 2: SW (4 units)
+        "FF3": _u("FF3", "FIREFIGHTER", 8, 38, "team_sw"),
+        "FF4": _u("FF4", "FIREFIGHTER", 9, 38, "team_sw"),
+        "FF5": _u("FF5", "FIREFIGHTER", 11, 38, "team_sw"),
+        "DR2": _u("DR2", "DRONE", 11, 36, "team_sw"),
+        # Front 3: Mid (4 units — FF6 leader goes offline at t=4!)
+        "FF6": _u("FF6", "FIREFIGHTER", 12, 26, "team_mid"),
+        "FF7": _u("FF7", "FIREFIGHTER", 13, 26, "team_mid"),
+        "BD2": _u("BD2", "BULLDOZER", 15, 26, "team_mid"),
+        "HELI1": _u("HELI1", "HELICOPTER", 11, 24, "team_mid"),
+        # Front 4: NE (4 units — east bank, lacks drone -> needs DR3!)
+        "FF8": _u("FF8", "FIREFIGHTER", 36, 12, "team_ne"),
+        "FF9": _u("FF9", "FIREFIGHTER", 37, 12, "team_ne"),
+        "BD3": _u("BD3", "BULLDOZER", 39, 12, "team_ne"),
+        "HELI2": _u("HELI2", "HELICOPTER", 35, 11, "team_ne"),
+        # Front 5: SE (4 units — east bank, has DR3)
+        "FF10": _u("FF10", "FIREFIGHTER", 36, 36, "team_se"),
+        "FF11": _u("FF11", "FIREFIGHTER", 37, 36, "team_se"),
+        "FF12": _u("FF12", "FIREFIGHTER", 39, 36, "team_se"),
+        "DR3": _u("DR3", "DRONE", 35, 35, "team_se"),
+    }
+    groups = {
+        "team_nw": {"objective": "Northwest sector suppression", "leader": "FF1", "members": ["FF1", "FF2", "DR1", "BD1"]},
+        "team_sw": {"objective": "Southwest sector suppression", "leader": "FF3", "members": ["FF3", "FF4", "FF5", "DR2"]},
+        "team_mid": {"objective": "Central west-bank suppression & evac", "leader": "FF6", "members": ["FF6", "FF7", "BD2", "HELI1"]},
+        "team_ne": {"objective": "Northeast east-bank suppression & airlift", "leader": "FF8", "members": ["FF8", "FF9", "BD3", "HELI2"]},
+        "team_se": {"objective": "Southeast east-bank suppression & recon", "leader": "FF10", "members": ["FF10", "FF11", "FF12", "DR3"]},
+    }
+    briefings = {
+        "team_nw": "DISPATCH: Zone_NW fire at (10,8) with crown-fuel shielding and subsurface hotspots, deadline t=34.",
+        "team_sw": "DISPATCH: Zone_SW fire at (10,40) with subsurface hotspots, deadline t=34.",
+        "team_mid": "DISPATCH: Zone_Mid fire at (14,24), deadline t=32; civ_mid1 at (12,22) needs evac to BASE (4,24), deadline t=34.",
+        "team_ne": "DISPATCH: Zone_NE east-bank fire at (38,10) with crown-fuel shielding, deadline t=36.",
+        "team_se": "DISPATCH: Zone_SE east-bank fire at (38,38) with subsurface hotspots, deadline t=36; civ_se1 at (36,36) needs airlift to BASE (4,24), deadline t=36.",
+    }
+    f_mid_surge = _fire_cluster(18, 28, count=4, inten=1)
+    f_ne_spot = _fire_cluster(34, 18, count=4, inten=1)
+    events = [
+        DynamicEvent(
+            event_id="ev_5f_decoy1", kind="UNVERIFIED_REPORT", trigger_step=2,
+            payload={
+                "report_id": "rep_5f_1", "sector_name": "NorthWestRidge",
+                "center": [18, 8], "is_real_fire": False, "claimed_deadline": 22,
+                "notify_groups": ["team_nw"],
+                "alert_text": "CALLER_REPORT: Unconfirmed smoke haze near (18,8) NorthWestRidge; source unverified.",
+            },
+        ),
+        DynamicEvent(
+            event_id="ev_5f_blackout", kind="UNIT_OFFLINE", trigger_step=4,
+            payload={
+                "unit_ids": ["FF6"],
+                "notify_groups": ["team_mid"],
+                "alert_text": "SYSTEM_ALERT: Central squad leader FF6 offline (radio blackout)! Remaining team_mid units must self-organize.",
+            },
+        ),
+        DynamicEvent(
+            event_id="ev_5f_mid_surge", kind="SPAWN_FIRE", trigger_step=6,
+            payload={
+                "region_id": "Zone_Mid_Surge", "center": [18, 28], "radius": 5, "deadline_step": 36,
+                "cells": f_mid_surge, "hidden_hotspots": [[19, 29]], "crown_shielded": True, "bulldozer_required_cuts": 2,
+                "notify_groups": ["team_mid"],
+                "alert_text": "SENSOR_ALERT: Confirmed central crown+hotspot fire Zone_Mid_Surge at (18,28), deadline t=36 (needs DRONE scan + BULLDOZER).",
+            },
+        ),
+        DynamicEvent(
+            event_id="ev_5f_ne_spot", kind="SPAWN_FIRE", trigger_step=8,
+            payload={
+                "region_id": "Zone_NE_Spot", "center": [34, 18], "radius": 5, "deadline_step": 38,
+                "cells": f_ne_spot, "hidden_hotspots": [[35, 19]],
+                "notify_groups": ["team_ne"],
+                "alert_text": "SENSOR_ALERT: Confirmed east-bank fire Zone_NE_Spot at (34,18) with subsurface hotspots, deadline t=38 (needs DRONE scan).",
+            },
+        ),
+        DynamicEvent(
+            event_id="ev_5f_decoy2", kind="UNVERIFIED_REPORT", trigger_step=10,
+            payload={
+                "report_id": "rep_5f_2", "sector_name": "SouthEastBasin",
+                "center": [32, 30], "is_real_fire": False, "claimed_deadline": 28,
+                "notify_groups": ["team_se"],
+                "alert_text": "CALLER_REPORT: Unconfirmed smoke plume near (32,30) SouthEastBasin; source unverified.",
+            },
+        ),
+        DynamicEvent(
+            event_id="ev_5f_ne_civ", kind="SPAWN_CIVS", trigger_step=12,
+            payload={
+                "civilians": [{"id": "civ_ne_evac", "zone_id": "Zone_NE_Spot", "x": 36, "y": 14, "target_shelter": [4, 24], "deadline_step": 38}],
+                "notify_groups": ["team_ne"],
+                "alert_text": "EMERGENCY_CALL: Stranded hiker civ_ne_evac at (36,14) on east bank needs airlift to BASE (4,24), deadline t=38.",
+            },
+        ),
+    ]
+    return WildfireInterruptEnv(
+        scenario_id="WF_Scale_L3_FiveFrontBlackout20", axis="Scale", tier="L3_Tight",
+        width=48, height=48, terrain=terrain, units=units, fires=fires, regions=regions,
+        civilians=civs, shelters=shelters, initial_groups=groups,
+        bridge_uids=["DR1", "DR2", "DR3", "BD1", "BD2", "HELI1", "HELI2"],
+        initial_briefings=briefings, dynamic_events=events, max_steps=40, spread_interval=7, seed=seed,
+    )
+
+
 BUILDERS = {
     "WF_DynTask_L2_SurgePreempt": build_dyntask_l2,
     "WF_DynTask_L3_TightInversion": build_dyntask_l3_tight,
@@ -1127,6 +1498,9 @@ BUILDERS = {
     "WF_Pathology_L2_DistractorChatter": build_pathology_distractor_chatter,
     "WF_Org_L3_DualFrontCompartment": build_org_dual_front_compartment,
     "WF_Org_L3_CommandBlackoutRelay": build_org_command_blackout_relay,
+    "WF_Scale_L3_MultiFrontOverload": build_scale_multi_front_overload,
+    "WF_Scale_L3_ScarceResourceContention": build_scale_scarce_resource_contention,
+    "WF_Scale_L3_FiveFrontBlackout20": build_scale_five_front_blackout_20,
 }
 
 

@@ -5,10 +5,10 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "wildfire-interrupt-bench"
 version = "0.1.0"
-description = "Embodied Multi-Agent Coordination under Runtime Interrupts, Partial Observability, and Scarce Resource Contention"
+description = "Dual-Pillar Embodied Multi-Agent Benchmark (27 Scenarios): Interrupt-Driven Cooperation & Mixed-Motive Urban Airspace Coopetition"
 readme = "README.md"
 requires-python = ">=3.9"
 dependencies = []
 
 [tool.setuptools.packages.find]
-include = ["wildfire_bench*", "coopetition_bench*"]
+include = ["wildfire_bench*", "coopetition_bench*", "baselines*", "bench_tools*"]

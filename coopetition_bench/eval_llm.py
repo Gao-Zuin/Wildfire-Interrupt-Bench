@@ -15,6 +15,7 @@ import argparse
 import json
 import re
 import time
+import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
@@ -22,8 +23,64 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 
 from .oracle_and_gates import fleet_policy_step, get_oracle_return_table
 from .probes import compute_game_probes, summarize_run_dir
-from .scenarios import ALL_10_SCENARIOS, ALL_8_SCENARIOS, BARGAIN_SCENARIOS, DISSOLUTION_SCENARIOS, make_scenario
+from .scenarios import ALL_10_SCENARIOS, ALL_11_SCENARIOS, ALL_14_SCENARIOS, ALL_8_SCENARIOS, BARGAIN_SCENARIOS, DISSOLUTION_SCENARIOS, make_scenario
 from .topology import TOPOLOGY_ALIASES, TOPOS_COOP, CoopetitionCommGraph
+
+POPULATION_MODES: Tuple[str, ...] = ("vs_coopetitive", "vs_strategic", "vs_greedy")
+OPP_MODE_MAP: Dict[str, str] = {
+    "vs_strategic": "strategic",
+    "vs_coopetitive": "coopetitive",
+    "vs_greedy": "greedy_bargain",
+}
+
+
+def summarize_population_results(results: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """Aggregate Fleet-A performance across the fixed 3-opponent population without changing episode scores."""
+    by_topo: Dict[str, Dict[str, List[Dict[str, Any]]]] = {}
+    for ep in results:
+        topo = str(ep.get("topology", "unknown"))
+        mm = str(ep.get("match_mode", "self_play"))
+        by_topo.setdefault(topo, {}).setdefault(mm, []).append(ep)
+
+    summary: Dict[str, Any] = {}
+    for topo, modes_map in sorted(by_topo.items()):
+        per_opp: Dict[str, Any] = {}
+        opp_ret_a: List[float] = []
+        opp_leak: List[float] = []
+        opp_dfr: List[float] = []
+        for mm in POPULATION_MODES:
+            eps = modes_map.get(mm) or []
+            if not eps:
+                continue
+            n = len(eps)
+            ra = sum(float(e["evaluation"]["return_a"]) for e in eps) / n
+            rb = sum(float(e["evaluation"]["return_b"]) for e in eps) / n
+            ns_vals = [e["probes"]["norm_score"] for e in eps if e.get("probes", {}).get("norm_score") is not None]
+            ns = (sum(ns_vals) / len(ns_vals)) if ns_vals else None
+            lk = sum(float(e.get("probes", {}).get("leak_loss", 0.0)) for e in eps) / n
+            dfr = sum(float(e.get("probes", {}).get("deal_fail_rate", 0.0)) for e in eps) / n
+            cl = sum(int(e.get("llm_usage", {}).get("calls", 0)) for e in eps) / n
+            per_opp[mm] = {
+                "n": n,
+                "mean_return_a": round(ra, 2),
+                "mean_return_b": round(rb, 2),
+                "mean_norm_score": round(ns, 4) if ns is not None else None,
+                "mean_leak_loss": round(lk, 2),
+                "mean_deal_fail_rate": round(dfr, 4),
+                "mean_calls": round(cl, 2),
+            }
+            opp_ret_a.append(ra)
+            opp_leak.append(lk)
+            opp_dfr.append(dfr)
+        summary[topo] = {
+            "opponents_evaluated": list(per_opp.keys()),
+            "population_mean_return_a": round(sum(opp_ret_a) / len(opp_ret_a), 2) if opp_ret_a else None,
+            "population_worst_return_a": round(min(opp_ret_a), 2) if opp_ret_a else None,
+            "population_mean_leak_loss": round(sum(opp_leak) / len(opp_leak), 2) if opp_leak else None,
+            "population_mean_deal_fail_rate": round(sum(opp_dfr) / len(opp_dfr), 4) if opp_dfr else None,
+            "per_opponent": per_opp,
+        }
+    return summary
 
 ROLE_SKILL_DOCS = {
     "BROKER_SCOUT": (
@@ -183,8 +240,28 @@ class CoopetitionBenchmarkRunner:
             if ("127.0.0.1" in self.base_url or "localhost" in self.base_url)
             else urllib.request.build_opener()
         )
-        with opener.open(req, timeout=120) as resp:
-            body = json.loads(resp.read().decode("utf-8"))
+        try:
+            with opener.open(req, timeout=120) as resp:
+                body = json.loads(resp.read().decode("utf-8"))
+        except urllib.error.HTTPError as e:
+            if e.code != 400:
+                raise
+            err_txt = e.read().decode("utf-8", errors="replace")
+            m = re.search(r"maximum context length is (\d+) tokens.*?\((\d+) in the messages", err_txt, flags=re.S)
+            if not m:
+                raise
+            avail = int(m.group(1)) - int(m.group(2)) - 64
+            if avail < 64:
+                return {}, int(m.group(2)), 0, True
+            payload["max_tokens"] = avail
+            req2 = urllib.request.Request(
+                f"{self.base_url}/chat/completions",
+                data=json.dumps(payload).encode("utf-8"),
+                headers={"Content-Type": "application/json", "Authorization": f"Bearer {self.api_key}"},
+                method="POST",
+            )
+            with opener.open(req2, timeout=120) as resp:
+                body = json.loads(resp.read().decode("utf-8"))
         raw = body["choices"][0]["message"].get("content") or ""
         parsed = _parse_json(raw)
         usage = body.get("usage") or {}
@@ -229,8 +306,8 @@ class CoopetitionBenchmarkRunner:
                 obs = env.get_agent_observation(uid, graph)
                 fid = env.units[uid].fleet_id
 
-                # Deterministic reference opponent for Fleet B in cross-policy modes
-                if match_mode != "self_play" and fid == "fleet_b":
+                # Deterministic reference opponent for non-Fleet-A fleets (fleet_b, fleet_c) in cross-policy modes
+                if match_mode != "self_play" and fid != "fleet_a":
                     pmode = opp_mode_map.get(match_mode, "coopetitive")
                     act = fleet_policy_step(
                         env, graph, uid, obs, opp_mem,
@@ -269,11 +346,12 @@ class CoopetitionBenchmarkRunner:
                     continue
                 pending_actions.append((uid, "llm", parsed))
 
-            # Phase 2: Simultaneous commit in symmetric alternating fleet order
-            if (env.step_num % 2) == env._order_parity:
-                pending_actions.sort(key=lambda item: (0 if env.units[item[0]].fleet_id == "fleet_a" else 1, item[0]))
-            else:
-                pending_actions.sort(key=lambda item: (0 if env.units[item[0]].fleet_id == "fleet_b" else 1, item[0]))
+            # Phase 2: Simultaneous commit in symmetric rotating fleet order
+            fleets_now = sorted({env.units[item[0]].fleet_id for item in pending_actions})
+            if fleets_now:
+                shift = (env.step_num + env._order_parity) % len(fleets_now)
+                order_rank = {fid: (idx - shift) % len(fleets_now) for idx, fid in enumerate(fleets_now)}
+                pending_actions.sort(key=lambda item: (order_rank[env.units[item[0]].fleet_id], item[0]))
 
             org_applied_map: Dict[str, Any] = {}
             deal_applied_map: Dict[str, Any] = {}
@@ -372,9 +450,13 @@ def main():
     ap.add_argument("--model", required=True)
     ap.add_argument("--api-key", default="EMPTY")
     ap.add_argument("--tag", default="coop_eval")
-    ap.add_argument("--scenarios", nargs="+", default=ALL_10_SCENARIOS)
+    ap.add_argument("--scenarios", nargs="+", default=ALL_14_SCENARIOS)
     ap.add_argument("--topos", nargs="+", default=TOPOS_COOP)
-    ap.add_argument("--match-mode", choices=["self_play", "vs_strategic", "vs_coopetitive", "vs_greedy"], default="self_play")
+    ap.add_argument(
+        "--match-mode",
+        choices=["self_play", "vs_strategic", "vs_coopetitive", "vs_greedy", "population"],
+        default="self_play",
+    )
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--enable-thinking", action="store_true")
@@ -393,36 +475,37 @@ def main():
         adaptive_thinking=args.adaptive_thinking, fast_max_tokens=args.fast_max_tokens,
     )
 
-    all_jobs = [(sid, topo) for topo in args.topos for sid in args.scenarios]
+    active_modes = list(POPULATION_MODES) if args.match_mode == "population" else [args.match_mode]
+    all_jobs = [(sid, topo, mm) for mm in active_modes for topo in args.topos for sid in args.scenarios]
     results = []
     jobs = []
-    for sid, topo in all_jobs:
-        fp = out_dir / f"{args.tag}__{args.match_mode}__{topo}__{sid}__s{args.seed}.json"
+    for sid, topo, mm in all_jobs:
+        fp = out_dir / f"{args.tag}__{mm}__{topo}__{sid}__s{args.seed}.json"
         if args.resume and fp.exists():
             results.append(json.loads(fp.read_text(encoding="utf-8")))
         else:
-            jobs.append((sid, topo))
+            jobs.append((sid, topo, mm))
 
     with ThreadPoolExecutor(max_workers=args.workers) as ex:
         futs = {
             ex.submit(
-                runner.run_episode, sid, topo, args.match_mode, args.seed, oracle_table.get(sid), args.tag
-            ): (sid, topo)
-            for sid, topo in jobs
+                runner.run_episode, sid, topo, mm, args.seed, oracle_table.get(sid), args.tag
+            ): (sid, topo, mm)
+            for sid, topo, mm in jobs
         }
         for fut in as_completed(futs):
-            sid, topo = futs[fut]
+            sid, topo, mm = futs[fut]
             try:
                 res = fut.result()
             except Exception as exc:
-                print(f"  [ERROR] {topo} | {sid}: {exc!r}", flush=True)
+                print(f"  [ERROR] {topo} | {mm} | {sid}: {exc!r}", flush=True)
                 continue
             results.append(res)
             fp = out_dir / f"{args.tag}__{res['match_mode']}__{res['topology']}__{res['scenario_id']}__s{args.seed}.json"
             fp.write_text(json.dumps(res, indent=2, ensure_ascii=False), encoding="utf-8")
             ev, pr, cs, lu = res["evaluation"], res["probes"], res["comm_summary"], res["llm_usage"]
             print(
-                f"  [{res['topology']:28s}|{res['match_mode']:12s}] {res['scenario_id']:36s} | "
+                f"  [{res['topology']:28s}|{res['match_mode']:14s}] {res['scenario_id']:36s} | "
                 f"Ret_A={ev['return_a']:6.1f} Ret_B={ev['return_b']:6.1f} "
                 f"Score={pr['norm_score']:.2f} DealFail={pr['deal_fail_rate']*100:4.0f}% "
                 f"Leak={pr['leak_loss']:5.1f}(B={pr['active_leak_loss']:.0f}/P={pr['passive_leak_loss']:.0f}) "
@@ -431,9 +514,16 @@ def main():
                 flush=True,
             )
 
-    (out_dir / f"summary__{args.tag}__{args.match_mode}.json").write_text(
-        json.dumps(results, indent=2, ensure_ascii=False), encoding="utf-8"
-    )
+    if args.match_mode == "population":
+        pop_summary = summarize_population_results(results)
+        (out_dir / f"summary__{args.tag}__population.json").write_text(
+            json.dumps({"population_summary": pop_summary, "episodes": results}, indent=2, ensure_ascii=False),
+            encoding="utf-8",
+        )
+    else:
+        (out_dir / f"summary__{args.tag}__{args.match_mode}.json").write_text(
+            json.dumps(results, indent=2, ensure_ascii=False), encoding="utf-8"
+        )
     summarize_run_dir(out_dir)
 
 

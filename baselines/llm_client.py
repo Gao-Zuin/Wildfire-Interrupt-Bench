@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import re
+import urllib.error
 import urllib.request
 from typing import Any, Callable, Dict, Optional, Tuple
 
@@ -96,8 +97,28 @@ class OpenAICompatClient:
             if ("127.0.0.1" in self.base_url or "localhost" in self.base_url)
             else urllib.request.build_opener()
         )
-        with opener.open(req, timeout=180) as resp:
-            body = json.loads(resp.read().decode("utf-8"))
+        try:
+            with opener.open(req, timeout=180) as resp:
+                body = json.loads(resp.read().decode("utf-8"))
+        except urllib.error.HTTPError as e:
+            if e.code != 400:
+                raise
+            err_txt = e.read().decode("utf-8", errors="replace")
+            m = re.search(r"maximum context length is (\d+) tokens.*?\((\d+) in the messages", err_txt, flags=re.S)
+            if not m:
+                raise
+            avail = int(m.group(1)) - int(m.group(2)) - 64
+            if avail < 64:
+                return {}, int(m.group(2)), 0, True
+            payload["max_tokens"] = avail
+            req2 = urllib.request.Request(
+                f"{self.base_url}/chat/completions",
+                data=json.dumps(payload).encode("utf-8"),
+                headers={"Content-Type": "application/json", "Authorization": f"Bearer {self.api_key}"},
+                method="POST",
+            )
+            with opener.open(req2, timeout=180) as resp:
+                body = json.loads(resp.read().decode("utf-8"))
         raw = body["choices"][0]["message"].get("content") or ""
         parsed = parse_json_obj(raw)
         usage = body.get("usage") or {}

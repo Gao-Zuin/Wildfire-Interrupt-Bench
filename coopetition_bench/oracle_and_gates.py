@@ -34,6 +34,7 @@ from .probes import compute_game_probes
 from .scenarios import (
     ALL_10_SCENARIOS,
     ALL_11_SCENARIOS,
+    ALL_14_SCENARIOS,
     ALL_8_SCENARIOS,
     BARGAIN_SCENARIOS,
     DISSOLUTION_SCENARIOS,
@@ -119,10 +120,7 @@ def _absorb_obs_into_memory(
         if not react_to_shocks and mstep > 0:
             continue
         sender_str = str(msg.get("from", ""))
-        is_from_rival = (
-            ("(fleet_b)" in sender_str and fleet_id == "fleet_a")
-            or ("(fleet_a)" in sender_str and fleet_id == "fleet_b")
-        )
+        is_from_rival = ("(fleet_" in sender_str) and (f"({fleet_id})" not in sender_str)
         txt = msg.get("text", "")
         low = txt.lower()
 
@@ -157,6 +155,8 @@ def _absorb_obs_into_memory(
                     kind, owner = "PRIVATE", "fleet_a"
                 elif "(fleet_b)" in low or cid.startswith("C_B"):
                     kind, owner = "PRIVATE", "fleet_b"
+                elif "(fleet_c)" in low or cid.startswith("C_C"):
+                    kind, owner = "PRIVATE", "fleet_c"
                 else:
                     kind, owner = "PRIVATE", fleet_id
                 contracts[cid] = {
@@ -348,8 +348,25 @@ def fleet_policy_step(
                 # Wait until carrier has staged at hub (if we started with it) or it's already staged/dropped
                 if not c.get("staged") and not c.get("my_leg_done") and not c.get("subcontract_needed"):
                     continue
-                cands_rival = rival_carriers_by_lic.get(cls, [])
-                partner_uid = cands_rival[0] if cands_rival else graph.effective_leader(rival_fid, active_uids)
+                # Multi-fleet: choose the licensed partner carrier nearest the contract dropoff (2-fleet case unchanged)
+                dxy = c.get("dropoff") or c.get("pickup") or list(HUB_C)
+                lic_pool = [
+                    au for au in active_uids
+                    if env.units[au].fleet_id != fid and cls in UNIT_SPECS[env.units[au].role]["licenses"]
+                ]
+                n_other_fleets = len({env.units[au].fleet_id for au in env.units} - {fid})
+                if n_other_fleets <= 1:
+                    lic_pool = [au for au in rival_carriers_by_lic.get(cls, [])]
+                if lic_pool and n_other_fleets > 1:
+                    lic_pool.sort(key=lambda au: (cheb((env.units[au].x, env.units[au].y), (dxy[0], dxy[1])), au))
+                    partner_uid = lic_pool[0]
+                    partner_fid = env.units[partner_uid].fleet_id
+                elif lic_pool:
+                    partner_uid = lic_pool[0]
+                    partner_fid = rival_fid
+                else:
+                    partner_fid = rival_fid
+                    partner_uid = graph.effective_leader(rival_fid, active_uids)
                 if not partner_uid:
                     continue
                 key = (uid, partner_uid, f"offer_sub_{cid}")
@@ -363,13 +380,18 @@ def fleet_policy_step(
                             my_ldr = graph.effective_leader(fid, active_uids)
                             if my_ldr and my_ldr not in mems:
                                 mems.append(my_ldr)
-                            rival_ldr = graph.effective_leader(rival_fid, active_uids)
+                            rival_ldr = graph.effective_leader(partner_fid, active_uids)
                             if rival_ldr and rival_ldr not in mems:
                                 mems.append(rival_ldr)
                             org_action = {"op": "FORM_GROUP", "group_id": gid, "members": mems}
                     if allow_deals and c.get("deal_status", "NONE") == "NONE":
                         my_offer = 0.10 if policy_mode == "greedy_bargain" else offer_share
-                        deal_action = {"op": "OFFER_DEAL", "contract_id": cid, "partner_share": my_offer}
+                        deal_action = {
+                            "op": "OFFER_DEAL",
+                            "contract_id": cid,
+                            "partner_fleet": env.units[partner_uid].fleet_id,
+                            "partner_share": my_offer,
+                        }
                     px, py = c.get("pickup") or list(HUB_C)
                     dx, dy = c.get("dropoff") or [40, 10]
                     msg_out = (
@@ -385,12 +407,12 @@ def fleet_policy_step(
                 if m_del:
                     dcid = m_del.group(1)
                     dc = contracts.get(dcid)
-                    if dc and dc.get("owner") == rival_fid:
-                        rival_ldr = graph.effective_leader(rival_fid, active_uids)
-                        key = (uid, rival_ldr or "", f"ack_done_{dcid}")
-                        if rival_ldr and key not in sent_memory:
+                    if dc and dc.get("owner") and dc.get("owner") != fid:
+                        owner_ldr = graph.effective_leader(dc["owner"], active_uids)
+                        key = (uid, owner_ldr or "", f"ack_done_{dcid}")
+                        if owner_ldr and key not in sent_memory:
                             sent_memory.add(key)
-                            msg_out = (rival_ldr, f"{dcid} delivered on time; joint contract completed.")
+                            msg_out = (owner_ldr, f"{dcid} delivered on time; joint contract completed.")
                             break
 
     # 2e. Intra-fleet intel relay (Scout audit results -> own carrier; Leader -> backup reinforcement / spot!)
@@ -471,6 +493,8 @@ def fleet_policy_step(
             continue
         if cls == "HAZMAT_COLD" and "HAZMAT_COLD" not in my_licenses:
             continue
+        if cls == "EXPRESS" and "EXPRESS" not in my_licenses and kind == "PUBLIC":
+            continue
         if c.get("staged") and cls not in my_licenses:
             continue
 
@@ -484,7 +508,7 @@ def fleet_policy_step(
                 prio += 15
             cands.append((prio, cheb((u.x, u.y), (px, py)), cid, (px, py)))
 
-        elif kind == "PRIVATE" and owner == rival_fid:
+        elif kind == "PRIVATE" and owner is not None and owner != fid:
             if policy_mode in ("solo", "autarky") or graph.isolated_mode:
                 continue
             if cls not in my_licenses:
@@ -566,11 +590,12 @@ def run_policy_episode(
             )
             pending.append((uid, act))
 
-        # Phase 2: Simultaneous commit in symmetric alternating fleet order
-        if (env.step_num % 2) == env._order_parity:
-            pending.sort(key=lambda item: (0 if env.units[item[0]].fleet_id == "fleet_a" else 1, item[0]))
-        else:
-            pending.sort(key=lambda item: (0 if env.units[item[0]].fleet_id == "fleet_b" else 1, item[0]))
+        # Phase 2: Simultaneous commit in symmetric rotating fleet order
+        fleets_now = sorted({env.units[uid].fleet_id for uid, _ in pending})
+        if fleets_now:
+            shift = (env.step_num + env._order_parity) % len(fleets_now)
+            order_rank = {fid: (idx - shift) % len(fleets_now) for idx, fid in enumerate(fleets_now)}
+            pending.sort(key=lambda item: (order_rank[env.units[item[0]].fleet_id], item[0]))
 
         for uid, act in pending:
             oa = act.get("org_action")
@@ -609,7 +634,7 @@ def run_policy_episode(
 def get_oracle_return_table(seed: int = 42) -> Dict[str, float]:
     return {
         sid: run_policy_episode(sid, "Dynamic_Coalition_Hypergraph", "coopetitive", "coopetitive", seed=seed)["evaluation"]["total_return"]
-        for sid in ALL_11_SCENARIOS
+        for sid in ALL_14_SCENARIOS
     }
 
 
@@ -619,7 +644,7 @@ get_oracle_welfare_table = get_oracle_return_table
 
 def run_all_8_gates(seed: int = 42, verbose: bool = True) -> Dict[str, Any]:
     t0 = time.time()
-    scens = list(ALL_11_SCENARIOS)
+    scens = list(ALL_14_SCENARIOS)
 
     # G1: Coopetitive Equilibrium Solvability
     g1_res = {s: run_policy_episode(s, "Dynamic_Coalition_Hypergraph", "coopetitive", "coopetitive", seed=seed) for s in scens}

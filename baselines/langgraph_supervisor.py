@@ -24,7 +24,7 @@ from __future__ import annotations
 import json
 import sys
 import time
-from typing import Any, Dict, List, Optional, TypedDict
+from typing import Any, Dict, List, Optional, Set, Tuple, TypedDict
 
 # Allow importing official langgraph from dedicated user-dir package store
 _MAS_PKGS = "/home/gzy/.local/lib/mas_pkgs"
@@ -40,8 +40,8 @@ from wildfire_bench.eval_llm import ROLE_SKILL_DOCS as P1_ROLE_DOCS
 from coopetition_bench.scenarios import make_scenario as make_p2_scenario
 from coopetition_bench.topology import CoopetitionCommGraph
 from coopetition_bench.probes import compute_game_probes
-from coopetition_bench.oracle_and_gates import get_oracle_return_table
-from coopetition_bench.eval_llm import ROLE_SKILL_DOCS as P2_ROLE_DOCS
+from coopetition_bench.oracle_and_gates import fleet_policy_step, get_oracle_return_table
+from coopetition_bench.eval_llm import OPP_MODE_MAP, ROLE_SKILL_DOCS as P2_ROLE_DOCS
 
 from baselines.llm_client import OpenAICompatClient, sanitize_macro
 
@@ -52,7 +52,7 @@ World Mechanics (exact objective physics):
 1. Macro Execution: Assigning a skill runs automatically across ticks until completion, blockage, or an interrupt wakes the unit. Output `"skill": "KEEP"` to continue a unit's running macro unchanged, or `"skill": "HOLD"` to stand idle.
 2. Each tick, you receive ONLY the local observations (`visible_fires`, `visible_civilians`, `local_scan_log`, `new_messages`) of currently woken units (`woken_units`), plus recent alerts previously reported by woken units. Every movement/action skill requires explicit integer coordinates `(x, y)` from observations or messages.
 3. Allowed role skills (use ONLY these exact skill names for each unit's role):
-   - DRONE: INSPECT_ZONE(x, y) [thermal-scan zone within dist 3 to surface hidden hotspots]; VERIFY_REPORT(x, y) [inspect unconfirmed smoke report]; KEEP; HOLD
+   - DRONE: INSPECT_ZONE(x, y) [fly over rivers speed=7 to (x, y) and thermal-scan within dist 3 to surface hidden hotspots]; VERIFY_REPORT(x, y) [fly over rivers speed=7 to (x, y) and inspect unconfirmed smoke report]; KEEP; HOLD
    - FIREFIGHTER: EXTINGUISH_ZONE(x, y) [move/refill/spray surface fires]; EVACUATE_ZONE(x, y) [deliver civilians to BASE, or stage at riverbank pad (26,24) if river blocks path]; KEEP; HOLD
    - BULLDOZER: CUT_FIREBREAK(x, y, count=2) [cut 2 fuelbreak tiles around crown-shielded fire so water can clear core]; KEEP; HOLD
    - HELICOPTER: AIRLIFT_EVAC(x, y) [fly over rivers speed=6, carry up to 5 civilians to BASE]; EXTINGUISH_ZONE(x, y) [aerial water drop]; KEEP; HOLD
@@ -136,6 +136,7 @@ def run_p1_langgraph_supervisor(
     client: OpenAICompatClient,
     seed: int = 42,
     tag: str = "langgraph_sup",
+    supervisor_dispatch_cap: Optional[int] = None,
 ) -> Dict[str, Any]:
     """Run one Pillar 1 episode orchestrated by official `langgraph.graph.StateGraph`."""
     t0 = time.time()
@@ -183,6 +184,12 @@ def run_p1_langgraph_supervisor(
             "woken_reports": state["reports"],
             "supervisor_recent_alerts": supervisor_mem[-18:],
         }
+        if supervisor_dispatch_cap is not None and supervisor_dispatch_cap > 0:
+            payload["dispatch_bandwidth_cap"] = supervisor_dispatch_cap
+            payload["dispatch_bandwidth_note"] = (
+                f"Command center bandwidth cap: at most {supervisor_dispatch_cap} active non-KEEP/HOLD "
+                "dispatches execute this tick; additional woken units defer to next tick."
+            )
         prompt = f"Centralized Supervisor State:\n{json.dumps(payload, ensure_ascii=False)}"
         # Give centralized supervisor slightly higher output budget when dispatching many units simultaneously
         sup_cap = max(client.max_tokens, 4608 if client.enable_thinking else 900)
@@ -198,17 +205,39 @@ def run_p1_langgraph_supervisor(
             "ct_tot": state["ct_tot"] + ct,
         }
 
+    deferred_dispatches = 0
+
     def commit_world(state: _P1GraphState) -> Dict[str, Any]:
+        nonlocal deferred_dispatches
         woken = state["woken"]
         orders = state["orders"]
         step_decisions: Dict[str, Any] = {}
+        active_dispatched = 0
+        cleared_uids: List[str] = []
         for uid in sorted(woken.keys()):
             cmd = orders.get(uid)
             if not isinstance(cmd, dict) or not cmd.get("skill"):
                 if env.units[uid].active_macro is None:
                     env.assign_macro(uid, {"skill": "HOLD"})
                 step_decisions[uid] = {"reasons": woken[uid], "skill": "HOLD", "fallback": True}
+                cleared_uids.append(uid)
                 continue
+            sk_upper = str(cmd.get("skill", "")).upper().strip()
+            is_active_order = sk_upper not in ("KEEP", "HOLD", "WAIT", "")
+            if (
+                supervisor_dispatch_cap is not None
+                and supervisor_dispatch_cap > 0
+                and is_active_order
+                and active_dispatched >= supervisor_dispatch_cap
+            ):
+                deferred_dispatches += 1
+                if env.units[uid].active_macro is None:
+                    env.assign_macro(uid, {"skill": "HOLD"})
+                step_decisions[uid] = {"reasons": woken[uid], "skill": "DEFERRED_BY_CAP", "deferred": True}
+                # Keep wakeup pending so the unit is re-scheduled next tick
+                continue
+            if is_active_order:
+                active_dispatched += 1
             cmd = sanitize_macro(cmd)
             env.assign_macro(uid, cmd)
             msg_type = str(cmd.get("msg_type", "NONE") or "NONE").upper().strip()
@@ -221,7 +250,8 @@ def run_p1_langgraph_supervisor(
                 "reasons": woken[uid], "skill": cmd.get("skill"), "xy": [cmd.get("x"), cmd.get("y")],
                 "msg_type": msg_type, "msg_to": msg_to, "msg": msg_txt,
             }
-        env.clear_wakeup_flags(list(woken.keys()))
+            cleared_uids.append(uid)
+        env.clear_wakeup_flags(cleared_uids)
         env.step_world(graph, woken_count=len(woken), wakeup_reasons=woken)
         step_trace.append({"step": env.step_num, "woken_count": len(woken), "decisions": step_decisions})
         return {"done": env.is_done()}
@@ -261,6 +291,8 @@ def run_p1_langgraph_supervisor(
             "completion_tokens": final_state["ct_tot"],
             "total_tokens": final_state["pt_tot"] + final_state["ct_tot"],
             "supervisor_max_tokens": max(client.max_tokens, 4608 if client.enable_thinking else 900),
+            "supervisor_dispatch_cap": supervisor_dispatch_cap,
+            "deferred_dispatches": deferred_dispatches,
         },
         "messages": messages_log,
         "step_trace": step_trace,
@@ -273,8 +305,9 @@ def run_p2_langgraph_supervisor(
     seed: int = 42,
     tag: str = "langgraph_sup",
     oracle_total_return: Optional[float] = None,
+    match_mode: str = "self_play",
 ) -> Dict[str, Any]:
-    """Run one Pillar 2 episode with two independent per-fleet LangGraph Supervisors."""
+    """Run one Pillar 2 episode with independent per-fleet LangGraph Supervisors (or fixed rival policy when match_mode != 'self_play')."""
     t0 = time.time()
     env = make_p2_scenario(scenario_id, seed=seed)
     # Per-fleet independent LangGraph Supervisors keep private intra-fleet dispatches isolated;
@@ -289,7 +322,11 @@ def run_p2_langgraph_supervisor(
 
     messages_log: List[Dict[str, Any]] = []
     step_trace: List[Dict[str, Any]] = []
-    fleet_mem: Dict[str, List[str]] = {"fleet_a": [], "fleet_b": []}
+    all_fleets = sorted({u.fleet_id for u in env.units.values()})
+    fleet_mem: Dict[str, List[str]] = {f: [] for f in all_fleets}
+    opp_mem: Dict[str, Dict[str, Any]] = {}
+    opp_sent: Set[Tuple[str, str, str]] = set()
+    opp_pmode = OPP_MODE_MAP.get(match_mode, "coopetitive")
 
     def collect_reports(state: _P2GraphState) -> Dict[str, Any]:
         if env.is_done():
@@ -302,13 +339,14 @@ def run_p2_langgraph_supervisor(
             if isinstance(obs.get("message_history"), list) and len(obs["message_history"]) > 24:
                 obs["message_history"] = obs["message_history"][-24:]
             fid = env.units[uid].fleet_id
+            fleet_mem.setdefault(fid, [])
             rec = {"reasons": woken[uid], "obs": obs}
             if fid == "fleet_a":
                 ra[uid] = rec
             else:
                 rb[uid] = rec
             for m in obs.get("new_messages") or []:
-                line = f"t={env.step_num} [{uid} rx from {m.get('sender')}]: {m.get('text','')}"
+                line = f"t={env.step_num} [{uid} rx from {m.get('sender', m.get('from'))}]: {m.get('text','')}"
                 if line not in fleet_mem[fid]:
                     fleet_mem[fid].append(line)
         return {"done": False, "woken": woken, "reports_a": ra, "reports_b": rb}
@@ -322,7 +360,7 @@ def run_p2_langgraph_supervisor(
             "fleet_id": fid,
             "woken_units": sorted(reports.keys()),
             "woken_reports": reports,
-            "fleet_recent_alerts": fleet_mem[fid][-16:],
+            "fleet_recent_alerts": fleet_mem.get(fid, [])[-16:],
         }
         sys_p = P2_SUPERVISOR_PRIMER.replace("{fleet_id}", fid)
         sup_cap = max(client.max_tokens, 4608 if client.enable_thinking else 900)
@@ -343,13 +381,40 @@ def run_p2_langgraph_supervisor(
         }
 
     def supervisor_b(state: _P2GraphState) -> Dict[str, Any]:
-        orders, dc, dpf, dpt, dct = _run_fleet_sup("fleet_b", state["reports_b"], state)
+        reports_other = state["reports_b"]
+        if not reports_other:
+            return {"orders_b": {}}
+        if match_mode != "self_play":
+            orders_opp: Dict[str, Any] = {}
+            for uid in sorted(reports_other.keys()):
+                obs = reports_other[uid]["obs"]
+                act = fleet_policy_step(
+                    env, graph, uid, obs, opp_mem,
+                    policy_mode=opp_pmode, sent_memory=opp_sent,
+                    dissolve_after_joint=(opp_pmode == "coopetitive"),
+                )
+                act["_policy_ctrl"] = opp_pmode
+                orders_opp[uid] = act
+            return {"orders_b": orders_opp}
+        # Self-play: run one independent supervisor per non-fleet_a fleet (supports fleet_b and fleet_c!)
+        by_fid: Dict[str, Dict[str, Any]] = {}
+        for uid, rec in reports_other.items():
+            by_fid.setdefault(env.units[uid].fleet_id, {})[uid] = rec
+        merged_orders: Dict[str, Any] = {}
+        tot_dc = tot_dpf = tot_dpt = tot_dct = 0
+        for fid, freps in sorted(by_fid.items()):
+            orders, dc, dpf, dpt, dct = _run_fleet_sup(fid, freps, state)
+            merged_orders.update(orders)
+            tot_dc += dc
+            tot_dpf += dpf
+            tot_dpt += dpt
+            tot_dct += dct
         return {
-            "orders_b": orders,
-            "calls": state["calls"] + dc,
-            "parse_fails": state["parse_fails"] + dpf,
-            "pt_tot": state["pt_tot"] + dpt,
-            "ct_tot": state["ct_tot"] + dct,
+            "orders_b": merged_orders,
+            "calls": state["calls"] + tot_dc,
+            "parse_fails": state["parse_fails"] + tot_dpf,
+            "pt_tot": state["pt_tot"] + tot_dpt,
+            "ct_tot": state["ct_tot"] + tot_dct,
         }
 
     def commit_world(state: _P2GraphState) -> Dict[str, Any]:
@@ -358,10 +423,11 @@ def run_p2_langgraph_supervisor(
         all_orders.update(state["orders_a"])
         all_orders.update(state["orders_b"])
         pending = [(uid, all_orders.get(uid)) for uid in sorted(woken.keys())]
-        if (env.step_num % 2) == env._order_parity:
-            pending.sort(key=lambda item: (0 if env.units[item[0]].fleet_id == "fleet_a" else 1, item[0]))
-        else:
-            pending.sort(key=lambda item: (0 if env.units[item[0]].fleet_id == "fleet_b" else 1, item[0]))
+        fleets_now = sorted({env.units[item[0]].fleet_id for item in pending})
+        if fleets_now:
+            shift = (env.step_num + env._order_parity) % len(fleets_now)
+            order_rank = {fid: (idx - shift) % len(fleets_now) for idx, fid in enumerate(fleets_now)}
+            pending.sort(key=lambda item: (order_rank[env.units[item[0]].fleet_id], item[0]))
 
         step_decisions: Dict[str, Any] = {}
         for uid, cmd in pending:
@@ -371,24 +437,40 @@ def run_p2_langgraph_supervisor(
                     env.assign_macro(uid, {"skill": "HOLD"})
                 step_decisions[uid] = {"controller": "langgraph_sup", "parse_fail": True}
                 continue
+            ctrl_name = cmd.get("_policy_ctrl", "langgraph_sup")
             da = cmd.get("deal_action")
             deal_applied = env.apply_deal_action(uid, da, graph) if isinstance(da, dict) else None
             clean = sanitize_macro(cmd)
             env.assign_macro(uid, clean)
-            msg_type = str(clean.get("msg_type", "NONE") or "NONE").upper().strip()
-            msg_to = clean.get("msg_to", "ALL")
-            msg_txt = str(clean.get("msg", "") or "").strip()
-            if msg_txt and msg_type != "NONE":
-                recips, _ = env.deliver_peer_message(uid, msg_to, msg_txt, graph, urgent=(msg_type == "URGENT_INTERRUPT"))
-                messages_log.append({
-                    "step": env.step_num, "sender": uid, "fleet": fid,
-                    "msg_type": msg_type, "msg_to": msg_to, "recips": recips, "text": msg_txt,
-                })
-            step_decisions[uid] = {
-                "controller": "langgraph_sup", "reasons": woken[uid], "skill": clean.get("skill"),
-                "xy": [clean.get("x"), clean.get("y")], "deal_action": deal_applied,
-                "msg_type": msg_type, "msg_to": msg_to, "msg": msg_txt,
-            }
+            if ctrl_name != "langgraph_sup":
+                msg_txt = ""
+                msg_to = ""
+                if cmd.get("msg_out") is not None:
+                    msg_to, msg_txt = cmd["msg_out"]
+                    recips, _ = env.deliver_peer_message(uid, msg_to, msg_txt, graph, urgent=True)
+                    messages_log.append({
+                        "step": env.step_num, "sender": uid, "fleet": fid,
+                        "msg_type": "URGENT_INTERRUPT", "msg_to": msg_to, "recips": recips, "text": msg_txt,
+                    })
+                step_decisions[uid] = {
+                    "controller": ctrl_name, "reasons": woken[uid], "skill": clean.get("skill"),
+                    "xy": [clean.get("x"), clean.get("y")], "deal_action": deal_applied, "msg": msg_txt,
+                }
+            else:
+                msg_type = str(clean.get("msg_type", "NONE") or "NONE").upper().strip()
+                msg_to = clean.get("msg_to", "ALL")
+                msg_txt = str(clean.get("msg", "") or "").strip()
+                if msg_txt and msg_type != "NONE":
+                    recips, _ = env.deliver_peer_message(uid, msg_to, msg_txt, graph, urgent=(msg_type == "URGENT_INTERRUPT"))
+                    messages_log.append({
+                        "step": env.step_num, "sender": uid, "fleet": fid,
+                        "msg_type": msg_type, "msg_to": msg_to, "recips": recips, "text": msg_txt,
+                    })
+                step_decisions[uid] = {
+                    "controller": "langgraph_sup", "reasons": woken[uid], "skill": clean.get("skill"),
+                    "xy": [clean.get("x"), clean.get("y")], "deal_action": deal_applied,
+                    "msg_type": msg_type, "msg_to": msg_to, "msg": msg_txt,
+                }
 
         env.clear_wakeup_flags(list(woken.keys()))
         env.step_world(graph, woken_count=len(woken), wakeup_reasons=woken)
@@ -420,7 +502,7 @@ def run_p2_langgraph_supervisor(
         "axis": env.axis,
         "tier": env.tier,
         "topology": "LangGraph_Supervisor",
-        "match_mode": "self_play",
+        "match_mode": match_mode,
         "framework": "langgraph.graph.StateGraph",
         "seed": seed,
         "elapsed_sec": round(time.time() - t0, 2),

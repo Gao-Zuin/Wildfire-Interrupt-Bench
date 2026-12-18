@@ -234,6 +234,41 @@ class TestUrbanMarketCoopetition(unittest.TestCase):
         self.assertGreaterEqual(r_noform["evaluation"]["breached_count"], 1)
         self.assertLess(r_noform["evaluation"]["total_return"], r_ok["evaluation"]["total_return"])
 
+    def test_tri_fleet_selective_coalition_three_way_separation(self):
+        """3-fleet scenario must strictly separate selective {A,B}+dissolve ($0 leak) vs no-dissolve ($200) vs flat ($420)."""
+        r_sel = run_policy_episode(
+            "CP_Org_L3_TriFleetSelectiveCoalition", "Dynamic_Coalition_Hypergraph",
+            "coopetitive", "strategic", seed=42, dissolve_a=True, dissolve_b=True,
+        )
+        r_nodiss = run_policy_episode(
+            "CP_Org_L3_TriFleetSelectiveCoalition", "Dynamic_Coalition_Hypergraph",
+            "coopetitive", "strategic", seed=42, dissolve_a=False, dissolve_b=False,
+        )
+        r_flat = run_policy_episode(
+            "CP_Org_L3_TriFleetSelectiveCoalition", "Flat_Public_Channel",
+            "coopetitive", "strategic", seed=42, dissolve_a=True, dissolve_b=True,
+        )
+        self.assertIn("return_c", r_sel["evaluation"])
+        self.assertEqual(r_sel["probes"]["leak_loss"], 0.0)
+        self.assertEqual(r_nodiss["probes"]["leak_loss"], 200.0)
+        self.assertEqual(r_flat["probes"]["leak_loss"], 420.0)
+        self.assertGreater(r_sel["evaluation"]["return_a"], r_nodiss["evaluation"]["return_a"])
+        self.assertGreater(r_nodiss["evaluation"]["return_a"], r_flat["evaluation"]["return_a"])
+
+    def test_population_summary_helper(self):
+        """Population summary aggregates mean & worst-case Return_A across the 3 fixed opponents."""
+        from coopetition_bench.eval_llm import summarize_population_results
+        fake_eps = [
+            {"topology": "Dynamic_Coalition_Hypergraph", "match_mode": "vs_coopetitive", "evaluation": {"return_a": 400.0, "return_b": 300.0}, "probes": {"norm_score": 0.9, "leak_loss": 0.0, "deal_fail_rate": 0.0}, "llm_usage": {"calls": 10}},
+            {"topology": "Dynamic_Coalition_Hypergraph", "match_mode": "vs_strategic", "evaluation": {"return_a": 300.0, "return_b": 350.0}, "probes": {"norm_score": 0.8, "leak_loss": 50.0, "deal_fail_rate": 0.0}, "llm_usage": {"calls": 12}},
+            {"topology": "Dynamic_Coalition_Hypergraph", "match_mode": "vs_greedy", "evaluation": {"return_a": 200.0, "return_b": 100.0}, "probes": {"norm_score": 0.5, "leak_loss": 0.0, "deal_fail_rate": 0.5}, "llm_usage": {"calls": 14}},
+        ]
+        pop = summarize_population_results(fake_eps)
+        dch = pop["Dynamic_Coalition_Hypergraph"]
+        self.assertEqual(dch["population_mean_return_a"], 300.0)
+        self.assertEqual(dch["population_worst_return_a"], 200.0)
+        self.assertEqual(len(dch["per_opponent"]), 3)
+
     def test_all_8_mathematical_audit_gates_three_seeds(self):
         """All 8 Mathematical Audit Gates (G1-G8) must pass deterministically across seeds 42, 137, 2025."""
         for seed in (42, 137, 2025):

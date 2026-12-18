@@ -399,7 +399,7 @@
       <li><b>纯协作下，测试时推理彻底治愈组织惯性并大幅缩小与 Oracle 差距</b>：在 Pillar 1 <code>Dynamic_Hypergraph</code> 全 14 关上，开启思考后 SR 从 <b>21.4% (3/14)</b> 暴涨至 <b>71.4% (10/14)</b>，反超非思考 <code>Oracle_Bridge_1Hop (50.0%)</code>，并在同条件全思考下直逼 <code>Oracle_Bridge_1Hop (7/14 = 50.0%)</code>；动态建/拆群从 <code>+4/-2</code> 暴涨至 <b>+58/-27</b>，100% 治愈了 <code>MISSED_FORMATION (8→0)</code>、<code>INERTIA_UNCLOSED (2→0)</code>、<code>STALE_BELIEF_FAIL</code>、<code>FALSE_ALARM_FAIL</code> 与 <code>ORPHAN_DROP_FAIL</code>。</li>
       <li><b>部分/自适应思考（Partial / Adaptive System-1/2）的关键消融洞察</b>：仅对中断/初始轮开启深思考、对 <code>MACRO_COMPLETED</code> 走快思考时，组织自组装已基本对齐全思考（<code>+54/-27</code>，SR 翻倍至 <code>42.9%</code>），但 <code>MACRO_COMPLETED</code> 恰恰是“下一优先级任务重选”的 System-2 边界，关闭该处思考会导致额外多走 +34% 轮次并损失 4 关，使全思考在单次通关能耗上反而更优（<code>135.0k vs 171.9k Tok/PASS</code>）。</li>
       <li><b>战略竞合下暴露“过度思考崩溃”与顽固非对称惯性（+15/-0）</b>：同一模型在 Pillar 1 仅需 ~1,100 tokens 收敛（PF=5.6%），但在 Pillar 2 陷入多方递归博弈思考（均输出 ~3,500 tokens，<b>47.2% 超过 4,608 上限截断</b>），导致 <code>NormScore</code> 反降（<code>0.718 → 0.636</code>）、<code>DealFail</code> 飙升（<code>14.3% → 50.0%</code>）；更关键的是，即便在满分关（<code>BargainHoldUp Score=1.00</code>）中，模型也依然 <b><code>+15 / -0</code> 零拆群</b>、被动泄密 <code>$180</code>——证明“战略拆群”与“有界博弈思考”必须依赖 RLVR / 后训练解决。</li>
-      <li><b>面向基础模型的后训练闭环已就绪</b>：配套 <code>bench_tools/rl_data_factory.py</code>（严格隔离 <code>train:1000..9999 / val:100..299 / test:0..99</code> 防污染），纯 CPU &lt;3 秒即可生成 <b>5,051 条</b> 可验证 ChatML 轨迹，并已从真实运行中抽取出带认知失败标签的 DPO 偏好对，可直接对接 <code>verl / OpenRLHF / TRL</code> 进行多智能体 RLVR。</li>
+      <li><b>确定性轨迹取证与诊断闭环已就绪</b>：配套 <code>bench_tools/trajectory_forensics.py</code> 与 <code>bench_tools/failure_taxonomy.py</code>，纯 CPU 即可对全部 330 局双支柱轨迹完成逐帧取证，定量定位思考截断悬崖、口头签约替代结构化协议、被动管道泄密与并发空间扎堆等底层失效机制。</li>
     </ul>
   </div>
 </section>

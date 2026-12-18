@@ -3,9 +3,8 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 
-# Raw evaluation runs, generated RL/SFT datasets & logs
+# Raw evaluation runs & logs
 runs/
-data/
 *.log
 
 # OS / Editor

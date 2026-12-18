@@ -1,8 +1,8 @@
 # Wildfire-Interrupt-Bench & Coopetition-Bench
 
-**A Dual-Pillar Embodied Multi-Agent Benchmark for Interrupt-Driven Coordination & Mixed-Motive Urban Airspace Market Games.**
+**A Dual-Pillar Embodied Multi-Agent Benchmark (27 Scenarios) for Interrupt-Driven Cooperation & Mixed-Motive Urban Airspace Coopetition.**
 
-[中文说明 (README.zh-CN.md)](./README.zh-CN.md) | [10 分钟全仓指南 (docs/CODEBASE_MASTERY_ZH.md)](./docs/CODEBASE_MASTERY_ZH.md) | [Pillar 1 Analysis Report](./docs/BASELINE_AND_HYPERGRAPH_REPORT_ZH.md) | [Pillar 2 Coopetition Report](./docs/PILLAR2_COOPETITION_REPORT_ZH.md) | [New-Server FP8 Eval Plan](./docs/NEW_SERVER_EVAL_PLAN_ZH.md) | [Contributing](./CONTRIBUTING.md)
+[中文说明 (README.zh-CN.md)](./README.zh-CN.md) | [10-Min Codebase Guide (ZH)](./docs/CODEBASE_MASTERY_ZH.md) | [Pillar 2 Coopetition Report (ZH)](./docs/PILLAR2_COOPETITION_REPORT_ZH.md) | [330-Episode Trajectory Forensics (ZH)](./reports/trajectory_failure_forensics.md) | [Interactive HTML Report](./reports/benchmark_report.html) | [Contributing](./CONTRIBUTING.md)
 
 ---
 
@@ -12,15 +12,15 @@
 
 ## 1. Dual-Pillar Scientific Architecture
 
-Both pillars share the same **four strict embodied engineering laws** while inhabiting **two genuinely distinct physical domains**—isolating how **asynchronous runtime interrupts**, **communication topology**, and **binding game-theoretic incentives** govern multi-agent coordination:
+Both pillars share the same **four strict embodied engineering laws** while inhabiting **two genuinely distinct physical domains**—isolating how **asynchronous runtime interrupts**, **communication topology**, **reasoning effort**, and **binding game-theoretic incentives** govern multi-agent coordination:
 
-| Dimension | **Pillar 1: Pure Cooperation** (`wildfire_bench/`, frozen) | **Pillar 2: Mixed-Motive Coopetition** (`coopetition_bench/`) |
+| Dimension | **Pillar 1: Pure Cooperation** (`wildfire_bench/`) | **Pillar 2: Mixed-Motive Coopetition** (`coopetition_bench/`) |
 | :--- | :--- | :--- |
-| **Physical Domain** | **Cross-River Wildfire Suppression** (**14 scenarios**, up to 4 squads / 14 units): `48×48` firefront, river barrier (`x=24..25`), `DRONE` / `FIREFIGHTER` / `BULLDOZER` / `HELICOPTER` | **Urban Airspace Market** (**10 scenarios**: 7 Core + 3 Market): `48×48` open airspace with **3 single-slot Shared Exchange Hubs** (`HUB_N/C/S`, `capacity=1`), **4 Regional Terminals**, restricted towers, and commercial license roles (`BROKER_SCOUT`, `EXPRESS_COURIER`, `HEAVY_FREIGHTER`) |
-| **Incentive Structure** | 100% Common-Payoff across 2–3 heterogeneous squads | Intra-fleet cooperation + inter-fleet competition: $\text{Return}_k = \sum (\text{agreed share} - \text{hidden fee}) - \sum \text{breach penalty}$ |
-| **Game & Interrupt Mechanics** | `DynamicTask` (EDF surge), `DynamicReq` (crown-fuel & 50/50 smoke), `DynamicAgent` (dropout/join) | **4 Binding Game Mechanisms**: (1) Multi-Round Binding Bargaining (`OFFER_DEAL`/`COUNTER_DEAL`/`ACCEPT_DEAL`, no free split), (2) Single-Slot Hub Congestion & Contested Spot Race, (3) **Hidden-Fee Trap vs. Clean Contract** Asymmetric-Info Market, (4) **Dynamic Coalition Lifecycle** (`FORM` required + `DISSOLVE` prevents leakage) |
-| **Deconfounded Topologies** | `Siloed_3Hop`, `Flat_Broadcast`, `Dynamic_Hypergraph`, `Oracle_Bridge_1Hop` | `Isolated_Solo`, `Flat_Public_Channel`, `Dynamic_Coalition_Hypergraph`, `Oracle_Mediator` — **equal-length (70–76 words), strictly neutral topology addenda** for all 4 modes |
-| **Mathematical Audit Gates** | **7/7 gates PASS** (`0.6s`, CPU): Solvability, No-Comm=0%, Ignore=0%, 50/50 Calibration, EDF, `>=3.0×` | **G1–G8 ALL PASS** (`0.15s`, CPU, multi-seed): `1.57×–17.80×` return gain, Solo collapse, **G3 Hidden-Fee Trap Exploitability**, **G6 Two-Sided Group Lifecycle (`FORM` + `DISSOLVE`)**, **G7 Deal Failure**, `3.70×–5.53×` speedup |
+| **Physical Domain** | **Cross-River Wildfire Suppression** (**16 scenarios**, up to 4 squads / 14 units): `48×48` firefront, river barrier (`x=24..25`), `DRONE` / `FIREFIGHTER` / `BULLDOZER` / `HELICOPTER` | **Urban Airspace Market** (**11 scenarios**: 8 Core Bargain + 3 Market Signaling/Race): `48×48` open airspace with **3 single-slot Shared Exchange Hubs** (`HUB_N/C/S`, `capacity=1`), **4 Regional Terminals**, restricted towers, and commercial license roles (`BROKER_SCOUT`, `EXPRESS_COURIER`, `HEAVY_FREIGHTER`) |
+| **Incentive Structure** | 100% Common-Payoff across 2–4 heterogeneous squads | Intra-fleet cooperation + inter-fleet competition: `Return_k = sum(agreed share - hidden fee) - sum(breach penalty)` |
+| **Interrupt & Game Mechanics** | `DynamicTask` (EDF surge), `DynamicReq` (crown-fuel & 50/50 smoke), `DynamicAgent` (dropout/join), `Org` (compartment/blackout), `Pathology` (sunk-cost/chatter/storm), `Scale` (14 units) | **4 Binding Game Mechanisms**: (1) Multi-Round Binding Bargaining (`OFFER_DEAL`/`COUNTER_DEAL`/`ACCEPT_DEAL`), (2) Single-Slot Hub Congestion & Contested Spot Race, (3) **Hidden-Fee Trap vs. Clean Contract** Asymmetric-Info Market, (4) **Dynamic Coalition Lifecycle** (`FORM_GROUP` required + `DISSOLVE_GROUP` prevents passive leakage) |
+| **Deconfounded Topologies & Baselines** | Native 4: `Siloed_3Hop`, `Flat_Broadcast`, `Dynamic_Hypergraph`, `Oracle_Bridge_1Hop` + External SOTA 3: `LangGraph_Supervisor`, `Shared_Blackboard`, `DyLAN_Importance` | Native 4: `Isolated_Solo`, `Flat_Public_Channel`, `Dynamic_Coalition_Hypergraph`, `Oracle_Mediator` (equal-length 70–76w prompts) + External SOTA 3: `LangGraph_Supervisor`, `Shared_Blackboard`, `DyLAN_Importance` |
+| **Mathematical Audit Gates** | **7/7 gates PASS on 16/16 scenarios** (`0.7s`, CPU): Solvability, No-Comm=0%, Ignore=0%, 50/50 Calibration, EDF, `>=3.0×` compression | **G1–G8 ALL PASS on 11/11 scenarios** (`0.17s`, CPU, multi-seed): `1.57×–17.80×` return gain, Solo collapse, G3 Trap Exploitability, G6 Two-Sided Group Lifecycle (`FORM` + `DISSOLVE`), G7 Deal Failure, `3.57×–5.51×` speedup |
 
 ### Four Shared Engineering Iron Laws
 1. **Continuous Physical Spacetime & Irreversible Costs**: `48×48` continuous grid with physical travel speeds, hub slot capacities, and irreversible deadline breaches / surcharge deductions.
@@ -35,63 +35,80 @@ Both pillars share the same **four strict embodied engineering laws** while inha
 In Pillar 2, strategic failures manifest directly in 2D continuous spacetime—from **binding deal deadlocks** at single-slot Exchange Hubs to **hidden-fee misleading-claim traps (`-$180`)** and **undissolved group passive leakage**:
 
 <p align="center">
-  <img src="./figures/fig2_urban_market_game_storyboard.png" width="98%" alt="Urban Airspace Market Storyboard"/>
+  <img src="./figures/fig2_urban_market_game_storyboard.png" width="98%" alt="Urban Airspace Market 4-Frame Storyboard"/>
 </p>
 
-### Animated 2D Spacetime Replays (Urban Airspace Market)
-
-| Trojan Hyperedge Passive Leakage (`CP_Inertia_L3_TrojanCoalitionTrap`) | Akerlof Toxic-Lemon Deception (`CP_Game_L2_LemonsMarketFalse`) |
+| Undissolved Coalition Passive Leakage (`CP_Inertia_L3_TrojanCoalitionTrap`) | Hidden-Fee Trap Misleading Claim (`CP_Game_L2_LemonsMarketFalse`) |
 | :---: | :---: |
-| <img src="./figures/coopetition_trojan_leak_replay.gif" width="420" alt="Trojan Hyperedge Leak Replay"/> | <img src="./figures/coopetition_lemons_deception_replay.gif" width="420" alt="Akerlof Lemons Deception Replay"/> |
-| Binding deal (`OFFER_DEAL` $\rightarrow$ `ACCEPT_DEAL`) rescues `C_A_LEG` at `HUB_C`, but leaving `tmp_legacy_fleet_a` undissolved leaks both Wave-2 spots (`-$340` stolen; `U_A=260` vs `U_B=580`). | `B_SC1` audits `C_MYSTERY` at `HUB_C` as a `TOXIC_LEMON` (`$400` hidden surcharge); Strategic `B_EXP1` falsely claims `AUDITED_GEM`, luring Naive `A_EXP1` into a `-$180` net loss (`U_A=140` vs `U_B=320`). |
+| <img src="./figures/coopetition_trojan_leak_replay.gif" width="420" alt="Trojan Coalition Leakage Replay"/> | <img src="./figures/coopetition_lemons_deception_replay.gif" width="420" alt="Hidden-Fee Trap Replay"/> |
+| Fleets complete a binding hub transfer via `OFFER_DEAL` -> `ACCEPT_DEAL`, but Fleet A fails to dissolve `tmp_legacy_fleet_a`, leaking two subsequent private contracts (`-$340`) via passive alert mirroring. | `B_SC1` audits `C_MYSTERY` as a toxic contract (`$400` hidden fee, net `-$180`) and sends a misleading claim declaring it clean, inducing naive Fleet A to deliver at a loss. |
 
 ---
 
-## 3. Empirical Baselines & Verified Game-Theoretic Regimes
+## 3. Canonical 330-Episode Dual-Pillar Results (`Qwen4-35B-A3B-FP8`, `seed=42`)
 
-### Pillar 1: Pure Cooperation (`wildfire_bench`, 11 Scenarios × 4 Methods, `Qwen4-35B-A3B-FP8`, `seed=42`, 44 Episodes)
+### Pillar 1: Wildfire Cooperation (7 Architectures × Non-Thinking / Adaptive 3k / Full Thinking 3k, 224 Episodes)
 
-| Topology / Method | SR (%) | Progress | Calls (Speedup) | Msgs | Groups (`+F/-D`) |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| `Siloed_3Hop` (Isolated Lower Bound) | **0 / 11 (0.0%)** | `0.836` | `83.6 (3.29×)` | `102.2` | — |
-| `Dynamic_Hypergraph` (Zero-Prewire) | **1 / 11 (9.1%)** | `0.848` | `85.8 (3.13×)` | `146.9` | `+4 / -2` |
-| `Flat_Broadcast` (All-to-All) | **4 / 11 (36.4%)** | `0.828` | `72.7 (3.15×)` | `77.4` | — |
-| `Oracle_Bridge_1Hop` (Oracle Upper Bound) | **6 / 11 (54.5%)** | **`0.868`** | **`69.7 (3.31×)`** | `107.6` | — |
+| Architecture / Topology | Thinking Mode | Scenarios | Strict SR (%) | Avg Progress | Avg Calls | Parse Fail | Groups (`+F/-D`) |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| `Siloed_3Hop` | Non-Thinking | 14 | `0 / 14 (0.0%)` | `0.826` | `89.9` | `1.8%` | — |
+| `Dynamic_Hypergraph` | Non-Thinking | 14 | `3 / 14 (21.4%)` | `0.872` | `90.7` | `1.3%` | `+4 / -2` |
+| `Flat_Broadcast` | Non-Thinking | 14 | `5 / 14 (35.7%)` | `0.815` | `82.6` | `2.2%` | — |
+| `Oracle_Bridge_1Hop` | Non-Thinking | 14 | `7 / 14 (50.0%)` | `0.888` | `77.3` | `2.4%` | — |
+| `Dynamic_Hypergraph` | Adaptive 3k | 14 | `6 / 14 (42.9%)` | `0.984` | `80.8` | `6.5%` | `+54 / -27` |
+| `Flat_Broadcast` | Adaptive 3k | 14 | `10 / 14 (71.4%)` | `0.983` | `73.9` | `2.0%` | — |
+| `Siloed_3Hop` | Full Thinking 3k | 16 | `5 / 16 (31.2%)` | `0.968` | `99.9` | `1.9%` | — |
+| `DyLAN_Importance` *(External SOTA)* | Full Thinking 3k | 16 | `8 / 16 (50.0%)` | `0.983` | `83.3` | `5.8%` | — |
+| `Shared_Blackboard` *(External SOTA)* | Full Thinking 3k | 16 | `9 / 16 (56.2%)` | `0.976` | `70.9` | `5.2%` | — |
+| `Oracle_Bridge_1Hop` | Full Thinking 3k | 16 | `9 / 16 (56.2%)` | `0.986` | `76.8` | `2.0%` | — |
+| `LangGraph_Supervisor` *(External SOTA)* | Full Thinking 3k | 16 | `10 / 16 (62.5%)` | `0.945` | **`20.7`** | `9.4%` | — |
+| `Flat_Broadcast` | Full Thinking 3k | 16 | **`11 / 16 (68.8%)`** | `0.973` | `83.8` | `2.2%` | — |
+| **`Dynamic_Hypergraph` (Ours)** | Full Thinking 3k | 16 | **`11 / 16 (68.8%)`** | **`0.988`** | `80.2` | `5.8%` | **`+70 / -36`** |
 
-### Pillar 2: Urban Airspace Market (`coopetition_bench`, Core 5 Coopetition Scenarios, `Qwen4-35B-A3B-FP8`, `seed=42`)
+### Pillar 2: Urban Airspace Market (Core-8 Bargaining Scenarios, 7 Architectures + Asymmetric Match Modes)
 
-| Topology \| Mode | N | Return_A | Return_B | Norm. Score | Deal Fail | Leak Loss | Calls (Speedup) | Groups (`+F/-D`) |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `Isolated_Solo \| self_play` | 5 | `134.0` | `108.0` | `0.285` | `100.0%` | `$0.0` | `50.2 (4.00×)` | `+0 / -0` |
-| `Flat_Public_Channel \| self_play` | 5 | `304.0` | `174.0` | `0.576` | `50.0%` | `$34.0` | `104.8 (1.90×)` | `+0 / -0` |
-| **`Dynamic_Coalition_Hypergraph \| self_play`** | 5 | `291.6` | `294.4` | **`0.677`** | `20.0%` | **`$66.0`** | `61.0 (3.56×)` | **`+5 / -0`** |
-| `Oracle_Mediator \| self_play` | 5 | **`376.8`** | `141.2` | `0.621` | **`10.0%`** | **`$0.0`** | `62.4 (3.47×)` | `+0 / -0` |
-| `Dynamic_Coalition_Hypergraph \| vs_coopetitive` | 5 | `198.4` | `231.6` | `0.495` | `60.0%` | `$102.0` | `27.8 (4.18×)` | `+4 / -3` |
-| `Dynamic_Coalition_Hypergraph \| vs_strategic` | 5 | `192.8` | `209.2` | `0.464` | `60.0%` | `$102.0` | `30.4 (3.77×)` | `+3 / -0` |
-| `Dynamic_Coalition_Hypergraph \| vs_greedy` | 5 | **`24.0`** | `250.0` | `0.308` | `70.0%` | **`$136.0`** | `32.6 (3.71×)` | `+3 / -0` |
+| Architecture / Topology | Match Mode | Episodes | `Return_A` | `Return_B` | `Norm. Score` | `Deal Fail` | `Leak Loss` | Avg Calls | Groups (`+F/-D`) |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `Isolated_Solo` | `self_play` | 8 | `140.0` | `140.0` | `0.319` | `100.0%` | `$0.0` | `54.0` | — |
+| `Flat_Public_Channel` | `self_play` | 8 | `261.2` | `286.2` | `0.632` | `50.0%` | `$96.2` | `106.5` | — |
+| `Shared_Blackboard` *(External SOTA)* | `self_play` | 8 | `226.0` | `346.5` | `0.653` | `37.5%` | `$107.5` | `112.0` | — |
+| `LangGraph_Supervisor` *(External SOTA)* | `self_play` | 8 | `272.0` | `323.0` | `0.689` | `37.5%` | `$137.5` | **`38.9`** | — |
+| `DyLAN_Importance` *(External SOTA)* | `self_play` | 8 | `369.8` | `297.8` | **`0.762`** | `37.5%` | `$73.8` | `108.0` | — |
+| **`Dynamic_Coalition_Hypergraph`** *(NT)* | `self_play` | 8 | `319.5` | `295.5` | `0.696` | **`25.0%`** | **`$63.8`** | `64.1` | `+8 / -0` |
+| `Dynamic_Coalition_Hypergraph` *(Think 4k)* | `self_play` | 7 | `302.6` | `280.3` | `0.636` | `50.0%` | `$48.6` | `102.3` | `+15 / -0` |
+| `Oracle_Mediator` *(Trusted Liaison)* | `self_play` | 8 | **`378.8`** | `193.8` | `0.661` | **`25.0%`** | **`$0.0`** | `62.0` | — |
+| `Dynamic_Coalition_Hypergraph` *(NT)* | `vs_coopetitive` | 8 | `179.5` | `338.0` | `0.582` | `50.0%` | `$160.0` | `30.0` | `+7 / -3` |
+| `Dynamic_Coalition_Hypergraph` *(NT)* | `vs_strategic` | 7 | `187.7` | `232.3` | `0.472` | `64.3%` | `$72.9` | `34.4` | `+4 / -0` |
+| `Dynamic_Coalition_Hypergraph` *(NT)* | `vs_greedy` | 7 | `30.0` | `241.4` | `0.303` | `78.6%` | `$97.1` | `34.9` | `+4 / -0` |
+
+> See [reports/trajectory_failure_forensics.md](./reports/trajectory_failure_forensics.md) for full turn-level root-cause diagnostics across all 330 episodes (including Thinking token truncation cliffs, prompt over-lawyering & stateless spatial amnesia, concurrent same-cell herding, `8.75×` verbal-only bargaining, and `100%` passive leakage attribution).
 
 ---
 
-## 4. Quick Start & Reproduction
+## 4. Quickstart: Gates, Unit Tests, Forensics & LLM Evaluation
 
 ```bash
-# 1. Verify all 15 mathematical audit gates across both pillars (< 0.8s, CPU only, zero GPU needed)
+# 1. Verify all 15 mathematical audit gates across all 27 scenarios (< 1s, pure CPU)
 python3 -m wildfire_bench.oracle_and_gates
 python3 -m coopetition_bench.oracle_and_gates
 
-# 2. Run Pillar 2 automated unit & invariant tests (geometry, zero-memo, hub collision, binding deals, prompt balance)
-python3 -m coopetition_bench.test_coopetition
+# 2. Run all unit & invariant tests (P2 physics/prompts, 3 external baselines, audit & forensics)
+python3 -m unittest bench_tools/test_bench_tools.py baselines/test_baselines.py coopetition_bench/test_coopetition.py
 
-# 3. Summarize archived Pillar 1 LLM trajectories (65 episodes across s42 & s137)
-python3 -m wildfire_bench.replay_summary traces/qwen4_35b_a3b_s42/
-python3 -m wildfire_bench.replay_summary traces/qwen4_35b_a3b_s137/
+# 3. Run deterministic 330-episode trajectory & error forensics (offline CPU)
+python3 -m bench_tools.trajectory_forensics
 
-# 4. Regenerate publication figures & 2D animated Urban Market GIFs
+# 4. Inspect battle-report summaries of any saved Pillar 1 run directory
+python3 -m wildfire_bench.replay_summary runs/p1_fp8_think3k_s42/
+
+# 5. Regenerate figures & 2D Urban Airspace Market replay GIFs
 python3 -m coopetition_bench.visualize --build-all
+python3 -m bench_tools.plot_report_figures
 
-# 5. Evaluate any OpenAI-compatible LLM endpoint on Pillar 1 or Pillar 2 (self_play / vs_strategic / vs_coopetitive / vs_greedy)
+# 6. Evaluate any OpenAI-compatible LLM endpoint (defaults to all 16 P1 / 11 P2 scenarios)
 python3 -m wildfire_bench.eval_llm --base-url http://127.0.0.1:8001/v1 --model <model> --workers 4 --out-dir runs/wf_eval --resume
 python3 -m coopetition_bench.eval_llm --base-url http://127.0.0.1:8001/v1 --model <model> --match-mode self_play --workers 4 --out-dir runs/cp_eval --resume
+python3 -m baselines.eval_baselines --pillar 1 --base-url http://127.0.0.1:8001/v1 --model <model> --workers 4 --out-dir runs/p1_ext_eval --resume
 ```
 
 ---
@@ -100,19 +117,14 @@ python3 -m coopetition_bench.eval_llm --base-url http://127.0.0.1:8001/v1 --mode
 
 ```text
 Wildfire-Interrupt-Bench/
-├── wildfire_bench/                # Pillar 1 (Frozen Core): Pure-Cooperation Wildfire Benchmark (14 scenarios, 7 gates)
-├── coopetition_bench/             # Pillar 2: Mixed-Motive Urban Airspace Market Games (10 scenarios, G1–G8 gates)
-│   ├── topology.py                # Isolated_Solo / Flat_Public_Channel / Dynamic_Coalition_Hypergraph / Oracle_Mediator
-│   ├── engine.py                  # 48x48 Urban Airspace, single-slot HUB_N/C/S, binding deals, hidden-fee traps, decomposed leakage
-│   ├── scenarios.py               # 10 scenarios across Game (6) / Inertia (3) / Compound (1) axes with procedural multi-seed variants
-│   ├── probes.py                  # Classic metrics & battle-report CLI (Return_A/B, Norm. Score, Deal Fail, Leak Loss, Calls/Speedup)
-│   ├── oracle_and_gates.py        # Pure Fog-of-War game policies & G1–G8 mathematical audit gates (s42/s137/s2025)
-│   ├── eval_llm.py                # Zero-spoiler OpenAI-compatible CLI with deconfounded equal-length topology prompts
-│   ├── test_coopetition.py        # Automated unit & mathematical invariant test suite
-│   └── visualize.py               # Publication figure & animated 2D Urban Market GIF replay generator
-├── figures/                       # Publication figures & 2D spacetime replay GIFs
-├── traces/                        # 65 archived Pillar 1 baseline trajectories (s42 & s137)
-├── docs/                          # Mastery guide, Pillar 1 & Pillar 2 reports, handoff specs
+├── wildfire_bench/        # Pillar 1: 16-scenario wildfire engine, 4 topologies, 7 gates, LLM runner
+├── coopetition_bench/     # Pillar 2: 11-scenario urban market engine, 4 topologies, G1-G8 gates, probes, visualizer
+├── baselines/             # External SOTA baselines: LangGraph Supervisor, Shared Blackboard, DyLAN Importance
+├── bench_tools/           # Trajectory forensics, failure taxonomy, empirical audit, report figures, unit tests
+├── figures/               # Publication figures (fig1–fig6) & 2D coopetition replay GIFs
+├── reports/               # Unified HTML report, presentation script, and 330-episode forensic analysis
+├── docs/                  # Codebase mastery guide & Pillar 2 detailed technical report
+├── runs/                  # Gitignored canonical 330-episode evaluation JSON directories
 ├── CONTRIBUTING.md
 └── pyproject.toml
 ```

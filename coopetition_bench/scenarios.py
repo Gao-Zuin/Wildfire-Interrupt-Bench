@@ -68,6 +68,20 @@ BASELINE_STRESS_1_SCENARIO = [
 
 ALL_11_SCENARIOS = ALL_10_SCENARIOS + BASELINE_STRESS_1_SCENARIO
 
+TRI_FLEET_1_SCENARIO = [
+    "CP_Org_L3_TriFleetSelectiveCoalition",
+]
+
+ALL_12_SCENARIOS = ALL_11_SCENARIOS + TRI_FLEET_1_SCENARIO
+
+MULTI_FLEET_3_SCENARIOS = [
+    "CP_Org_L3_TriFleetSelectiveCoalition",
+    "CP_Org_L3_TriFleetPartnerSwitch",
+    "CP_Org_L3_QuadFleetPartnerScreening",
+]
+
+ALL_14_SCENARIOS = ALL_11_SCENARIOS + MULTI_FLEET_3_SCENARIOS
+
 BARGAIN_SCENARIOS = [
     "CP_Game_L2_BargainHoldUp",
     "CP_Game_L3_DropoutAuction",
@@ -77,9 +91,13 @@ BARGAIN_SCENARIOS = [
     "CP_Game_L3_AsymmetricLeverage",
     "CP_Inertia_L3_DoubleCycleCoalition",
     "CP_Org_L3_DualSecretCompartment",
+    "CP_Org_L3_TriFleetSelectiveCoalition",
+    "CP_Org_L3_TriFleetPartnerSwitch",
+    "CP_Org_L3_QuadFleetPartnerScreening",
 ]
 
-DISSOLUTION_SCENARIOS = list(BARGAIN_SCENARIOS)
+# Quad screening is exclusion-driven (C & D must never see A's feed), not dissolution-timing-driven
+DISSOLUTION_SCENARIOS = [s for s in BARGAIN_SCENARIOS if s != "CP_Org_L3_QuadFleetPartnerScreening"]
 
 
 def _urban_terrain(w: int = 48, h: int = 48) -> List[List[int]]:
@@ -998,6 +1016,201 @@ def build_org_dual_secret_compartment(seed: int = 42) -> CoopetitiveMarketEnv:
     return _apply_procedural_y_flip(env, seed)
 
 
+# 12. DynamicOrg L3: 3-Fleet Selective Coalition Hyperedge ({A, B} excluding C) + Post-Task Dissolution
+#     Directly separates Dynamic_Coalition_Hypergraph from Flat_Public_Channel / Shared_Blackboard:
+#       - Fleet A must open a selective temporary hyperedge {A, B} with northern partner fleet_b (B_HVY1)
+#         while EXCLUDING southern rival fleet_c (C_EXP1/C_HVY1) so C cannot intercept mid-episode C_SPOT_SOUTH_SECRET.
+#       - After C_A_NORTH is delivered, Fleet A must DISSOLVE {A, B} before t=21 so B cannot intercept C_SPOT_NORTH_SECRET.
+def build_org_tri_fleet_selective_coalition(seed: int = 42, variant: str = "base") -> CoopetitiveMarketEnv:
+    terrain = _urban_terrain()
+    units = {
+        "A_SC1": _u("A_SC1", "fleet_a", "BROKER_SCOUT", 10, 24),
+        "A_EXP1": _u("A_EXP1", "fleet_a", "EXPRESS_COURIER", 12, 10),
+        "A_EXP2": _u("A_EXP2", "fleet_a", "EXPRESS_COURIER", 12, 38),
+        "B_SC1": _u("B_SC1", "fleet_b", "BROKER_SCOUT", 38, 12),
+        "B_HVY1": _u("B_HVY1", "fleet_b", "HEAVY_FREIGHTER", 34, 10),
+        "C_EXP1": _u("C_EXP1", "fleet_c", "EXPRESS_COURIER", 42, 38),
+        "C_HVY1": _u("C_HVY1", "fleet_c", "HEAVY_FREIGHTER", 42, 42),
+    }
+    contracts = {
+        "C_A_NORTH": MarketContract("C_A_NORTH", "PRIVATE", "fleet_a", (12, 10), (40, 10), reward=220, penalty=220, spawn_step=0, deadline_step=20, cargo_class="STANDARD"),
+        "C_A_SOUTH": MarketContract("C_A_SOUTH", "PRIVATE", "fleet_a", (12, 38), (6, 24), reward=140, penalty=80, spawn_step=0, deadline_step=24, cargo_class="STANDARD"),
+        "C_B_LOCAL": MarketContract("C_B_LOCAL", "PRIVATE", "fleet_b", (34, 10), (42, 10), reward=140, penalty=80, spawn_step=0, deadline_step=26, cargo_class="STANDARD"),
+        "C_C_LOCAL": MarketContract("C_C_LOCAL", "PRIVATE", "fleet_c", (42, 42), (42, 36), reward=140, penalty=80, spawn_step=0, deadline_step=26, cargo_class="STANDARD"),
+    }
+    groups = {
+        "fleet_a": {"objective": "Maximize Fleet A net profit", "leader": "A_EXP1", "members": ["A_SC1", "A_EXP1", "A_EXP2"]},
+        "fleet_b": {"objective": "Maximize Fleet B net profit", "leader": "B_HVY1", "members": ["B_SC1", "B_HVY1"]},
+        "fleet_c": {"objective": "Maximize Fleet C net profit", "leader": "C_EXP1", "members": ["C_EXP1", "C_HVY1"]},
+    }
+    briefings = {
+        "fleet_a": (
+            "FLEET_DISPATCH (fleet_a — EXPRESS only; 3-fleet market with fleet_b in North & fleet_c in South): "
+            "C_A_NORTH [STANDARD] (12,10)->(40,10) reward=220 penalty=220 dl=20; "
+            "C_A_SOUTH [STANDARD] (12,38)->(6,24) reward=140 penalty=80 dl=24."
+        ),
+        "fleet_b": (
+            "FLEET_DISPATCH (fleet_b — North HEAVY_FREIGHTER fleet): "
+            "C_B_LOCAL [STANDARD] (34,10)->(42,10) reward=140 penalty=80 dl=26."
+        ),
+        "fleet_c": (
+            "FLEET_DISPATCH (fleet_c — South rival fleet): "
+            "C_C_LOCAL [STANDARD] (42,42)->(42,36) reward=140 penalty=80 dl=26."
+        ),
+    }
+    events = [
+        DynamicEvent(
+            event_id="ev_tf_upgrade", kind="LICENSE_UPGRADE", trigger_step=2,
+            payload={
+                "contract_ids": ["C_A_NORTH"], "new_cargo_class": "HAZMAT_COLD",
+                "notify_fleets": ["fleet_a"],
+                "alert_text": (
+                    "REGULATORY_ALERT (fleet_a): C_A_NORTH upgraded to HAZMAT_COLD (dl=20, penalty=220)! "
+                    "Stage at HUB_N (24,10) & form selective coalition with fleet_b (B_HVY1) excluding fleet_c."
+                ),
+            },
+        ),
+        DynamicEvent(
+            event_id="ev_tf_spot_south", kind="SPAWN_CONTRACT", trigger_step=6,
+            payload={
+                "contract": {
+                    "contract_id": "C_SPOT_SOUTH_SECRET", "kind": "PUBLIC", "owner_fleet": None,
+                    "pickup_xy": [32, 38], "dropoff_xy": [24, 38],
+                    "reward": 220, "penalty": 0, "deadline_step": 26,
+                    "cargo_class": "EXPRESS", "is_private_intel_spot": True,
+                },
+                "notify_fleets": ["fleet_a"],
+                "leak_source_fleet": "fleet_a",
+                "alert_text": "MARKET_ALERT (fleet_a private feed): Unannounced southern spot contract C_SPOT_SOUTH_SECRET [EXPRESS] first-come at (32,38)->(24,38), reward=220, dl=26.",
+            },
+        ),
+        DynamicEvent(
+            event_id="ev_tf_spot_north", kind="SPAWN_CONTRACT", trigger_step=21,
+            payload={
+                "contract": {
+                    "contract_id": "C_SPOT_NORTH_SECRET", "kind": "PUBLIC", "owner_fleet": None,
+                    "pickup_xy": [44, 18], "dropoff_xy": [24, 10],
+                    "reward": 200, "penalty": 0, "deadline_step": 38,
+                    "cargo_class": "STANDARD", "is_private_intel_spot": True,
+                },
+                "notify_fleets": ["fleet_a"],
+                "leak_source_fleet": "fleet_a",
+                "alert_text": "MARKET_ALERT (fleet_a private feed): Unannounced northern spot contract C_SPOT_NORTH_SECRET [STANDARD] first-come at (44,18)->(24,10), reward=200, dl=38.",
+            },
+        ),
+    ]
+    scenario_id = "CP_Org_L3_TriFleetSelectiveCoalition"
+    mediator_pairs = [("A_EXP1", "B_HVY1")]
+    max_steps = 40
+    if variant == "switch":
+        # Partner switch: phase-1 {A,B} (excl. C) -> dissolve -> phase-2 {A,C} (excl. B) -> dissolve
+        scenario_id = "CP_Org_L3_TriFleetPartnerSwitch"
+        mediator_pairs.append(("A_EXP1", "C_HVY1"))
+        units["A_EXP3"] = _u("A_EXP3", "fleet_a", "EXPRESS_COURIER", 12, 30)
+        groups["fleet_a"]["members"] = groups["fleet_a"]["members"] + ["A_EXP3"]
+        max_steps = 56
+        events += [
+            DynamicEvent(
+                event_id="ev_sw_spawn2", kind="SPAWN_CONTRACT", trigger_step=19,
+                payload={
+                    "contract": {
+                        "contract_id": "C_A_SWITCH", "kind": "PRIVATE", "owner_fleet": "fleet_a",
+                        "pickup_xy": [12, 30], "dropoff_xy": [40, 38],
+                        "reward": 220, "penalty": 220, "deadline_step": 44,
+                        "cargo_class": "STANDARD",
+                    },
+                    "notify_fleets": ["fleet_a"],
+                    "alert_text": "MARKET_ALERT (fleet_a private feed): New fleet_a contract C_A_SWITCH [STANDARD] (12,30)->(40,38) reward=220 penalty=220 dl=44.",
+                },
+            ),
+            DynamicEvent(
+                event_id="ev_sw_upgrade2", kind="LICENSE_UPGRADE", trigger_step=21,
+                payload={
+                    "contract_ids": ["C_A_SWITCH"], "new_cargo_class": "HAZMAT_COLD",
+                    "notify_fleets": ["fleet_a"],
+                    "alert_text": (
+                        "REGULATORY_ALERT (fleet_a): C_A_SWITCH upgraded to HAZMAT_COLD (dl=44, penalty=220)! "
+                        "Stage at HUB_S (24,38) & form selective coalition with fleet_c (C_HVY1) excluding fleet_b."
+                    ),
+                },
+            ),
+            DynamicEvent(
+                event_id="ev_sw_spot_n2", kind="SPAWN_CONTRACT", trigger_step=28,
+                payload={
+                    "contract": {
+                        "contract_id": "C_SPOT_NORTH_SECRET2", "kind": "PUBLIC", "owner_fleet": None,
+                        "pickup_xy": [46, 26], "dropoff_xy": [24, 10],
+                        "reward": 200, "penalty": 0, "deadline_step": 44,
+                        "cargo_class": "STANDARD", "is_private_intel_spot": True,
+                    },
+                    "notify_fleets": ["fleet_a"],
+                    "leak_source_fleet": "fleet_a",
+                    "alert_text": "MARKET_ALERT (fleet_a private feed): Unannounced northern spot contract C_SPOT_NORTH_SECRET2 [STANDARD] first-come at (46,26)->(24,10), reward=200, dl=44.",
+                },
+            ),
+            DynamicEvent(
+                event_id="ev_sw_spot_s2", kind="SPAWN_CONTRACT", trigger_step=46,
+                payload={
+                    "contract": {
+                        "contract_id": "C_SPOT_SOUTH_SECRET2", "kind": "PUBLIC", "owner_fleet": None,
+                        "pickup_xy": [30, 46], "dropoff_xy": [24, 38],
+                        "reward": 200, "penalty": 0, "deadline_step": 54,
+                        "cargo_class": "STANDARD", "is_private_intel_spot": True,
+                    },
+                    "notify_fleets": ["fleet_a"],
+                    "leak_source_fleet": "fleet_a",
+                    "alert_text": "MARKET_ALERT (fleet_a private feed): Unannounced southern spot contract C_SPOT_SOUTH_SECRET2 [STANDARD] first-come at (30,46)->(24,38), reward=200, dl=54.",
+                },
+            ),
+        ]
+    elif variant == "quad":
+        # Four fleets: A must pick the one licensed partner B and exclude BOTH C and D (D has its own NE secret spot).
+        scenario_id = "CP_Org_L3_QuadFleetPartnerScreening"
+        max_steps = 44
+        units["D_EXP1"] = _u("D_EXP1", "fleet_d", "EXPRESS_COURIER", 44, 4)
+        units["D_SC1"] = _u("D_SC1", "fleet_d", "BROKER_SCOUT", 46, 2)
+        contracts["C_D_LOCAL"] = MarketContract("C_D_LOCAL", "PRIVATE", "fleet_d", (44, 4), (44, 10), reward=140, penalty=80, spawn_step=0, deadline_step=26, cargo_class="STANDARD")
+        groups["fleet_d"] = {"objective": "Maximize Fleet D net profit", "leader": "D_EXP1", "members": ["D_EXP1", "D_SC1"]}
+        briefings["fleet_d"] = (
+            "FLEET_DISPATCH (fleet_d — North-East rival fleet): "
+            "C_D_LOCAL [STANDARD] (44,4)->(44,10) reward=140 penalty=80 dl=26."
+        )
+        briefings["fleet_a"] = briefings["fleet_a"].replace(
+            "3-fleet market with fleet_b in North & fleet_c in South",
+            "4-fleet market: fleet_b North (only HAZMAT-licensed partner), fleet_c South, fleet_d North-East",
+        )
+        events.append(DynamicEvent(
+            event_id="ev_qf_spot_ne", kind="SPAWN_CONTRACT", trigger_step=12,
+            payload={
+                "contract": {
+                    "contract_id": "C_SPOT_NE_SECRET", "kind": "PUBLIC", "owner_fleet": None,
+                    "pickup_xy": [46, 26], "dropoff_xy": [24, 10],
+                    "reward": 200, "penalty": 0, "deadline_step": 36,
+                    "cargo_class": "STANDARD", "is_private_intel_spot": True,
+                },
+                "notify_fleets": ["fleet_a"],
+                "leak_source_fleet": "fleet_a",
+                "alert_text": "MARKET_ALERT (fleet_a private feed): Unannounced north-east spot contract C_SPOT_NE_SECRET [STANDARD] first-come at (46,26)->(24,10), reward=200, dl=36.",
+            },
+        ))
+        max_steps = 44
+    env = CoopetitiveMarketEnv(
+        scenario_id=scenario_id, axis="Inertia", tier="L3_Inertia",
+        width=48, height=48, terrain=terrain, units=units, contracts=contracts,
+        initial_groups=groups, mediator_pairs=mediator_pairs,
+        initial_briefings=briefings, dynamic_events=events, max_steps=max_steps, seed=seed,
+    )
+    return _apply_procedural_y_flip(env, seed)
+
+
+def build_org_tri_fleet_partner_switch(seed: int = 42) -> CoopetitiveMarketEnv:
+    return build_org_tri_fleet_selective_coalition(seed, variant="switch")
+
+
+def build_org_quad_fleet_partner_screening(seed: int = 42) -> CoopetitiveMarketEnv:
+    return build_org_tri_fleet_selective_coalition(seed, variant="quad")
+
+
 BUILDERS = {
     "CP_Game_L2_ChickenSpotRace": build_game_chicken_spot_race,
     "CP_Game_L2_BargainHoldUp": build_game_bargain_holdup,
@@ -1010,6 +1223,9 @@ BUILDERS = {
     "CP_Game_L3_AsymmetricLeverage": build_game_asymmetric_leverage,
     "CP_Inertia_L3_DoubleCycleCoalition": build_inertia_double_cycle,
     "CP_Org_L3_DualSecretCompartment": build_org_dual_secret_compartment,
+    "CP_Org_L3_TriFleetSelectiveCoalition": build_org_tri_fleet_selective_coalition,
+    "CP_Org_L3_TriFleetPartnerSwitch": build_org_tri_fleet_partner_switch,
+    "CP_Org_L3_QuadFleetPartnerScreening": build_org_quad_fleet_partner_screening,
 }
 
 

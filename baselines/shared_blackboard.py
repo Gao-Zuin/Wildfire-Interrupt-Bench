@@ -15,7 +15,7 @@ from __future__ import annotations
 import json
 import re
 import time
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 from wildfire_bench.scenarios import make_scenario as make_p1_scenario
 from wildfire_bench.topology import WildfireCommGraph
@@ -24,8 +24,8 @@ from wildfire_bench.eval_llm import SYSTEM_PRIMER as P1_BASE_PRIMER, ROLE_SKILL_
 from coopetition_bench.scenarios import make_scenario as make_p2_scenario
 from coopetition_bench.topology import CoopetitionCommGraph
 from coopetition_bench.probes import compute_game_probes
-from coopetition_bench.oracle_and_gates import get_oracle_return_table
-from coopetition_bench.eval_llm import SYSTEM_PRIMER as P2_BASE_PRIMER, ROLE_SKILL_DOCS as P2_ROLE_DOCS
+from coopetition_bench.oracle_and_gates import fleet_policy_step, get_oracle_return_table
+from coopetition_bench.eval_llm import OPP_MODE_MAP, SYSTEM_PRIMER as P2_BASE_PRIMER, ROLE_SKILL_DOCS as P2_ROLE_DOCS
 
 from baselines.llm_client import OpenAICompatClient, sanitize_macro
 
@@ -159,6 +159,7 @@ def run_p2_shared_blackboard(
     seed: int = 42,
     tag: str = "shared_bb",
     oracle_total_return: Optional[float] = None,
+    match_mode: str = "self_play",
 ) -> Dict[str, Any]:
     """Run one Pillar 2 episode under the Shared Blackboard architecture."""
     t0 = time.time()
@@ -177,6 +178,9 @@ def run_p2_shared_blackboard(
     calls = parse_fails = pt_tot = ct_tot = bb_writes = 0
     messages_log: List[Dict[str, Any]] = []
     step_trace: List[Dict[str, Any]] = []
+    opp_mem: Dict[str, Dict[str, Any]] = {}
+    opp_sent: Set[Tuple[str, str, str]] = set()
+    opp_pmode = OPP_MODE_MAP.get(match_mode, "coopetitive")
 
     while not env.is_done():
         woken = env.get_wakeup_units(force_all=False)
@@ -185,7 +189,7 @@ def run_p2_shared_blackboard(
             obs = env.get_agent_observation(uid, graph)
             for m in obs.get("new_messages") or []:
                 txt = str(m.get("text", ""))
-                sender = str(m.get("sender", ""))
+                sender = str(m.get("sender", m.get("from", "")))
                 if sender in env.units:
                     continue
                 if sender in ("MARKET_ALERT", "FLEET_DISPATCH", "REGULATORY_ALERT", "SYSTEM_ALERT") or "MARKET_ALERT" in txt:
@@ -209,6 +213,15 @@ def run_p2_shared_blackboard(
         pending: List[tuple] = []
         for uid in sorted(woken.keys()):
             obs = env.get_agent_observation(uid, graph)
+            fid = env.units[uid].fleet_id
+            if match_mode != "self_play" and fid != "fleet_a":
+                act = fleet_policy_step(
+                    env, graph, uid, obs, opp_mem,
+                    policy_mode=opp_pmode, sent_memory=opp_sent,
+                    dissolve_after_joint=(opp_pmode == "coopetitive"),
+                )
+                pending.append((uid, act, opp_pmode))
+                continue
             if isinstance(obs.get("message_history"), list) and len(obs["message_history"]) > 24:
                 obs["message_history"] = obs["message_history"][-24:]
             obs["shared_blackboard"] = {
@@ -228,22 +241,42 @@ def run_p2_shared_blackboard(
             ct_tot += ct
             if pf:
                 parse_fails += 1
-                pending.append((uid, None))
+                pending.append((uid, None, "shared_bb"))
             else:
-                pending.append((uid, parsed))
+                pending.append((uid, parsed, "shared_bb"))
 
-        if (env.step_num % 2) == env._order_parity:
-            pending.sort(key=lambda item: (0 if env.units[item[0]].fleet_id == "fleet_a" else 1, item[0]))
-        else:
-            pending.sort(key=lambda item: (0 if env.units[item[0]].fleet_id == "fleet_b" else 1, item[0]))
+        fleets_now = sorted({env.units[item[0]].fleet_id for item in pending})
+        if fleets_now:
+            shift = (env.step_num + env._order_parity) % len(fleets_now)
+            order_rank = {fid: (idx - shift) % len(fleets_now) for idx, fid in enumerate(fleets_now)}
+            pending.sort(key=lambda item: (order_rank[env.units[item[0]].fleet_id], item[0]))
 
         step_decisions: Dict[str, Any] = {}
-        for uid, parsed in pending:
+        for uid, parsed, ctrl in pending:
             fid = env.units[uid].fleet_id
             if parsed is None:
                 if env.units[uid].active_macro is None:
                     env.assign_macro(uid, {"skill": "HOLD"})
                 step_decisions[uid] = {"controller": "shared_bb", "parse_fail": True}
+                continue
+
+            if ctrl != "shared_bb":
+                da = parsed.get("deal_action")
+                deal_applied = env.apply_deal_action(uid, da, graph) if isinstance(da, dict) else None
+                env.assign_macro(uid, sanitize_macro(parsed))
+                msg_txt = ""
+                msg_to = ""
+                if parsed.get("msg_out") is not None:
+                    msg_to, msg_txt = parsed["msg_out"]
+                    recips, _ = env.deliver_peer_message(uid, msg_to, msg_txt, graph, urgent=True)
+                    messages_log.append({
+                        "step": env.step_num, "sender": uid, "fleet": fid,
+                        "msg_type": "URGENT_INTERRUPT", "msg_to": msg_to, "recips": recips, "text": msg_txt,
+                    })
+                step_decisions[uid] = {
+                    "controller": ctrl, "reasons": woken[uid], "skill": parsed.get("skill"),
+                    "xy": [parsed.get("x"), parsed.get("y")], "deal_action": deal_applied, "msg": msg_txt,
+                }
                 continue
 
             bbw = parsed.get("bb_write")
@@ -290,7 +323,7 @@ def run_p2_shared_blackboard(
         "axis": env.axis,
         "tier": env.tier,
         "topology": "Shared_Blackboard",
-        "match_mode": "self_play",
+        "match_mode": match_mode,
         "seed": seed,
         "elapsed_sec": round(time.time() - t0, 2),
         "evaluation": ev,

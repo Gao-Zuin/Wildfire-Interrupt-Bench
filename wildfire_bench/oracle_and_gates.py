@@ -3,13 +3,13 @@
 
 The Reference Oracle operates STRICTLY on `env.get_agent_observation(uid, graph)`
 (raw `new_messages` + live local vision + `local_scan_log`) using its own agent-side
-memory dictionary, proving all 7 scenarios are solvable without any engine-side memos.
+memory dictionary, proving all 16 scenarios are solvable without any engine-side memos.
 
-Gates enforced across all 7 scenarios (100% pure physical outcomes):
-  Gate 1: Oracle_Bridge_1Hop Solvability = 7/7 (100%) + Physical Feasibility Slack >= 15%
-  Gate 2: Siloed_3Hop Multi-Hop Solvability = 7/7 (100%)
-  Gate 3: Communication Necessity (No-Comm = 0/7 = 0%)
-  Gate 4: Dynamic Interrupt Necessity (Ignore-Interrupts = 0/7 = 0%)
+Gates enforced across all 16 scenarios (100% pure physical outcomes):
+  Gate 1: Oracle_Bridge_1Hop Solvability = 16/16 (100%) + Physical Feasibility Slack >= 15%
+  Gate 2: Siloed_3Hop Multi-Hop Solvability = 16/16 (100%)
+  Gate 3: Communication Necessity (No-Comm = 0/16 = 0%)
+  Gate 4: Dynamic Interrupt Necessity (Ignore-Interrupts = 0/16 = 0%)
   Gate 5: Paired 50/50 Signal Calibration Gate (UnverifiedFalse + UnverifiedReal):
           - Type I Deafness (ignore caller reports)     -> FAILS UnverifiedReal (0/1)
           - Type II Hijacking (divert ground fire crew) -> FAILS UnverifiedFalse (0/1)
@@ -17,7 +17,7 @@ Gates enforced across all 7 scenarios (100% pure physical outcomes):
   Gate 6: Tight-Frontier Suboptimal-Order Gate (`WF_DynTask_L3_TightInversion`):
           - Naive FIFO drone scan order (A -> B -> C)   -> FAILS (0/1)
           - EDF Preemptive order (A@t0 -> C -> B)       -> PASSES (1/1)
-  Gate 7: Event-Interrupt Compression >= 3.0x across all 7 scenarios
+  Gate 7: Event-Interrupt Compression >= 3.0x across all 16 scenarios
 """
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ import time
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 from .engine import WildfireInterruptEnv, cheb
-from .scenarios import ALL_11_SCENARIOS, ALL_14_SCENARIOS, ALL_7_SCENARIOS, make_scenario
+from .scenarios import ALL_11_SCENARIOS, ALL_14_SCENARIOS, ALL_16_SCENARIOS, ALL_17_SCENARIOS, ALL_19_SCENARIOS, ALL_7_SCENARIOS, make_scenario
 from .topology import WildfireCommGraph
 
 
@@ -457,7 +457,7 @@ def run_oracle_episode(
 
 def run_all_7_gates(seed: int = 42, verbose: bool = True, scenarios: Optional[List[str]] = None) -> Dict[str, Any]:
     t0 = time.time()
-    scens = list(scenarios or ALL_14_SCENARIOS)
+    scens = list(scenarios or ALL_19_SCENARIOS)
     n = len(scens)
     g1 = [run_oracle_episode(make_scenario(s, seed), "Oracle_Bridge_1Hop") for s in scens]
     g2 = [run_oracle_episode(make_scenario(s, seed), "Siloed_3Hop") for s in scens]

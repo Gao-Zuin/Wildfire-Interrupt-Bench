@@ -3,7 +3,7 @@
 Audits Pillar 1 (Wildfire-Interrupt-Bench) and Pillar 2 (Coopetition-Bench) episode
 trajectories into model-actionable cognitive failure modes, and computes Thinking vs.
 Non-Thinking curability deltas (which failures test-time reasoning cures vs. leaves
-unsolved as post-training / RLVR targets).
+unsolved).
 
 Usage:
     python3 -m bench_tools.failure_taxonomy --p1-dir runs/p1_fp8_s42 --p2-dir runs/p2_fp8_s42

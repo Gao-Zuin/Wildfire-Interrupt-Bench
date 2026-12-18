@@ -1,52 +1,53 @@
-# Contributing to Wildfire-Interrupt-Bench
+# Contributing to Wildfire-Interrupt-Bench & Coopetition-Bench
 
-Welcome! This repository is structured so multiple collaborators can work **in parallel without merge conflicts**.
+Welcome! This Dual-Pillar repository (`wildfire_bench/` 16 scenarios + `coopetition_bench/` 11 scenarios + `baselines/` 3 external SOTA methods) is structured so collaborators can work **in parallel without merge conflicts**.
 
 ---
 
 ## 1. Frozen Core vs. Parallel Extension Tracks
 
-To prevent stepping on each other's toes, treat the core engine as **read-only unless explicitly agreed**:
+Treat the core simulation engines as **stable unless fixing a verified bug**:
 
-- **Frozen Core**: `wildfire_bench/engine.py`, `wildfire_bench/topology.py`
-  *(Only open a PR here if you have a minimal, well-motivated physics or topology bug fix.)*
+- **Core Engines**: `wildfire_bench/engine.py`, `wildfire_bench/topology.py`, `coopetition_bench/engine.py`, `coopetition_bench/topology.py`
 
 Pick one of the **3 parallel tracks**:
 
 | Track | Files You Own | What You Deliver | Acceptance Bar |
 | :--- | :--- | :--- | :--- |
-| **1. Scenarios** | `wildfire_bench/scenarios.py` (or `scenarios/` modules) | New interrupt scenarios, tighter deadlines, distractor radio chatter, new failure modes | `python3 -m wildfire_bench.oracle_and_gates` passes **100%** (all 7 gates green) |
-| **2. Evaluation & Methods** | `wildfire_bench/eval_llm.py` / new agent harnesses | Model baselines (8B / 35B / frontier APIs), memory/routing/summarization methods | Reproducible CLI command + summary table in README |
-| **3. Analysis & Visualization** | `wildfire_bench/replay_summary.py` / plotting scripts | Battle-report summaries, 2D replay GIFs, failure-taxonomy tables & plots | Readable by non-authors in <60 seconds without opening raw JSON |
+| **1. Scenarios** | `wildfire_bench/scenarios.py`, `coopetition_bench/scenarios.py` | New interrupt or coopetition scenarios, tighter deadlines, pathology stress tests | Both `wildfire_bench.oracle_and_gates` (7/7 on all scenarios) and `coopetition_bench.oracle_and_gates` (G1–G8) pass **100%** |
+| **2. Evaluation & Baselines** | `wildfire_bench/eval_llm.py`, `coopetition_bench/eval_llm.py`, `baselines/` | Frontier model evaluations, multi-agent coordination / routing / memory methods | Reproducible CLI command + passing `baselines/test_baselines.py` |
+| **3. Forensics & Visualization** | `bench_tools/trajectory_forensics.py`, `bench_tools/plot_report_figures.py`, `wildfire_bench/replay_summary.py` | Quantitative trajectory diagnostics, 2D replay GIFs, publication plots | Passing `bench_tools/test_bench_tools.py` & clean reproducible outputs |
 
 ---
 
-## 2. How to Add a New Scenario (Checklist)
+## 2. Checklist for Adding a New Scenario
 
 Every new scenario must satisfy all 5 principles:
 
-1. **Pure Physical Causality**: Do not add arbitrary administrative checkboxes to `evaluate_contract()`. Every difficulty must arise from physical constraints (fire spread, deadlines, river crossings, hidden hotspots, crown-fuel shielding, unit dropout).
-2. **Zero Engine Memo Crutches**: Initial squad intel must be delivered via `initial_briefings={group_id: "..."}` into `message_history`. Do not re-introduce structured `known_zones` lookups in the engine.
+1. **Pure Physical / Economic Causality**: No arbitrary administrative checkboxes in `evaluate_contract()`. Every difficulty must arise from physical/economic constraints (deadlines, river crossings, hidden hotspots, crown-fuel shielding, single-slot hubs, binding deals, passive coalition leakage).
+2. **Zero Engine Memo Crutches**: Initial squad/fleet intel must be delivered via verbatim `message_history`. Do not re-introduce structured `known_zones` lookups in the engine.
 3. **Zero Strategy Spoilers**: Briefings and alerts report objective sensor/radio observations only—never instruct agents which squad to call or whether to divert.
 4. **Every Deployed Role Has Real Work**: Avoid decorative units that sit idle from `t=0` to `t=max_steps`.
-5. **Pass All Mathematical Gates**:
+5. **Pass All Mathematical Gates & Unit Tests**:
    ```bash
    python3 -m wildfire_bench.oracle_and_gates
+   python3 -m coopetition_bench.oracle_and_gates
+   python3 -m unittest bench_tools/test_bench_tools.py baselines/test_baselines.py coopetition_bench/test_coopetition.py
    ```
-   - Solvable under both `Oracle_Bridge_1Hop` and `Siloed_3Hop` with feasible slack (`>= 15%`)
-   - Unsolvable (`0%`) under `No-Comm` and `Ignore-Interrupts`
-   - Event-interrupt compression `>= 3.0x`
 
 ---
 
 ## 3. Inspecting Episode Failures Quickly
 
-Never read raw 500-line JSON traces by hand. Use the built-in battle-report summarizer:
+Never read raw 500-line JSON traces by hand. Use the built-in forensics & battle-report tools:
 
 ```bash
-# Summarize the included 65-episode baseline traces directly (no GPU needed)
-python3 -m wildfire_bench.replay_summary traces/qwen4_35b_a3b_s42/
+# Run full cross-dataset quantitative forensics across all saved runs/ (CPU only)
+python3 -m bench_tools.trajectory_forensics
+
+# Summarize any saved Pillar 1 run directory
+python3 -m wildfire_bench.replay_summary runs/p1_fp8_think3k_s42/
 
 # Summarize a single episode in detail
-python3 -m wildfire_bench.replay_summary traces/qwen4_35b_a3b_s42/qwen4_35b_a3b__Prewired_Bridge_1Hop__WF_Pathology_L3_SunkCostTriage__s42.json
+python3 -m wildfire_bench.replay_summary runs/p1_fp8_think3k_s42/qwen_fp8_think3k__Dynamic_Hypergraph__WF_Pathology_L3_SunkCostTriage__s42.json
 ```
