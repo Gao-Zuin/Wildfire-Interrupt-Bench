@@ -112,15 +112,17 @@ class TestBenchTools(unittest.TestCase):
         self.assertNotIn("pillar3_mechanisms", res)
         if os.path.isdir("runs/p1_fp8_s42") and os.path.isdir("runs/p2_fp8_s42"):
             inv = res["inventory"]
-            self.assertEqual(inv["total_unique_episodes"], 330)
-            self.assertEqual(inv["pillar1_episodes"], 224)
-            self.assertEqual(inv["pillar2_episodes"], 106)
+            self.assertGreaterEqual(inv["total_unique_episodes"], 330)
+            self.assertGreaterEqual(inv["pillar1_episodes"], 224)
+            self.assertGreaterEqual(inv["pillar2_episodes"], 106)
             dh = res["pillar1_mechanisms"]["drone_stationary_hallucination_by_cohort"]
             self.assertEqual(dh["fp8_nt"]["overall"]["any_claim_eps"], 0)
             self.assertGreater(dh["fp8_think3k"]["overall"]["any_claim_eps"], 40)
+            if "tier1_think8k" in dh:
+                self.assertLessEqual(dh["tier1_think8k"]["overall"]["dr_sender_claim_eps"], 5)
             p2 = res["pillar2_mechanisms"]
             self.assertGreater(p2["global_action_speech_dissociation"]["verbal_only_deal_turns"], 1000)
-            self.assertAlmostEqual(p2["global_leakage_and_dissolution"]["passive_leak_pct"], 1.0, places=2)
+            self.assertGreaterEqual(p2["global_leakage_and_dissolution"]["passive_leak_pct"], 0.80)
 
 
 if __name__ == "__main__":

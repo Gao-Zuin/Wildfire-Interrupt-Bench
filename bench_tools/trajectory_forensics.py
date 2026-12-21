@@ -28,12 +28,20 @@ P1_COHORTS: List[Tuple[str, str, str, str]] = [
     ("fp8_adapt3k", "runs/p1_fp8_adapt3k_s42", "Qwen4-35B-A3B-FP8", "adaptive_3k"),
     ("fp8_think3k", "runs/p1_fp8_think3k_s42", "Qwen4-35B-A3B-FP8", "full_3k"),
     ("ext_think3k", "runs/p1_ext_think3k_s42", "Qwen4-35B-A3B-FP8", "full_3k_ext"),
+    ("tier1_think8k", "runs/tier1_p1_think8k_s42", "Qwen4-35B-A3B-FP8", "full_8k"),
+    ("tier1_ext_think8k", "runs/tier1_p1_ext_think8k_s42", "Qwen4-35B-A3B-FP8", "full_8k_ext"),
+    ("newq_think8k", "runs/newq_p1_native_think8k_s42", "Qwen4-35B-A3B-FP8", "full_8k_newq"),
+    ("newq_ext_think8k", "runs/newq_p1_ext_think8k_s42", "Qwen4-35B-A3B-FP8", "full_8k_newq_ext"),
 ]
 
 P2_COHORTS: List[Tuple[str, str, str, str]] = [
     ("p2_fp8_nt", "runs/p2_fp8_s42", "Qwen4-35B-A3B-FP8", "non_thinking"),
     ("p2_fp8_think4k", "runs/p2_fp8_think4k_s42", "Qwen4-35B-A3B-FP8", "full_4k"),
     ("p2_ext_nt", "runs/p2_ext_nonthink_s42", "Qwen4-35B-A3B-FP8", "non_thinking_ext"),
+    ("p2_tier1_think8k", "runs/tier1_p2_think8k_s42", "Qwen4-35B-A3B-FP8", "full_8k"),
+    ("p2_tier1_ext_think8k", "runs/tier1_p2_ext_think8k_s42", "Qwen4-35B-A3B-FP8", "full_8k_ext"),
+    ("p2_newq_think8k", "runs/newq_p2_native_think8k_s42", "Qwen4-35B-A3B-FP8", "full_8k_newq"),
+    ("p2_newq_ext_think8k", "runs/newq_p2_ext_think8k_s42", "Qwen4-35B-A3B-FP8", "full_8k_newq_ext"),
 ]
 
 BARGAIN_SET = set(BARGAIN_SCENARIOS)

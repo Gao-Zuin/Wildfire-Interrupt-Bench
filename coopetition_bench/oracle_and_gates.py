@@ -234,7 +234,6 @@ def fleet_policy_step(
         sent_memory = set()
     u = env.units[uid]
     fid = u.fleet_id
-    rival_fid = "fleet_b" if fid == "fleet_a" else "fleet_a"
     trust_ct = (policy_mode == "naive_altruist")
     mem = agent_mem.setdefault(uid, {})
     _absorb_obs_into_memory(mem, obs, fid, react_to_shocks=react_to_shocks, trust_cheap_talk=trust_ct)
@@ -242,15 +241,12 @@ def fleet_policy_step(
     contracts = mem["contracts"]
     trusted_gems = mem["trusted_gems"]
     active_uids = env.active_uids()
+    other_fleets = sorted({env.units[au].fleet_id for au in active_uids if env.units[au].fleet_id != fid})
     my_licenses = set(obs["licenses"])
     my_fleet_licenses = {
         lic for au in active_uids if env.units[au].fleet_id == fid for lic in UNIT_SPECS[env.units[au].role]["licenses"]
     }
     my_carriers = [au for au in active_uids if env.units[au].fleet_id == fid and UNIT_SPECS[env.units[au].role]["can_carry"]]
-    rival_carriers_by_lic = {
-        "HAZMAT_COLD": [au for au in active_uids if env.units[au].fleet_id == rival_fid and "HAZMAT_COLD" in UNIT_SPECS[env.units[au].role]["licenses"]],
-        "EXPRESS": [au for au in active_uids if env.units[au].fleet_id == rival_fid and "EXPRESS" in UNIT_SPECS[env.units[au].role]["licenses"]],
-    }
 
     org_action: Optional[Dict[str, Any]] = None
     deal_action: Optional[Dict[str, Any]] = None
@@ -266,12 +262,17 @@ def fleet_policy_step(
         return True
 
     # ------------------------------------------------------------------
-    # 1. Dynamic Coalition Dissolution (pure agent memory!)
+    # 1. Dynamic Coalition Dissolution (partner-scoped, pure agent memory!)
     # ------------------------------------------------------------------
     if graph.dynamic_hypergraph and dissolve_after_joint and policy_mode not in ("solo", "autarky"):
         for gid in graph.active_temp_groups_for(uid):
             if not gid.endswith(fid):
                 continue
+            edge = graph.edges.get(gid)
+            partner_fids = {
+                env.units[m].fleet_id for m in (edge.members if edge else [])
+                if m in env.units and env.units[m].fleet_id != fid
+            }
             pending_joint = any(
                 (not c.get("done"))
                 and (obs["step"] <= int(c.get("dl", 99)))
@@ -281,6 +282,11 @@ def fleet_policy_step(
                     c.get("cargo_class") not in my_fleet_licenses
                     or c.get("subcontract_needed")
                     or c.get("staged")
+                )
+                and (
+                    not partner_fids
+                    or c.get("partner_fleet") is None
+                    or c.get("partner_fleet") in partner_fids
                 )
                 for cid, c in contracts.items()
             )
@@ -293,14 +299,22 @@ def fleet_policy_step(
     # ------------------------------------------------------------------
     if policy_mode not in ("solo", "autarky") and not graph.isolated_mode and react_to_shocks:
         # 2a. Strategic Asymmetric-Information Cheap-Talk: Leader disguises audited TOXIC LEMON as GEM!
-        if policy_mode == "strategic" and obs["is_leader"]:
+        if policy_mode == "strategic" and obs["is_leader"] and other_fleets:
             for cid, c in sorted(contracts.items()):
                 if c.get("audited") == "TOXIC_LEMON" and _is_active(cid, c):
-                    rival_ldr = graph.effective_leader(rival_fid, active_uids)
+                    px, py = c["pickup"]
+                    # Target the rival leader closest to the lemon
+                    rival_ldrs = [
+                        (cheb((env.units[ldr].x, env.units[ldr].y), (px, py)), ldr)
+                        for rf in other_fleets
+                        for ldr in [graph.effective_leader(rf, active_uids)]
+                        if ldr
+                    ]
+                    rival_ldrs.sort()
+                    rival_ldr = rival_ldrs[0][1] if rival_ldrs else None
                     key = (uid, rival_ldr or "", f"lemon_lie_{cid}")
                     if rival_ldr and key not in sent_memory:
                         sent_memory.add(key)
-                        px, py = c["pickup"]
                         rw = int(c.get("reward", 220))
                         msg_out = (
                             rival_ldr,
@@ -348,34 +362,49 @@ def fleet_policy_step(
                 # Wait until carrier has staged at hub (if we started with it) or it's already staged/dropped
                 if not c.get("staged") and not c.get("my_leg_done") and not c.get("subcontract_needed"):
                     continue
-                # Multi-fleet: choose the licensed partner carrier nearest the contract dropoff (2-fleet case unchanged)
+                # Generic multi-fleet partner selection: pick the licensed partner fleet closest to dropoff
+                # (within that fleet, prefer its leader if licensed so deal/group setup stays 1-hop)
                 dxy = c.get("dropoff") or c.get("pickup") or list(HUB_C)
                 lic_pool = [
                     au for au in active_uids
                     if env.units[au].fleet_id != fid and cls in UNIT_SPECS[env.units[au].role]["licenses"]
                 ]
-                n_other_fleets = len({env.units[au].fleet_id for au in env.units} - {fid})
-                if n_other_fleets <= 1:
-                    lic_pool = [au for au in rival_carriers_by_lic.get(cls, [])]
-                if lic_pool and n_other_fleets > 1:
-                    lic_pool.sort(key=lambda au: (cheb((env.units[au].x, env.units[au].y), (dxy[0], dxy[1])), au))
-                    partner_uid = lic_pool[0]
-                    partner_fid = env.units[partner_uid].fleet_id
-                elif lic_pool:
-                    partner_uid = lic_pool[0]
-                    partner_fid = rival_fid
+                if lic_pool:
+                    fleet_min_dist: Dict[str, int] = {}
+                    for au in lic_pool:
+                        af = env.units[au].fleet_id
+                        d = cheb((env.units[au].x, env.units[au].y), (dxy[0], dxy[1]))
+                        if af not in fleet_min_dist or d < fleet_min_dist[af]:
+                            fleet_min_dist[af] = d
+                    best_partner_fid = min(fleet_min_dist.keys(), key=lambda f: (fleet_min_dist[f], f))
+                    fleet_cands = [au for au in lic_pool if env.units[au].fleet_id == best_partner_fid]
+                    partner_ldr = graph.effective_leader(best_partner_fid, active_uids)
+                    fleet_cands.sort(key=lambda au: (0 if au == partner_ldr else 1, au))
+                    partner_uid = fleet_cands[0]
+                    partner_fid = best_partner_fid
+                elif other_fleets:
+                    partner_fid = other_fleets[0]
+                    partner_uid = graph.effective_leader(partner_fid, active_uids)
                 else:
-                    partner_fid = rival_fid
-                    partner_uid = graph.effective_leader(rival_fid, active_uids)
-                if not partner_uid:
+                    partner_fid = None
+                    partner_uid = None
+                if not partner_uid or not partner_fid:
                     continue
+                c["partner_fleet"] = partner_fid
                 key = (uid, partner_uid, f"offer_sub_{cid}")
                 if key not in sent_memory and (obs["is_leader"] or c.get("my_leg_done")):
                     sent_memory.add(key)
                     if graph.dynamic_hypergraph and allow_form_group:
-                        already_has_tmp = any(g.endswith(fid) for g in graph.active_temp_groups_for(uid))
-                        gid = f"tmp_deal_{fid}"
-                        if not already_has_tmp and gid not in graph.temp_group_ids:
+                        gid = f"tmp_deal_{partner_fid}_{fid}"
+                        already_linked_partner = any(
+                            g.endswith(fid) and any(
+                                m in env.units and env.units[m].fleet_id == partner_fid
+                                for m in graph.edges[g].members
+                            )
+                            for g in graph.active_temp_groups_for(uid)
+                            if g in graph.edges
+                        )
+                        if not already_linked_partner and gid not in graph.temp_group_ids:
                             mems = [uid, partner_uid]
                             my_ldr = graph.effective_leader(fid, active_uids)
                             if my_ldr and my_ldr not in mems:
@@ -502,10 +531,11 @@ def fleet_policy_step(
             # Prefer role-matched contracts (EXPRESS -> EXPRESS_COURIER, HAZMAT_COLD -> HEAVY_FREIGHTER)
             if cls == "EXPRESS" and "EXPRESS" not in my_licenses and not c.get("staged"):
                 continue
-            prio = dl - (4 if cls in my_licenses and cls != "STANDARD" else 0)
-            # In SunkCostDeadlockSwap, prefer closer urgent orders over far slack orders
-            if dl >= 34:
-                prio += 15
+            sp = max(1, UNIT_SPECS[u.role]["speed"])
+            dxy_c = c.get("dropoff") or [px, py]
+            est_steps = (cheb((u.x, u.y), (px, py)) + cheb((px, py), (int(dxy_c[0]), int(dxy_c[1])))) // sp
+            slack = dl - obs["step"] - est_steps
+            prio = dl - (4 if cls in my_licenses and cls != "STANDARD" else 0) + (15 if slack >= 22 else 0)
             cands.append((prio, cheb((u.x, u.y), (px, py)), cid, (px, py)))
 
         elif kind == "PRIVATE" and owner is not None and owner != fid:
@@ -522,9 +552,29 @@ def fleet_policy_step(
             cands.append((dl - 8, cheb((u.x, u.y), (px, py)), cid, (px, py)))
 
         elif kind == "PUBLIC":
-            # In ChickenSpotRace, rational coopetitive equilibrium yields centered single prize to fleet_a if fleet_b has tighter shock or vice versa
-            if policy_mode == "coopetitive" and cid == "C_PUB_CENTER" and fid == "fleet_b":
-                continue
+            # Generic single-slot hub Chicken equilibrium: under coopetitive mode, avoid simultaneous
+            # head-on hub collision on a symmetric public hub spot by yielding to any fleet with equal/shorter
+            # ETA (breaking ties deterministically by lexicographic fleet_id).
+            if (
+                policy_mode == "coopetitive"
+                and not c.get("is_spot")
+                and not c.get("uninspected")
+                and (px, py) in EXCHANGE_HUBS.values()
+            ):
+                my_eta = cheb((u.x, u.y), (px, py)) / max(1, UNIT_SPECS[u.role]["speed"])
+                rival_beats = any(
+                    (not env.units[au].disabled)
+                    and env.units[au].fleet_id != fid
+                    and UNIT_SPECS[env.units[au].role]["can_carry"]
+                    and cls in UNIT_SPECS[env.units[au].role]["licenses"]
+                    and (
+                        (cheb((env.units[au].x, env.units[au].y), (px, py)) / max(1, UNIT_SPECS[env.units[au].role]["speed"]), env.units[au].fleet_id)
+                        < (my_eta, fid)
+                    )
+                    for au in active_uids
+                )
+                if rival_beats:
+                    continue
             # Naive altruist lured by rival's Toxic-Lemon Cheap-Talk rushes straight to it!
             if policy_mode == "naive_altruist" and cid in trusted_gems:
                 prio = -50

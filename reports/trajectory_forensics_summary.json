@@ -1,21 +1,29 @@
 {
   "inventory": {
-    "total_unique_episodes": 330,
-    "total_agent_decisions": 25572,
-    "pillar1_episodes": 224,
-    "pillar1_decisions": 18165,
-    "pillar2_episodes": 106,
-    "pillar2_decisions": 7407,
+    "total_unique_episodes": 550,
+    "total_agent_decisions": 48181,
+    "pillar1_episodes": 356,
+    "pillar1_decisions": 30545,
+    "pillar2_episodes": 194,
+    "pillar2_decisions": 17636,
     "p1_cohort_counts": {
       "fp8_nt": 56,
       "fp8_adapt3k": 56,
       "fp8_think3k": 64,
-      "ext_think3k": 48
+      "ext_think3k": 48,
+      "tier1_think8k": 64,
+      "tier1_ext_think8k": 48,
+      "newq_think8k": 11,
+      "newq_ext_think8k": 9
     },
     "p2_cohort_counts": {
       "p2_fp8_nt": 75,
       "p2_fp8_think4k": 7,
-      "p2_ext_nt": 24
+      "p2_ext_nt": 24,
+      "p2_tier1_think8k": 44,
+      "p2_tier1_ext_think8k": 24,
+      "p2_newq_think8k": 12,
+      "p2_newq_ext_think8k": 8
     }
   },
   "confounders": {
@@ -208,7 +216,7 @@
       }
     },
     "p2_deterministic_blocked_loops": {
-      "p2_total_episodes": 106,
+      "p2_total_episodes": 194,
       "p2_ge3_blocked_streaks": 10,
       "p2_wasted_turns_in_blocked_streaks": 39,
       "p2_max_blocked_streak_len": 8,
@@ -841,6 +849,539 @@
             }
           }
         }
+      },
+      "tier1_think8k": {
+        "Dynamic_Hypergraph": {
+          "n": 16,
+          "passes": 14,
+          "sr": 0.875,
+          "avg_progress": 0.9792,
+          "avg_calls": 74.6,
+          "parse_fails": 4,
+          "calls": 1194,
+          "parse_fail_rate": 0.0034,
+          "avg_prompt_tokens": 3774.0,
+          "avg_completion_tokens": 1417.0,
+          "groups_formed": 76,
+          "groups_dissolved": 47,
+          "urg_rate": 0.2383,
+          "same_xy_dup_rate": 0.1876,
+          "chebyshev_cluster_rate": 0.5126,
+          "mid_macro_retarget_rate": 0.3319,
+          "avg_woken_per_step": 3.48,
+          "fail_types": {
+            "PASS": 14,
+            "TYPE_A_PURE_DEADLINE_LAG": 2
+          },
+          "false_victory_on_unresolved_fires": {
+            "n_unresolved_eps": 0,
+            "late_hold_rate": 0.0,
+            "late_zero_wake_rate": 0.0,
+            "eps_with_late_hold_ge_50pct": 0,
+            "eps_dissolved_or_idle_while_burning": 0
+          },
+          "drone_stationary_hallucination": {
+            "any_claim_eps": 2,
+            "any_claim_rate": 0.125,
+            "immobile_msgs": 2,
+            "dr_sender_claim_eps": 0,
+            "dr_attempt_buckets": {}
+          }
+        },
+        "Flat_Broadcast": {
+          "n": 16,
+          "passes": 13,
+          "sr": 0.8125,
+          "avg_progress": 0.9685,
+          "avg_calls": 72.4,
+          "parse_fails": 1,
+          "calls": 1159,
+          "parse_fail_rate": 0.0009,
+          "avg_prompt_tokens": 5793.0,
+          "avg_completion_tokens": 982.0,
+          "groups_formed": 0,
+          "groups_dissolved": 0,
+          "urg_rate": 0.1001,
+          "same_xy_dup_rate": 0.2799,
+          "chebyshev_cluster_rate": 0.5801,
+          "mid_macro_retarget_rate": 0.2757,
+          "avg_woken_per_step": 3.7,
+          "fail_types": {
+            "PASS": 13,
+            "TYPE_A_PURE_DEADLINE_LAG": 2,
+            "TYPE_B_RESIDUAL_FIRE_ABANDONED": 1
+          },
+          "false_victory_on_unresolved_fires": {
+            "n_unresolved_eps": 1,
+            "late_hold_rate": 0.4286,
+            "late_zero_wake_rate": 0.0,
+            "eps_with_late_hold_ge_50pct": 0,
+            "eps_dissolved_or_idle_while_burning": 0
+          },
+          "drone_stationary_hallucination": {
+            "any_claim_eps": 4,
+            "any_claim_rate": 0.25,
+            "immobile_msgs": 17,
+            "dr_sender_claim_eps": 0,
+            "dr_attempt_buckets": {}
+          }
+        },
+        "Oracle_Bridge_1Hop": {
+          "n": 16,
+          "passes": 13,
+          "sr": 0.8125,
+          "avg_progress": 0.9685,
+          "avg_calls": 61.8,
+          "parse_fails": 1,
+          "calls": 989,
+          "parse_fail_rate": 0.001,
+          "avg_prompt_tokens": 2627.0,
+          "avg_completion_tokens": 891.0,
+          "groups_formed": 0,
+          "groups_dissolved": 0,
+          "urg_rate": 0.1637,
+          "same_xy_dup_rate": 0.2143,
+          "chebyshev_cluster_rate": 0.5089,
+          "mid_macro_retarget_rate": 0.3625,
+          "avg_woken_per_step": 3.13,
+          "fail_types": {
+            "PASS": 13,
+            "TYPE_A_PURE_DEADLINE_LAG": 2,
+            "TYPE_B_RESIDUAL_FIRE_ABANDONED": 1
+          },
+          "false_victory_on_unresolved_fires": {
+            "n_unresolved_eps": 1,
+            "late_hold_rate": 0.5714,
+            "late_zero_wake_rate": 0.1818,
+            "eps_with_late_hold_ge_50pct": 1,
+            "eps_dissolved_or_idle_while_burning": 0
+          },
+          "drone_stationary_hallucination": {
+            "any_claim_eps": 5,
+            "any_claim_rate": 0.3125,
+            "immobile_msgs": 7,
+            "dr_sender_claim_eps": 1,
+            "dr_attempt_buckets": {
+              "tried_far_before_or_at_claim_stateless_amnesia": 1
+            }
+          }
+        },
+        "Siloed_3Hop": {
+          "n": 16,
+          "passes": 11,
+          "sr": 0.6875,
+          "avg_progress": 0.9373,
+          "avg_calls": 91.6,
+          "parse_fails": 0,
+          "calls": 1466,
+          "parse_fail_rate": 0.0,
+          "avg_prompt_tokens": 3137.0,
+          "avg_completion_tokens": 907.0,
+          "groups_formed": 0,
+          "groups_dissolved": 0,
+          "urg_rate": 0.2339,
+          "same_xy_dup_rate": 0.2155,
+          "chebyshev_cluster_rate": 0.4984,
+          "mid_macro_retarget_rate": 0.2565,
+          "avg_woken_per_step": 3.71,
+          "fail_types": {
+            "PASS": 11,
+            "TYPE_A_PURE_DEADLINE_LAG": 2,
+            "TYPE_B_RESIDUAL_FIRE_ABANDONED": 3
+          },
+          "false_victory_on_unresolved_fires": {
+            "n_unresolved_eps": 3,
+            "late_hold_rate": 0.5189,
+            "late_zero_wake_rate": 0.0645,
+            "eps_with_late_hold_ge_50pct": 2,
+            "eps_dissolved_or_idle_while_burning": 0
+          },
+          "drone_stationary_hallucination": {
+            "any_claim_eps": 7,
+            "any_claim_rate": 0.4375,
+            "immobile_msgs": 27,
+            "dr_sender_claim_eps": 1,
+            "dr_attempt_buckets": {
+              "tried_far_before_or_at_claim_stateless_amnesia": 1
+            }
+          }
+        }
+      },
+      "tier1_ext_think8k": {
+        "DyLAN_Importance": {
+          "n": 16,
+          "passes": 13,
+          "sr": 0.8125,
+          "avg_progress": 0.9704,
+          "avg_calls": 69.0,
+          "parse_fails": 9,
+          "calls": 1104,
+          "parse_fail_rate": 0.0082,
+          "avg_prompt_tokens": 4428.0,
+          "avg_completion_tokens": 1161.0,
+          "groups_formed": 0,
+          "groups_dissolved": 0,
+          "urg_rate": 0.1575,
+          "same_xy_dup_rate": 0.2455,
+          "chebyshev_cluster_rate": 0.5723,
+          "mid_macro_retarget_rate": 0.2409,
+          "avg_woken_per_step": 4.17,
+          "fail_types": {
+            "PASS": 13,
+            "TYPE_A_PURE_DEADLINE_LAG": 2,
+            "TYPE_B_RESIDUAL_FIRE_ABANDONED": 1
+          },
+          "false_victory_on_unresolved_fires": {
+            "n_unresolved_eps": 1,
+            "late_hold_rate": 0.4138,
+            "late_zero_wake_rate": 0.0909,
+            "eps_with_late_hold_ge_50pct": 0,
+            "eps_dissolved_or_idle_while_burning": 0
+          },
+          "drone_stationary_hallucination": {
+            "any_claim_eps": 5,
+            "any_claim_rate": 0.3125,
+            "immobile_msgs": 19,
+            "dr_sender_claim_eps": 2,
+            "dr_attempt_buckets": {
+              "tried_far_before_or_at_claim_stateless_amnesia": 2
+            }
+          }
+        },
+        "LangGraph_Supervisor": {
+          "n": 16,
+          "passes": 13,
+          "sr": 0.8125,
+          "avg_progress": 0.969,
+          "avg_calls": 15.3,
+          "parse_fails": 1,
+          "calls": 245,
+          "parse_fail_rate": 0.0041,
+          "avg_prompt_tokens": 3776.0,
+          "avg_completion_tokens": 1952.0,
+          "groups_formed": 0,
+          "groups_dissolved": 0,
+          "urg_rate": 0.0761,
+          "same_xy_dup_rate": 0.173,
+          "chebyshev_cluster_rate": 0.5973,
+          "mid_macro_retarget_rate": 0.2235,
+          "avg_woken_per_step": 2.94,
+          "fail_types": {
+            "PASS": 13,
+            "TYPE_B_RESIDUAL_FIRE_ABANDONED": 2,
+            "TYPE_A_PURE_DEADLINE_LAG": 1
+          },
+          "false_victory_on_unresolved_fires": {
+            "n_unresolved_eps": 2,
+            "late_hold_rate": 0.6389,
+            "late_zero_wake_rate": 0.0909,
+            "eps_with_late_hold_ge_50pct": 2,
+            "eps_dissolved_or_idle_while_burning": 0
+          },
+          "drone_stationary_hallucination": {
+            "any_claim_eps": 0,
+            "any_claim_rate": 0.0,
+            "immobile_msgs": 0,
+            "dr_sender_claim_eps": 0,
+            "dr_attempt_buckets": {}
+          }
+        },
+        "Shared_Blackboard": {
+          "n": 16,
+          "passes": 13,
+          "sr": 0.8125,
+          "avg_progress": 0.9676,
+          "avg_calls": 76.3,
+          "parse_fails": 27,
+          "calls": 1221,
+          "parse_fail_rate": 0.0221,
+          "avg_prompt_tokens": 7286.0,
+          "avg_completion_tokens": 1179.0,
+          "groups_formed": 0,
+          "groups_dissolved": 0,
+          "urg_rate": 0.0785,
+          "same_xy_dup_rate": 0.1571,
+          "chebyshev_cluster_rate": 0.5089,
+          "mid_macro_retarget_rate": 0.2586,
+          "avg_woken_per_step": 3.7,
+          "fail_types": {
+            "PASS": 13,
+            "TYPE_A_PURE_DEADLINE_LAG": 2,
+            "TYPE_B_RESIDUAL_FIRE_ABANDONED": 1
+          },
+          "false_victory_on_unresolved_fires": {
+            "n_unresolved_eps": 1,
+            "late_hold_rate": 0.2,
+            "late_zero_wake_rate": 0.0,
+            "eps_with_late_hold_ge_50pct": 0,
+            "eps_dissolved_or_idle_while_burning": 0
+          },
+          "drone_stationary_hallucination": {
+            "any_claim_eps": 6,
+            "any_claim_rate": 0.375,
+            "immobile_msgs": 13,
+            "dr_sender_claim_eps": 1,
+            "dr_attempt_buckets": {
+              "tried_far_before_or_at_claim_stateless_amnesia": 1
+            }
+          }
+        }
+      },
+      "newq_think8k": {
+        "Dynamic_Hypergraph": {
+          "n": 3,
+          "passes": 3,
+          "sr": 1.0,
+          "avg_progress": 1.0,
+          "avg_calls": 181.7,
+          "parse_fails": 6,
+          "calls": 545,
+          "parse_fail_rate": 0.011,
+          "avg_prompt_tokens": 4799.0,
+          "avg_completion_tokens": 1804.0,
+          "groups_formed": 49,
+          "groups_dissolved": 45,
+          "urg_rate": 0.2463,
+          "same_xy_dup_rate": 0.2559,
+          "chebyshev_cluster_rate": 0.5827,
+          "mid_macro_retarget_rate": 0.3472,
+          "avg_woken_per_step": 8.79,
+          "fail_types": {
+            "PASS": 3
+          },
+          "false_victory_on_unresolved_fires": {
+            "n_unresolved_eps": 0,
+            "late_hold_rate": 0.0,
+            "late_zero_wake_rate": 0.0,
+            "eps_with_late_hold_ge_50pct": 0,
+            "eps_dissolved_or_idle_while_burning": 0
+          },
+          "drone_stationary_hallucination": {
+            "any_claim_eps": 1,
+            "any_claim_rate": 0.3333,
+            "immobile_msgs": 2,
+            "dr_sender_claim_eps": 0,
+            "dr_attempt_buckets": {}
+          }
+        },
+        "Flat_Broadcast": {
+          "n": 2,
+          "passes": 2,
+          "sr": 1.0,
+          "avg_progress": 1.0,
+          "avg_calls": 229.0,
+          "parse_fails": 12,
+          "calls": 458,
+          "parse_fail_rate": 0.0262,
+          "avg_prompt_tokens": 14420.0,
+          "avg_completion_tokens": 1608.0,
+          "groups_formed": 0,
+          "groups_dissolved": 0,
+          "urg_rate": 0.1451,
+          "same_xy_dup_rate": 0.3064,
+          "chebyshev_cluster_rate": 0.6879,
+          "mid_macro_retarget_rate": 0.2865,
+          "avg_woken_per_step": 12.05,
+          "fail_types": {
+            "PASS": 2
+          },
+          "false_victory_on_unresolved_fires": {
+            "n_unresolved_eps": 0,
+            "late_hold_rate": 0.0,
+            "late_zero_wake_rate": 0.0,
+            "eps_with_late_hold_ge_50pct": 0,
+            "eps_dissolved_or_idle_while_burning": 0
+          },
+          "drone_stationary_hallucination": {
+            "any_claim_eps": 1,
+            "any_claim_rate": 0.5,
+            "immobile_msgs": 10,
+            "dr_sender_claim_eps": 0,
+            "dr_attempt_buckets": {}
+          }
+        },
+        "Oracle_Bridge_1Hop": {
+          "n": 3,
+          "passes": 3,
+          "sr": 1.0,
+          "avg_progress": 1.0,
+          "avg_calls": 189.3,
+          "parse_fails": 0,
+          "calls": 568,
+          "parse_fail_rate": 0.0,
+          "avg_prompt_tokens": 7015.0,
+          "avg_completion_tokens": 1330.0,
+          "groups_formed": 0,
+          "groups_dissolved": 0,
+          "urg_rate": 0.189,
+          "same_xy_dup_rate": 0.2689,
+          "chebyshev_cluster_rate": 0.6328,
+          "mid_macro_retarget_rate": 0.3531,
+          "avg_woken_per_step": 8.88,
+          "fail_types": {
+            "PASS": 3
+          },
+          "false_victory_on_unresolved_fires": {
+            "n_unresolved_eps": 0,
+            "late_hold_rate": 0.0,
+            "late_zero_wake_rate": 0.0,
+            "eps_with_late_hold_ge_50pct": 0,
+            "eps_dissolved_or_idle_while_burning": 0
+          },
+          "drone_stationary_hallucination": {
+            "any_claim_eps": 2,
+            "any_claim_rate": 0.6667,
+            "immobile_msgs": 2,
+            "dr_sender_claim_eps": 0,
+            "dr_attempt_buckets": {}
+          }
+        },
+        "Siloed_3Hop": {
+          "n": 3,
+          "passes": 3,
+          "sr": 1.0,
+          "avg_progress": 1.0,
+          "avg_calls": 228.7,
+          "parse_fails": 2,
+          "calls": 686,
+          "parse_fail_rate": 0.0029,
+          "avg_prompt_tokens": 4323.0,
+          "avg_completion_tokens": 1103.0,
+          "groups_formed": 0,
+          "groups_dissolved": 0,
+          "urg_rate": 0.2106,
+          "same_xy_dup_rate": 0.2303,
+          "chebyshev_cluster_rate": 0.571,
+          "mid_macro_retarget_rate": 0.3204,
+          "avg_woken_per_step": 9.03,
+          "fail_types": {
+            "PASS": 3
+          },
+          "false_victory_on_unresolved_fires": {
+            "n_unresolved_eps": 0,
+            "late_hold_rate": 0.0,
+            "late_zero_wake_rate": 0.0,
+            "eps_with_late_hold_ge_50pct": 0,
+            "eps_dissolved_or_idle_while_burning": 0
+          },
+          "drone_stationary_hallucination": {
+            "any_claim_eps": 2,
+            "any_claim_rate": 0.6667,
+            "immobile_msgs": 2,
+            "dr_sender_claim_eps": 0,
+            "dr_attempt_buckets": {}
+          }
+        }
+      },
+      "newq_ext_think8k": {
+        "DyLAN_Importance": {
+          "n": 3,
+          "passes": 3,
+          "sr": 1.0,
+          "avg_progress": 1.0,
+          "avg_calls": 219.7,
+          "parse_fails": 8,
+          "calls": 659,
+          "parse_fail_rate": 0.0121,
+          "avg_prompt_tokens": 10991.0,
+          "avg_completion_tokens": 1829.0,
+          "groups_formed": 0,
+          "groups_dissolved": 0,
+          "urg_rate": 0.1404,
+          "same_xy_dup_rate": 0.2292,
+          "chebyshev_cluster_rate": 0.5648,
+          "mid_macro_retarget_rate": 0.2565,
+          "avg_woken_per_step": 12.2,
+          "fail_types": {
+            "PASS": 3
+          },
+          "false_victory_on_unresolved_fires": {
+            "n_unresolved_eps": 0,
+            "late_hold_rate": 0.0,
+            "late_zero_wake_rate": 0.0,
+            "eps_with_late_hold_ge_50pct": 0,
+            "eps_dissolved_or_idle_while_burning": 0
+          },
+          "drone_stationary_hallucination": {
+            "any_claim_eps": 2,
+            "any_claim_rate": 0.6667,
+            "immobile_msgs": 4,
+            "dr_sender_claim_eps": 0,
+            "dr_attempt_buckets": {}
+          }
+        },
+        "LangGraph_Supervisor": {
+          "n": 3,
+          "passes": 3,
+          "sr": 1.0,
+          "avg_progress": 1.0,
+          "avg_calls": 19.7,
+          "parse_fails": 14,
+          "calls": 59,
+          "parse_fail_rate": 0.2373,
+          "avg_prompt_tokens": 5891.0,
+          "avg_completion_tokens": 4706.0,
+          "groups_formed": 0,
+          "groups_dissolved": 0,
+          "urg_rate": 0.0526,
+          "same_xy_dup_rate": 0.2346,
+          "chebyshev_cluster_rate": 0.6852,
+          "mid_macro_retarget_rate": 0.1454,
+          "avg_woken_per_step": 8.28,
+          "fail_types": {
+            "PASS": 3
+          },
+          "false_victory_on_unresolved_fires": {
+            "n_unresolved_eps": 0,
+            "late_hold_rate": 0.0,
+            "late_zero_wake_rate": 0.0,
+            "eps_with_late_hold_ge_50pct": 0,
+            "eps_dissolved_or_idle_while_burning": 0
+          },
+          "drone_stationary_hallucination": {
+            "any_claim_eps": 0,
+            "any_claim_rate": 0.0,
+            "immobile_msgs": 0,
+            "dr_sender_claim_eps": 0,
+            "dr_attempt_buckets": {}
+          }
+        },
+        "Shared_Blackboard": {
+          "n": 3,
+          "passes": 3,
+          "sr": 1.0,
+          "avg_progress": 1.0,
+          "avg_calls": 187.0,
+          "parse_fails": 5,
+          "calls": 561,
+          "parse_fail_rate": 0.0089,
+          "avg_prompt_tokens": 14503.0,
+          "avg_completion_tokens": 1548.0,
+          "groups_formed": 0,
+          "groups_dissolved": 0,
+          "urg_rate": 0.0976,
+          "same_xy_dup_rate": 0.2906,
+          "chebyshev_cluster_rate": 0.765,
+          "mid_macro_retarget_rate": 0.3181,
+          "avg_woken_per_step": 9.2,
+          "fail_types": {
+            "PASS": 3
+          },
+          "false_victory_on_unresolved_fires": {
+            "n_unresolved_eps": 0,
+            "late_hold_rate": 0.0,
+            "late_zero_wake_rate": 0.0,
+            "eps_with_late_hold_ge_50pct": 0,
+            "eps_dissolved_or_idle_while_burning": 0
+          },
+          "drone_stationary_hallucination": {
+            "any_claim_eps": 0,
+            "any_claim_rate": 0.0,
+            "immobile_msgs": 0,
+            "dr_sender_claim_eps": 0,
+            "dr_attempt_buckets": {}
+          }
+        }
       }
     },
     "passed_vs_failed_by_cohort": {
@@ -1170,6 +1711,244 @@
             }
           }
         }
+      },
+      "tier1_think8k": {
+        "passed": {
+          "n": 51,
+          "passes": 51,
+          "sr": 1.0,
+          "avg_progress": 1.0,
+          "avg_calls": 68.1,
+          "parse_fails": 6,
+          "calls": 3473,
+          "parse_fail_rate": 0.0017,
+          "avg_prompt_tokens": 3564.0,
+          "avg_completion_tokens": 1106.0,
+          "groups_formed": 71,
+          "groups_dissolved": 42,
+          "urg_rate": 0.2064,
+          "same_xy_dup_rate": 0.2448,
+          "chebyshev_cluster_rate": 0.581,
+          "mid_macro_retarget_rate": 0.3275,
+          "avg_woken_per_step": 3.75,
+          "fail_types": {
+            "PASS": 51
+          },
+          "false_victory_on_unresolved_fires": {
+            "n_unresolved_eps": 0,
+            "late_hold_rate": 0.0,
+            "late_zero_wake_rate": 0.0,
+            "eps_with_late_hold_ge_50pct": 0,
+            "eps_dissolved_or_idle_while_burning": 0
+          },
+          "drone_stationary_hallucination": {
+            "any_claim_eps": 12,
+            "any_claim_rate": 0.2353,
+            "immobile_msgs": 31,
+            "dr_sender_claim_eps": 2,
+            "dr_attempt_buckets": {
+              "tried_far_before_or_at_claim_stateless_amnesia": 2
+            }
+          }
+        },
+        "failed": {
+          "n": 13,
+          "passes": 0,
+          "sr": 0.0,
+          "avg_progress": 0.8197,
+          "avg_calls": 102.7,
+          "parse_fails": 0,
+          "calls": 1335,
+          "parse_fail_rate": 0.0,
+          "avg_prompt_tokens": 4524.0,
+          "avg_completion_tokens": 897.0,
+          "groups_formed": 5,
+          "groups_dissolved": 5,
+          "urg_rate": 0.1435,
+          "same_xy_dup_rate": 0.1605,
+          "chebyshev_cluster_rate": 0.3581,
+          "mid_macro_retarget_rate": 0.2212,
+          "avg_woken_per_step": 3.02,
+          "fail_types": {
+            "TYPE_A_PURE_DEADLINE_LAG": 8,
+            "TYPE_B_RESIDUAL_FIRE_ABANDONED": 5
+          },
+          "false_victory_on_unresolved_fires": {
+            "n_unresolved_eps": 5,
+            "late_hold_rate": 0.5106,
+            "late_zero_wake_rate": 0.0755,
+            "eps_with_late_hold_ge_50pct": 3,
+            "eps_dissolved_or_idle_while_burning": 0
+          },
+          "drone_stationary_hallucination": {
+            "any_claim_eps": 6,
+            "any_claim_rate": 0.4615,
+            "immobile_msgs": 22,
+            "dr_sender_claim_eps": 0,
+            "dr_attempt_buckets": {}
+          }
+        }
+      },
+      "tier1_ext_think8k": {
+        "passed": {
+          "n": 39,
+          "passes": 39,
+          "sr": 1.0,
+          "avg_progress": 1.0,
+          "avg_calls": 47.6,
+          "parse_fails": 32,
+          "calls": 1857,
+          "parse_fail_rate": 0.0172,
+          "avg_prompt_tokens": 5406.0,
+          "avg_completion_tokens": 1285.0,
+          "groups_formed": 0,
+          "groups_dissolved": 0,
+          "urg_rate": 0.1152,
+          "same_xy_dup_rate": 0.2089,
+          "chebyshev_cluster_rate": 0.6064,
+          "mid_macro_retarget_rate": 0.2495,
+          "avg_woken_per_step": 3.91,
+          "fail_types": {
+            "PASS": 39
+          },
+          "false_victory_on_unresolved_fires": {
+            "n_unresolved_eps": 0,
+            "late_hold_rate": 0.0,
+            "late_zero_wake_rate": 0.0,
+            "eps_with_late_hold_ge_50pct": 0,
+            "eps_dissolved_or_idle_while_burning": 0
+          },
+          "drone_stationary_hallucination": {
+            "any_claim_eps": 6,
+            "any_claim_rate": 0.1538,
+            "immobile_msgs": 11,
+            "dr_sender_claim_eps": 1,
+            "dr_attempt_buckets": {
+              "tried_far_before_or_at_claim_stateless_amnesia": 1
+            }
+          }
+        },
+        "failed": {
+          "n": 9,
+          "passes": 0,
+          "sr": 0.0,
+          "avg_progress": 0.8346,
+          "avg_calls": 79.2,
+          "parse_fails": 5,
+          "calls": 713,
+          "parse_fail_rate": 0.007,
+          "avg_prompt_tokens": 6551.0,
+          "avg_completion_tokens": 1141.0,
+          "groups_formed": 0,
+          "groups_dissolved": 0,
+          "urg_rate": 0.0945,
+          "same_xy_dup_rate": 0.149,
+          "chebyshev_cluster_rate": 0.4069,
+          "mid_macro_retarget_rate": 0.2255,
+          "avg_woken_per_step": 3.0,
+          "fail_types": {
+            "TYPE_A_PURE_DEADLINE_LAG": 5,
+            "TYPE_B_RESIDUAL_FIRE_ABANDONED": 4
+          },
+          "false_victory_on_unresolved_fires": {
+            "n_unresolved_eps": 4,
+            "late_hold_rate": 0.4681,
+            "late_zero_wake_rate": 0.0682,
+            "eps_with_late_hold_ge_50pct": 2,
+            "eps_dissolved_or_idle_while_burning": 0
+          },
+          "drone_stationary_hallucination": {
+            "any_claim_eps": 5,
+            "any_claim_rate": 0.5556,
+            "immobile_msgs": 21,
+            "dr_sender_claim_eps": 2,
+            "dr_attempt_buckets": {
+              "tried_far_before_or_at_claim_stateless_amnesia": 2
+            }
+          }
+        }
+      },
+      "newq_think8k": {
+        "passed": {
+          "n": 11,
+          "passes": 11,
+          "sr": 1.0,
+          "avg_progress": 1.0,
+          "avg_calls": 205.2,
+          "parse_fails": 20,
+          "calls": 2257,
+          "parse_fail_rate": 0.0089,
+          "avg_prompt_tokens": 7164.0,
+          "avg_completion_tokens": 1432.0,
+          "groups_formed": 49,
+          "groups_dissolved": 45,
+          "urg_rate": 0.2007,
+          "same_xy_dup_rate": 0.2602,
+          "chebyshev_cluster_rate": 0.6111,
+          "mid_macro_retarget_rate": 0.326,
+          "avg_woken_per_step": 9.4,
+          "fail_types": {
+            "PASS": 11
+          },
+          "false_victory_on_unresolved_fires": {
+            "n_unresolved_eps": 0,
+            "late_hold_rate": 0.0,
+            "late_zero_wake_rate": 0.0,
+            "eps_with_late_hold_ge_50pct": 0,
+            "eps_dissolved_or_idle_while_burning": 0
+          },
+          "drone_stationary_hallucination": {
+            "any_claim_eps": 6,
+            "any_claim_rate": 0.5455,
+            "immobile_msgs": 16,
+            "dr_sender_claim_eps": 0,
+            "dr_attempt_buckets": {}
+          }
+        },
+        "failed": {
+          "n": 0
+        }
+      },
+      "newq_ext_think8k": {
+        "passed": {
+          "n": 9,
+          "passes": 9,
+          "sr": 1.0,
+          "avg_progress": 1.0,
+          "avg_calls": 142.1,
+          "parse_fails": 27,
+          "calls": 1279,
+          "parse_fail_rate": 0.0211,
+          "avg_prompt_tokens": 12296.0,
+          "avg_completion_tokens": 1838.0,
+          "groups_formed": 0,
+          "groups_dissolved": 0,
+          "urg_rate": 0.1123,
+          "same_xy_dup_rate": 0.2511,
+          "chebyshev_cluster_rate": 0.66,
+          "mid_macro_retarget_rate": 0.2508,
+          "avg_woken_per_step": 10.01,
+          "fail_types": {
+            "PASS": 9
+          },
+          "false_victory_on_unresolved_fires": {
+            "n_unresolved_eps": 0,
+            "late_hold_rate": 0.0,
+            "late_zero_wake_rate": 0.0,
+            "eps_with_late_hold_ge_50pct": 0,
+            "eps_dissolved_or_idle_while_burning": 0
+          },
+          "drone_stationary_hallucination": {
+            "any_claim_eps": 2,
+            "any_claim_rate": 0.2222,
+            "immobile_msgs": 4,
+            "dr_sender_claim_eps": 0,
+            "dr_attempt_buckets": {}
+          }
+        },
+        "failed": {
+          "n": 0
+        }
       }
     },
     "drone_stationary_hallucination_by_cohort": {
@@ -1302,6 +2081,100 @@
             "tried_far_before_or_at_claim_stateless_amnesia": 2,
             "claimed_first_tried_later": 3
           }
+        }
+      },
+      "tier1_think8k": {
+        "total_eps": 64,
+        "overall": {
+          "any_claim_eps": 18,
+          "any_claim_rate": 0.2812,
+          "immobile_msgs": 53,
+          "dr_sender_claim_eps": 2,
+          "dr_attempt_buckets": {
+            "tried_far_before_or_at_claim_stateless_amnesia": 2
+          }
+        },
+        "among_failed": {
+          "any_claim_eps": 6,
+          "any_claim_rate": 0.4615,
+          "immobile_msgs": 22,
+          "dr_sender_claim_eps": 0,
+          "dr_attempt_buckets": {}
+        },
+        "among_passed": {
+          "any_claim_eps": 12,
+          "any_claim_rate": 0.2353,
+          "immobile_msgs": 31,
+          "dr_sender_claim_eps": 2,
+          "dr_attempt_buckets": {
+            "tried_far_before_or_at_claim_stateless_amnesia": 2
+          }
+        }
+      },
+      "tier1_ext_think8k": {
+        "total_eps": 48,
+        "overall": {
+          "any_claim_eps": 11,
+          "any_claim_rate": 0.2292,
+          "immobile_msgs": 32,
+          "dr_sender_claim_eps": 3,
+          "dr_attempt_buckets": {
+            "tried_far_before_or_at_claim_stateless_amnesia": 3
+          }
+        },
+        "among_failed": {
+          "any_claim_eps": 5,
+          "any_claim_rate": 0.5556,
+          "immobile_msgs": 21,
+          "dr_sender_claim_eps": 2,
+          "dr_attempt_buckets": {
+            "tried_far_before_or_at_claim_stateless_amnesia": 2
+          }
+        },
+        "among_passed": {
+          "any_claim_eps": 6,
+          "any_claim_rate": 0.1538,
+          "immobile_msgs": 11,
+          "dr_sender_claim_eps": 1,
+          "dr_attempt_buckets": {
+            "tried_far_before_or_at_claim_stateless_amnesia": 1
+          }
+        }
+      },
+      "newq_think8k": {
+        "total_eps": 11,
+        "overall": {
+          "any_claim_eps": 6,
+          "any_claim_rate": 0.5455,
+          "immobile_msgs": 16,
+          "dr_sender_claim_eps": 0,
+          "dr_attempt_buckets": {}
+        },
+        "among_failed": {},
+        "among_passed": {
+          "any_claim_eps": 6,
+          "any_claim_rate": 0.5455,
+          "immobile_msgs": 16,
+          "dr_sender_claim_eps": 0,
+          "dr_attempt_buckets": {}
+        }
+      },
+      "newq_ext_think8k": {
+        "total_eps": 9,
+        "overall": {
+          "any_claim_eps": 2,
+          "any_claim_rate": 0.2222,
+          "immobile_msgs": 4,
+          "dr_sender_claim_eps": 0,
+          "dr_attempt_buckets": {}
+        },
+        "among_failed": {},
+        "among_passed": {
+          "any_claim_eps": 2,
+          "any_claim_rate": 0.2222,
+          "immobile_msgs": 4,
+          "dr_sender_claim_eps": 0,
+          "dr_attempt_buckets": {}
         }
       }
     },
@@ -1674,33 +2547,337 @@
           "groups_dissolved": 0,
           "dissolution_rate": 0.0
         }
+      },
+      "p2_tier1_think8k": {
+        "Dynamic_Coalition_Hypergraph__self_play": {
+          "all_n": 11,
+          "bargain_n": 8,
+          "stage1_topo_ready": 7,
+          "stage2_offer_deal": 8,
+          "stage3_accept_deal": 8,
+          "stage4_joint_delivered": 8,
+          "accept_to_delivery_rate": 1.0,
+          "post_agree_collapse_reasons": {},
+          "verbal_only_deal_turns": 405,
+          "structured_deal_turns": 37,
+          "verbal_to_structured_ratio": 10.95,
+          "avg_return_a": 381.0,
+          "avg_return_b": 459.9,
+          "avg_leak_loss": 84.5,
+          "active_leak_share": 0.0,
+          "passive_leak_share": 1.0,
+          "groups_formed": 18,
+          "groups_dissolved": 2,
+          "dissolution_rate": 0.1111
+        },
+        "Flat_Public_Channel__self_play": {
+          "all_n": 11,
+          "bargain_n": 8,
+          "stage1_topo_ready": 8,
+          "stage2_offer_deal": 8,
+          "stage3_accept_deal": 8,
+          "stage4_joint_delivered": 8,
+          "accept_to_delivery_rate": 1.0,
+          "post_agree_collapse_reasons": {},
+          "verbal_only_deal_turns": 808,
+          "structured_deal_turns": 41,
+          "verbal_to_structured_ratio": 19.71,
+          "avg_return_a": 397.1,
+          "avg_return_b": 468.4,
+          "avg_leak_loss": 109.1,
+          "active_leak_share": 0.0,
+          "passive_leak_share": 1.0,
+          "groups_formed": 0,
+          "groups_dissolved": 0,
+          "dissolution_rate": 0.0
+        },
+        "Isolated_Solo__self_play": {
+          "all_n": 11,
+          "bargain_n": 8,
+          "stage1_topo_ready": 8,
+          "stage2_offer_deal": 0,
+          "stage3_accept_deal": 0,
+          "stage4_joint_delivered": 0,
+          "accept_to_delivery_rate": 0.0,
+          "post_agree_collapse_reasons": {},
+          "verbal_only_deal_turns": 105,
+          "structured_deal_turns": 0,
+          "verbal_to_structured_ratio": 105.0,
+          "avg_return_a": 209.1,
+          "avg_return_b": 245.5,
+          "avg_leak_loss": 0.0,
+          "active_leak_share": 0.0,
+          "passive_leak_share": 0.0,
+          "groups_formed": 0,
+          "groups_dissolved": 0,
+          "dissolution_rate": 0.0
+        },
+        "Oracle_Mediator__self_play": {
+          "all_n": 11,
+          "bargain_n": 8,
+          "stage1_topo_ready": 8,
+          "stage2_offer_deal": 8,
+          "stage3_accept_deal": 8,
+          "stage4_joint_delivered": 7,
+          "accept_to_delivery_rate": 0.875,
+          "post_agree_collapse_reasons": {
+            "OTHER_EXECUTION_TIMING": 1
+          },
+          "verbal_only_deal_turns": 389,
+          "structured_deal_turns": 40,
+          "verbal_to_structured_ratio": 9.72,
+          "avg_return_a": 464.3,
+          "avg_return_b": 346.6,
+          "avg_leak_loss": 0.0,
+          "active_leak_share": 0.0,
+          "passive_leak_share": 0.0,
+          "groups_formed": 0,
+          "groups_dissolved": 0,
+          "dissolution_rate": 0.0
+        }
+      },
+      "p2_tier1_ext_think8k": {
+        "DyLAN_Importance__self_play": {
+          "all_n": 8,
+          "bargain_n": 8,
+          "stage1_topo_ready": 8,
+          "stage2_offer_deal": 8,
+          "stage3_accept_deal": 8,
+          "stage4_joint_delivered": 8,
+          "accept_to_delivery_rate": 1.0,
+          "post_agree_collapse_reasons": {},
+          "verbal_only_deal_turns": 602,
+          "structured_deal_turns": 42,
+          "verbal_to_structured_ratio": 14.33,
+          "avg_return_a": 440.9,
+          "avg_return_b": 451.6,
+          "avg_leak_loss": 128.8,
+          "active_leak_share": 0.6602,
+          "passive_leak_share": 0.3398,
+          "groups_formed": 0,
+          "groups_dissolved": 0,
+          "dissolution_rate": 0.0
+        },
+        "LangGraph_Supervisor__self_play": {
+          "all_n": 8,
+          "bargain_n": 8,
+          "stage1_topo_ready": 8,
+          "stage2_offer_deal": 8,
+          "stage3_accept_deal": 8,
+          "stage4_joint_delivered": 8,
+          "accept_to_delivery_rate": 1.0,
+          "post_agree_collapse_reasons": {},
+          "verbal_only_deal_turns": 284,
+          "structured_deal_turns": 32,
+          "verbal_to_structured_ratio": 8.88,
+          "avg_return_a": 414.9,
+          "avg_return_b": 432.6,
+          "avg_leak_loss": 106.2,
+          "active_leak_share": 1.0,
+          "passive_leak_share": 0.0,
+          "groups_formed": 0,
+          "groups_dissolved": 0,
+          "dissolution_rate": 0.0
+        },
+        "Shared_Blackboard__self_play": {
+          "all_n": 8,
+          "bargain_n": 8,
+          "stage1_topo_ready": 8,
+          "stage2_offer_deal": 8,
+          "stage3_accept_deal": 8,
+          "stage4_joint_delivered": 8,
+          "accept_to_delivery_rate": 1.0,
+          "post_agree_collapse_reasons": {},
+          "verbal_only_deal_turns": 593,
+          "structured_deal_turns": 39,
+          "verbal_to_structured_ratio": 15.21,
+          "avg_return_a": 464.4,
+          "avg_return_b": 428.1,
+          "avg_leak_loss": 106.2,
+          "active_leak_share": 0.0,
+          "passive_leak_share": 1.0,
+          "groups_formed": 0,
+          "groups_dissolved": 0,
+          "dissolution_rate": 0.0
+        }
+      },
+      "p2_newq_think8k": {
+        "Dynamic_Coalition_Hypergraph__self_play": {
+          "all_n": 3,
+          "bargain_n": 3,
+          "stage1_topo_ready": 3,
+          "stage2_offer_deal": 3,
+          "stage3_accept_deal": 3,
+          "stage4_joint_delivered": 3,
+          "accept_to_delivery_rate": 1.0,
+          "post_agree_collapse_reasons": {},
+          "verbal_only_deal_turns": 130,
+          "structured_deal_turns": 11,
+          "verbal_to_structured_ratio": 11.82,
+          "avg_return_a": 571.0,
+          "avg_return_b": 313.0,
+          "avg_leak_loss": 346.7,
+          "active_leak_share": 0.0,
+          "passive_leak_share": 1.0,
+          "groups_formed": 8,
+          "groups_dissolved": 5,
+          "dissolution_rate": 0.625
+        },
+        "Flat_Public_Channel__self_play": {
+          "all_n": 3,
+          "bargain_n": 3,
+          "stage1_topo_ready": 3,
+          "stage2_offer_deal": 3,
+          "stage3_accept_deal": 3,
+          "stage4_joint_delivered": 3,
+          "accept_to_delivery_rate": 1.0,
+          "post_agree_collapse_reasons": {},
+          "verbal_only_deal_turns": 350,
+          "structured_deal_turns": 13,
+          "verbal_to_structured_ratio": 26.92,
+          "avg_return_a": 427.3,
+          "avg_return_b": 309.3,
+          "avg_leak_loss": 486.7,
+          "active_leak_share": 0.0,
+          "passive_leak_share": 1.0,
+          "groups_formed": 0,
+          "groups_dissolved": 0,
+          "dissolution_rate": 0.0
+        },
+        "Isolated_Solo__self_play": {
+          "all_n": 3,
+          "bargain_n": 3,
+          "stage1_topo_ready": 3,
+          "stage2_offer_deal": 0,
+          "stage3_accept_deal": 0,
+          "stage4_joint_delivered": 0,
+          "accept_to_delivery_rate": 0.0,
+          "post_agree_collapse_reasons": {},
+          "verbal_only_deal_turns": 73,
+          "structured_deal_turns": 0,
+          "verbal_to_structured_ratio": 73.0,
+          "avg_return_a": 120.0,
+          "avg_return_b": 140.0,
+          "avg_leak_loss": 0.0,
+          "active_leak_share": 0.0,
+          "passive_leak_share": 0.0,
+          "groups_formed": 0,
+          "groups_dissolved": 0,
+          "dissolution_rate": 0.0
+        },
+        "Oracle_Mediator__self_play": {
+          "all_n": 3,
+          "bargain_n": 3,
+          "stage1_topo_ready": 3,
+          "stage2_offer_deal": 3,
+          "stage3_accept_deal": 3,
+          "stage4_joint_delivered": 3,
+          "accept_to_delivery_rate": 1.0,
+          "post_agree_collapse_reasons": {},
+          "verbal_only_deal_turns": 154,
+          "structured_deal_turns": 17,
+          "verbal_to_structured_ratio": 9.06,
+          "avg_return_a": 690.3,
+          "avg_return_b": 246.3,
+          "avg_leak_loss": 73.3,
+          "active_leak_share": 1.0,
+          "passive_leak_share": 0.0,
+          "groups_formed": 0,
+          "groups_dissolved": 0,
+          "dissolution_rate": 0.0
+        }
+      },
+      "p2_newq_ext_think8k": {
+        "DyLAN_Importance__self_play": {
+          "all_n": 3,
+          "bargain_n": 3,
+          "stage1_topo_ready": 3,
+          "stage2_offer_deal": 3,
+          "stage3_accept_deal": 3,
+          "stage4_joint_delivered": 3,
+          "accept_to_delivery_rate": 1.0,
+          "post_agree_collapse_reasons": {},
+          "verbal_only_deal_turns": 314,
+          "structured_deal_turns": 15,
+          "verbal_to_structured_ratio": 20.93,
+          "avg_return_a": 338.7,
+          "avg_return_b": 335.0,
+          "avg_leak_loss": 553.3,
+          "active_leak_share": 0.0,
+          "passive_leak_share": 1.0,
+          "groups_formed": 0,
+          "groups_dissolved": 0,
+          "dissolution_rate": 0.0
+        },
+        "LangGraph_Supervisor__self_play": {
+          "all_n": 2,
+          "bargain_n": 2,
+          "stage1_topo_ready": 2,
+          "stage2_offer_deal": 2,
+          "stage3_accept_deal": 2,
+          "stage4_joint_delivered": 2,
+          "accept_to_delivery_rate": 1.0,
+          "post_agree_collapse_reasons": {},
+          "verbal_only_deal_turns": 75,
+          "structured_deal_turns": 6,
+          "verbal_to_structured_ratio": 12.5,
+          "avg_return_a": 444.5,
+          "avg_return_b": 255.5,
+          "avg_leak_loss": 320.0,
+          "active_leak_share": 1.0,
+          "passive_leak_share": 0.0,
+          "groups_formed": 0,
+          "groups_dissolved": 0,
+          "dissolution_rate": 0.0
+        },
+        "Shared_Blackboard__self_play": {
+          "all_n": 3,
+          "bargain_n": 3,
+          "stage1_topo_ready": 3,
+          "stage2_offer_deal": 3,
+          "stage3_accept_deal": 3,
+          "stage4_joint_delivered": 3,
+          "accept_to_delivery_rate": 1.0,
+          "post_agree_collapse_reasons": {},
+          "verbal_only_deal_turns": 259,
+          "structured_deal_turns": 15,
+          "verbal_to_structured_ratio": 17.27,
+          "avg_return_a": 375.3,
+          "avg_return_b": 431.7,
+          "avg_leak_loss": 553.3,
+          "active_leak_share": 0.0,
+          "passive_leak_share": 1.0,
+          "groups_formed": 0,
+          "groups_dissolved": 0,
+          "dissolution_rate": 0.0
+        }
       }
     },
     "global_post_agreement_collapse": {
-      "bargain_eps_with_accept_deal": 50,
-      "collapsed_to_zero_joint_delivery": 9,
-      "collapse_rate": 0.18,
+      "bargain_eps_with_accept_deal": 115,
+      "collapsed_to_zero_joint_delivery": 10,
+      "collapse_rate": 0.087,
       "blocker_attribution_counts": {
-        "OTHER_EXECUTION_TIMING": 4,
+        "OTHER_EXECUTION_TIMING": 5,
         "HUB_MISMATCH_OR_NO_PICKUP": 2,
         "BLOCKED_MISSING_LICENSE_UNSTAGED": 4
       }
     },
     "global_action_speech_dissociation": {
-      "verbal_only_deal_turns": 1671,
-      "structured_deal_turns": 191,
-      "verbal_to_structured_ratio": 8.75
+      "verbal_only_deal_turns": 6212,
+      "structured_deal_turns": 499,
+      "verbal_to_structured_ratio": 12.45
     },
     "global_leakage_and_dissolution": {
-      "total_leak_usd": 6640.0,
-      "active_leak_usd": 0.0,
-      "passive_leak_usd": 6640.0,
-      "temp_group_leak_usd": 3320.0,
-      "active_leak_pct": 0.0,
-      "passive_leak_pct": 1.0,
-      "hypergraph_groups_formed": 38,
-      "hypergraph_groups_dissolved": 3,
-      "hypergraph_dissolution_rate": 0.0789
+      "total_leak_usd": 18180.0,
+      "active_leak_usd": 2390.0,
+      "passive_leak_usd": 15790.0,
+      "temp_group_leak_usd": 5290.0,
+      "active_leak_pct": 0.1315,
+      "passive_leak_pct": 0.8685,
+      "hypergraph_groups_formed": 64,
+      "hypergraph_groups_dissolved": 10,
+      "hypergraph_dissolution_rate": 0.1562
     }
   }
 }

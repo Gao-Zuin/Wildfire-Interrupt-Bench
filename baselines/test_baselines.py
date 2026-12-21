@@ -29,7 +29,7 @@ from baselines.dylan_importance import (
     run_p2_dylan_importance,
     select_dylan_cohort,
 )
-from wildfire_bench.scenarios import ALL_16_SCENARIOS, ALL_17_SCENARIOS, ALL_19_SCENARIOS, BASELINE_STRESS_2_SCENARIOS, OVERLOAD_1_SCENARIO
+from wildfire_bench.scenarios import ALL_16_SCENARIOS, ALL_17_SCENARIOS, ALL_19_SCENARIOS, ALL_20_SCENARIOS, BASELINE_STRESS_2_SCENARIOS, OVERLOAD_1_SCENARIO
 from wildfire_bench.oracle_and_gates import run_all_7_gates
 from coopetition_bench.oracle_and_gates import run_all_8_gates
 
@@ -162,7 +162,7 @@ class TestExternalBaselinesAndNewScenarios(unittest.TestCase):
         self.assertEqual(len(ALL_17_SCENARIOS), 17)
         self.assertEqual(len(BASELINE_STRESS_2_SCENARIOS), 2)
         self.assertEqual(len(OVERLOAD_1_SCENARIO), 1)
-        p1_gates = run_all_7_gates(seed=42, verbose=False, scenarios=ALL_19_SCENARIOS)
+        p1_gates = run_all_7_gates(seed=42, verbose=False, scenarios=ALL_20_SCENARIOS)
         self.assertTrue(p1_gates["all_7_gates_pass"], f"P1 19-scenario gates failed: {p1_gates}")
         p2_gates = run_all_8_gates(seed=42, verbose=False)
         self.assertTrue(p2_gates["all_8_gates_pass"], f"P2 14-scenario gates failed: {p2_gates}")

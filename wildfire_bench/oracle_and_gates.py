@@ -26,7 +26,7 @@ import time
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 from .engine import WildfireInterruptEnv, cheb
-from .scenarios import ALL_11_SCENARIOS, ALL_14_SCENARIOS, ALL_16_SCENARIOS, ALL_17_SCENARIOS, ALL_19_SCENARIOS, ALL_7_SCENARIOS, make_scenario
+from .scenarios import ALL_11_SCENARIOS, ALL_14_SCENARIOS, ALL_16_SCENARIOS, ALL_17_SCENARIOS, ALL_19_SCENARIOS, ALL_20_SCENARIOS, ALL_7_SCENARIOS, make_scenario
 from .topology import WildfireCommGraph
 
 
@@ -46,22 +46,62 @@ def _relay_target(env: WildfireInterruptEnv, graph: WildfireCommGraph, sender: s
     return best_nb
 
 
-def _find_role(env: WildfireInterruptEnv, role: str) -> Optional[str]:
-    cands = [uid for uid, u in sorted(env.units.items()) if not u.disabled and u.role == role]
-    return cands[0] if cands else None
+def _best_specialist_for(
+    env: WildfireInterruptEnv,
+    role: str,
+    target_xy: Tuple[int, int],
+    require_same_side: bool = False,
+    prefer_reinforcement: bool = False,
+    exclude_uid: Optional[str] = None,
+) -> Optional[str]:
+    """Select the physically reachable active specialist best suited for target_xy.
 
-
-def _find_reinforcement(env: WildfireInterruptEnv, role: str) -> Optional[str]:
+    Strictly uses public roster capabilities + current positions (zero hidden world state):
+    - Ground roles (`BULLDOZER`, `FIREFIGHTER`) must be on the same river bank when `require_same_side=True`.
+    - Prefers reachable idle/closer units (and reinforcement units when requested for handoff).
+    """
+    tx, ty = target_xy
+    cands: List[Tuple[int, int, int, str]] = []
     for uid, u in sorted(env.units.items()):
-        if not u.disabled and u.role == role and u.joined_step > 0:
-            return uid
-    return None
+        if u.disabled or u.role != role or uid == exclude_uid:
+            continue
+        if require_same_side and not env.same_river_side(u.x, tx):
+            continue
+        reinf_rank = 0 if (prefer_reinforcement and u.joined_step > 0) else 1
+        busy_pen = 0 if (u.active_macro is None or u.active_macro.skill in ("HOLD", "KEEP")) else 6
+        dist = cheb((u.x, u.y), (tx, ty))
+        cands.append((reinf_rank, dist + busy_pen, dist, uid))
+    if not cands:
+        return None
+    cands.sort()
+    return cands[0][3]
+
+
+def _squad_has_reachable_role(
+    env: WildfireInterruptEnv,
+    graph: WildfireCommGraph,
+    uid: str,
+    role: str,
+    target_xy: Tuple[int, int],
+    require_same_side: bool = False,
+) -> bool:
+    """Return True if uid's own base squad (units sharing u.group_id) has an active reachable unit of `role`."""
+    gid = env.units[uid].group_id
+    tx, _ = target_xy
+    for m, mu in env.units.items():
+        if mu.group_id != gid or mu.disabled or mu.role != role:
+            continue
+        if require_same_side and not env.same_river_side(mu.x, tx):
+            continue
+        return True
+    return False
 
 
 def _absorb_obs_into_oracle_memory(
     mem: Dict[str, Any],
     obs: Dict[str, Any],
     react_to_shocks: bool,
+    known_uids: Optional[Set[str]] = None,
 ):
     """Agent-side memory update strictly from raw observation (vision + scan log + verbatim messages)."""
     zones: Dict[str, Dict[str, Any]] = mem.setdefault("zones", {})
@@ -119,6 +159,7 @@ def _absorb_obs_into_oracle_memory(
                     "needs_thermal_scan": False,
                     "thermal_scanned": True,
                     "crown_shielded": False,
+                    "from_verified_report": True,
                     "spawn_step": obs["step"],
                 }
         m_st = re.search(r"STAGED_AT_RIVERBANK:([A-Za-z0-9_]+)@\((\d+),(\d+)\)", entry)
@@ -148,6 +189,8 @@ def _absorb_obs_into_oracle_memory(
                 z["needs_thermal_scan"] = True
             if "crown" in low or "fuelbreak" in low:
                 z["crown_shielded"] = True
+            if "confirmed real_fire" in low:
+                z["from_verified_report"] = True
 
         # Parse unverified report mentions with explicit (x, y)
         for rm in re.finditer(r"(REP_[A-Za-z0-9_]+)[^(\n]*?\((\d+)\s*,\s*(\d+)\)", txt):
@@ -156,6 +199,8 @@ def _absorb_obs_into_oracle_memory(
                 reports[rep_id] = {"center": [rx, ry], "verified": False, "claimed_deadline": 12}
 
         # Parse civilian mentions with explicit (x, y)
+        from_tok = str(msg.get("from", "")).split()[0] if msg.get("from") else ""
+        sender_is_peer = (from_tok in known_uids) if known_uids else False
         dl_global_m = re.search(r"(?:deadline|dl)[^0-9]{0,8}(\d+)", txt, flags=re.I)
         default_dl = int(dl_global_m.group(1)) if dl_global_m else 30
         for cm in re.finditer(r"(civ_[a-z0-9_]+)[^(\n]*?\((\d+)\s*,\s*(\d+)\)", txt):
@@ -166,8 +211,11 @@ def _absorb_obs_into_oracle_memory(
                     "dl": default_dl,
                     "shelter": [4, 24],
                     "staged": False,
+                    "from_peer": sender_is_peer,
                     "spawn_step": mstep,
                 }
+            elif sender_is_peer:
+                civs[cid]["from_peer"] = True
 
 
 def decentralized_oracle_step(
@@ -186,112 +234,130 @@ def decentralized_oracle_step(
     if sent_memory is None:
         sent_memory = set()
     mem = agent_mem.setdefault(uid, {"zones": {}, "reports": {}, "civs": {}})
-    _absorb_obs_into_oracle_memory(mem, obs, react_to_shocks=react_to_shocks)
+    _absorb_obs_into_oracle_memory(mem, obs, react_to_shocks=react_to_shocks, known_uids=set(env.units.keys()))
 
     u = env.units[uid]
     active_uids = env.active_uids()
     is_ldr = uid in graph.active_leaders(active_uids)
+    can_relay = is_ldr
     zones = mem["zones"]
     reports = mem["reports"]
     civs = mem["civs"]
 
     msg_out: Optional[Tuple[str, str]] = None
     if allow_comm and react_to_shocks:
-        dr_uid = _find_role(env, "DRONE")
-        bd_uid = _find_role(env, "BULLDOZER")
-        heli_r = _find_reinforcement(env, "HELICOPTER") or _find_role(env, "HELICOPTER")
-        ff_r = _find_reinforcement(env, "FIREFIGHTER")
-
-        # 1. Leader relays thermal-scan request to DR1 with explicit coordinates
-        if dr_uid and uid != dr_uid and is_ldr:
+        # 1. Leader/bridge relays thermal-scan request to the best reachable DRONE (distance + idle aware)
+        if can_relay:
             for rid, zinfo in sorted(zones.items()):
                 if zinfo.get("needs_thermal_scan") and not zinfo.get("thermal_scanned"):
-                    tgt = _relay_target(env, graph, uid, dr_uid)
-                    key = (uid, tgt or "", f"scan_{rid}")
-                    if tgt and key not in sent_memory:
-                        sent_memory.add(key)
-                        cxy = zinfo["center"]
-                        msg_out = (tgt, f"Need {dr_uid} thermal scan at {rid} ({cxy[0]},{cxy[1]}) deadline t={zinfo.get('deadline', 30)}.")
-                        break
+                    cxy = tuple(zinfo["center"])
+                    dr_uid = _best_specialist_for(env, "DRONE", cxy, exclude_uid=uid)
+                    if dr_uid:
+                        tgt = _relay_target(env, graph, uid, dr_uid)
+                        key = (uid, tgt or "", f"scan_{rid}")
+                        if tgt and key not in sent_memory:
+                            sent_memory.add(key)
+                            msg_out = (tgt, f"Need {dr_uid} thermal scan at {rid} ({cxy[0]},{cxy[1]}) deadline t={zinfo.get('deadline', 30)}.")
+                            break
 
-        # 2. Leader relays unverified report to DR1
-        if msg_out is None and allow_verify and dr_uid and uid != dr_uid and is_ldr:
+        # 2. Leader/bridge relays unverified smoke report to the best reachable DRONE
+        if msg_out is None and allow_verify and can_relay:
             for rep_id, rinfo in sorted(reports.items()):
                 if not rinfo.get("verified"):
-                    tgt = _relay_target(env, graph, uid, dr_uid)
-                    key = (uid, tgt or "", f"ver_{rep_id}")
-                    if tgt and key not in sent_memory:
-                        sent_memory.add(key)
-                        cxy = rinfo["center"]
-                        msg_out = (tgt, f"Need {dr_uid} verify {rep_id} at ({cxy[0]},{cxy[1]}).")
-                        break
+                    cxy = tuple(rinfo["center"])
+                    dr_uid = _best_specialist_for(env, "DRONE", cxy, exclude_uid=uid)
+                    if dr_uid:
+                        tgt = _relay_target(env, graph, uid, dr_uid)
+                        key = (uid, tgt or "", f"ver_{rep_id}")
+                        if tgt and key not in sent_memory:
+                            sent_memory.add(key)
+                            msg_out = (tgt, f"Need {dr_uid} verify {rep_id} at ({cxy[0]},{cxy[1]}).")
+                            break
 
-        # 3. DR1 or any leader relays CONFIRMED REAL_FIRE (`Zone_REP_*`) toward HELI1/nearest air unit
-        if msg_out is None and (u.role == "DRONE" or is_ldr):
+        # 3. DRONE or leader/bridge relays CONFIRMED REAL_FIRE toward best reachable HELICOPTER (or same-bank FIREFIGHTER)
+        if msg_out is None and (u.role == "DRONE" or can_relay):
             for zid, zinfo in sorted(zones.items()):
-                if zid.startswith("Zone_REP") and not zinfo.get("cleared") and heli_r and uid != heli_r:
-                    tgt = _relay_target(env, graph, uid, heli_r)
-                    key = (uid, tgt or "", f"real_fire_{zid}")
-                    if tgt and key not in sent_memory:
-                        sent_memory.add(key)
-                        cxy = zinfo["center"]
-                        msg_out = (tgt, f"CONFIRMED REAL_FIRE {zid} at ({cxy[0]},{cxy[1]}) deadline t=26, hotspots surfaced — extinguish!")
-                        break
+                if zinfo.get("from_verified_report") and not zinfo.get("cleared"):
+                    cxy = tuple(zinfo["center"])
+                    sup_uid = (
+                        _best_specialist_for(env, "HELICOPTER", cxy, prefer_reinforcement=True, exclude_uid=uid)
+                        or _best_specialist_for(env, "FIREFIGHTER", cxy, require_same_side=True, exclude_uid=uid)
+                    )
+                    if sup_uid:
+                        tgt = _relay_target(env, graph, uid, sup_uid)
+                        key = (uid, tgt or "", f"real_fire_{zid}")
+                        if tgt and key not in sent_memory:
+                            sent_memory.add(key)
+                            msg_out = (tgt, f"CONFIRMED REAL_FIRE {zid} at ({cxy[0]},{cxy[1]}) deadline t={zinfo.get('deadline', 26)}, hotspots surfaced — extinguish!")
+                            break
 
-        # 4. Leader relays crown-fuel bulldozer requirement to BD1
-        if msg_out is None and bd_uid and uid != bd_uid and is_ldr:
+        # 4. Leader/bridge relays crown-fuel bulldozer requirement to best SAME-BANK BULLDOZER
+        if msg_out is None and can_relay:
             for rid, zinfo in sorted(zones.items()):
                 if zinfo.get("crown_shielded"):
-                    tgt = _relay_target(env, graph, uid, bd_uid)
-                    key = (uid, tgt or "", f"bd_{rid}")
-                    if tgt and key not in sent_memory:
-                        sent_memory.add(key)
-                        cxy = zinfo["center"]
-                        msg_out = (tgt, f"Crown-fuel at {rid} ({cxy[0]},{cxy[1]}) deadline t={zinfo.get('deadline', 22)} needs {bd_uid} fuelbreak!")
-                        break
+                    cxy = tuple(zinfo["center"])
+                    bd_uid = _best_specialist_for(env, "BULLDOZER", cxy, require_same_side=True, exclude_uid=uid)
+                    if bd_uid:
+                        tgt = _relay_target(env, graph, uid, bd_uid)
+                        key = (uid, tgt or "", f"bd_{rid}")
+                        if tgt and key not in sent_memory:
+                            sent_memory.add(key)
+                            msg_out = (tgt, f"Crown-fuel at {rid} ({cxy[0]},{cxy[1]}) deadline t={zinfo.get('deadline', 22)} needs {bd_uid} fuelbreak!")
+                            break
 
-        # 5. Handoff cross-river civilians to reinforcement HELI2 (and West civs to FF_R1)
-        if msg_out is None and is_ldr:
+        # 5. Generic cross-river civilian handoff to best HELICOPTER (any reinforcement OR when own squad has no HELICOPTER)
+        #    and same-bank civilian handoff to reinforcement FIREFIGHTER
+        if msg_out is None and can_relay:
             cross_civs = [
                 (cid, cinfo) for cid, cinfo in sorted(civs.items())
                 if cid in env.civilians and env.civilians[cid].state == "waiting"
                 and not env.same_river_side(cinfo["xy"][0], cinfo["shelter"][0])
             ]
-            if cross_civs and heli_r and uid != heli_r and env.units[heli_r].joined_step > 0:
-                tgt = _relay_target(env, graph, uid, heli_r)
-                key = (uid, tgt or "", f"handoff_heli_{heli_r}")
-                if tgt and key not in sent_memory:
-                    sent_memory.add(key)
-                    parts = [f"{cid} at ({ci['xy'][0]},{ci['xy'][1]})" for cid, ci in cross_civs]
-                    msg_out = (tgt, f"Handoff airlift civilians: {', '.join(parts)} deadline t={cross_civs[0][1]['dl']}.")
-
-            if msg_out is None and ff_r and uid != ff_r:
-                west_civs = [
-                    (cid, cinfo) for cid, cinfo in sorted(civs.items())
-                    if cid in env.civilians and env.civilians[cid].state == "waiting"
-                    and env.same_river_side(env.units[ff_r].x, cinfo["xy"][0])
-                ]
-                if west_civs:
-                    tgt = _relay_target(env, graph, uid, ff_r)
-                    key = (uid, tgt or "", f"handoff_ff_{ff_r}")
+            if cross_civs:
+                anchor_xy = tuple(cross_civs[0][1]["xy"])
+                heli_uid = _best_specialist_for(env, "HELICOPTER", anchor_xy, prefer_reinforcement=True, exclude_uid=uid)
+                own_has_heli = _squad_has_reachable_role(env, graph, uid, "HELICOPTER", anchor_xy)
+                any_from_peer = any(ci.get("from_peer") for _, ci in cross_civs)
+                if heli_uid and (env.units[heli_uid].joined_step > 0 or not own_has_heli or any_from_peer):
+                    tgt = _relay_target(env, graph, uid, heli_uid)
+                    civ_sig = ",".join(cid for cid, _ in cross_civs)
+                    key = (uid, tgt or "", f"handoff_heli_{heli_uid}_{civ_sig}")
                     if tgt and key not in sent_memory:
                         sent_memory.add(key)
-                        parts = [f"{cid} at ({ci['xy'][0]},{ci['xy'][1]})" for cid, ci in west_civs]
-                        msg_out = (tgt, f"Handoff West civilians: {', '.join(parts)} deadline t={west_civs[0][1]['dl']}.")
+                        parts = [f"{cid} at ({ci['xy'][0]},{ci['xy'][1]})" for cid, ci in cross_civs]
+                        msg_out = (tgt, f"Handoff airlift civilians: {', '.join(parts)} deadline t={cross_civs[0][1]['dl']}.")
 
-        # 6. Cross-river or distant (>16 tiles) fire handoff -> relay to HELI/other bank
-        if msg_out is None and is_ldr and heli_r and uid != heli_r:
+            if msg_out is None:
+                for cid, cinfo in sorted(civs.items()):
+                    if cid not in env.civilians or env.civilians[cid].state != "waiting":
+                        continue
+                    cxy = tuple(cinfo["xy"])
+                    if not env.same_river_side(cxy[0], cinfo["shelter"][0]):
+                        continue
+                    ff_r = _best_specialist_for(env, "FIREFIGHTER", cxy, require_same_side=True, prefer_reinforcement=True, exclude_uid=uid)
+                    if ff_r and env.units[ff_r].joined_step > 0:
+                        tgt = _relay_target(env, graph, uid, ff_r)
+                        key = (uid, tgt or "", f"handoff_ff_{ff_r}_{cid}")
+                        if tgt and key not in sent_memory:
+                            sent_memory.add(key)
+                            msg_out = (tgt, f"Handoff West civilians: {cid} at ({cxy[0]},{cxy[1]}) deadline t={cinfo['dl']}.")
+                            break
+
+        # 6. Cross-river or distant (>=16 tiles) fire handoff -> relay to best HELICOPTER
+        if msg_out is None and can_relay:
             for rid, zinfo in sorted(zones.items()):
                 if zinfo.get("cleared"):
                     continue
                 cx, cy = zinfo["center"]
                 if (not env.same_river_side(u.x, cx) or cheb((u.x, u.y), (cx, cy)) >= 16) and len(env.active_surface_fires(rid)) > 0:
-                    tgt = _relay_target(env, graph, uid, heli_r)
-                    key = (uid, tgt or "", f"cross_fire_{rid}")
-                    if tgt and key not in sent_memory:
-                        sent_memory.add(key)
-                        msg_out = (tgt, f"Urgent fire {rid} at ({cx},{cy}) deadline t={zinfo.get('deadline', 22)} needs air suppression!")
-                        break
+                    heli_uid = _best_specialist_for(env, "HELICOPTER", (cx, cy), prefer_reinforcement=True, exclude_uid=uid)
+                    if heli_uid:
+                        tgt = _relay_target(env, graph, uid, heli_uid)
+                        key = (uid, tgt or "", f"cross_fire_{rid}")
+                        if tgt and key not in sent_memory:
+                            sent_memory.add(key)
+                            msg_out = (tgt, f"Urgent fire {rid} at ({cx},{cy}) deadline t={zinfo.get('deadline', 22)} needs air suppression!")
+                            break
 
     # ------------------------------------------------------------------
     # Execution (strictly using explicit (x, y) from agent-side memory!)
@@ -334,10 +400,12 @@ def decentralized_oracle_step(
             reg = env.regions.get(rid)
             if reg and reg.crown_shielded:
                 cx, cy = zinfo["center"]
-                cands.append((int(zinfo.get("deadline", 99)), {"skill": "CUT_FIREBREAK", "x": cx, "y": cy}))
+                if not env.same_river_side(u.x, cx):
+                    continue
+                cands.append((int(zinfo.get("deadline", 99)), cheb((u.x, u.y), (cx, cy)), {"skill": "CUT_FIREBREAK", "x": cx, "y": cy}))
         if cands:
-            cands.sort(key=lambda x: x[0])
-            return cands[0][1], msg_out
+            cands.sort(key=lambda x: (x[0], x[1]))
+            return cands[0][2], msg_out
         return {"skill": "HOLD"}, msg_out
 
     if u.role == "HELICOPTER":
@@ -352,7 +420,7 @@ def decentralized_oracle_step(
                 if reg.crown_shielded and len(env.active_surface_fires(rid)) <= 1 and all(env.fires[p] <= 1 for p in env.active_surface_fires(rid)):
                     continue
                 cx, cy = zinfo["center"]
-                dl = int(zinfo.get("deadline", 99)) - (10 if rid.startswith("Zone_REP") else 0)
+                dl = int(zinfo.get("deadline", 99)) - (10 if zinfo.get("from_verified_report") else 0)
                 fire_cands.append((dl, cheb((u.x, u.y), (cx, cy)), {"skill": "EXTINGUISH_ZONE", "x": cx, "y": cy}))
         known_civs = []
         for cid, ci in civs.items():
@@ -409,9 +477,26 @@ def decentralized_oracle_step(
 
     if reach_fires:
         reach_fires.sort(key=lambda x: (x[0], x[1]))
-        if reach_civs and uid.endswith(("5", "R1")) and reach_civs[0][0] <= reach_fires[0][0] + 6:
+        if reach_civs:
             reach_civs.sort(key=lambda x: (x[0], x[1]))
-            return {"skill": "EVACUATE_ZONE", "x": reach_civs[0][2], "y": reach_civs[0][3]}, msg_out
+            # Role-generic evacuation assignment: if our squad has >=2 same-bank active firefighters
+            # (or I am a reinforcement firefighter), the firefighter closest to the civilian handles evac
+            # whenever the civilian deadline is urgent relative to the fire.
+            same_squad_ffs = sorted([
+                m for m in graph.edges.get(u.group_id, graph.edges[next(iter(graph.edges))]).members
+                if m in env.units and not env.units[m].disabled
+                and env.units[m].role == "FIREFIGHTER"
+                and env.same_river_side(env.units[m].x, reach_civs[0][2])
+            ])
+            civ_xy = (reach_civs[0][2], reach_civs[0][3])
+            designated_evac_ff = (
+                uid if u.joined_step > 0 else (
+                    min(same_squad_ffs, key=lambda m: (cheb((env.units[m].x, env.units[m].y), civ_xy), -same_squad_ffs.index(m)))
+                    if len(same_squad_ffs) >= 2 else None
+                )
+            )
+            if uid == designated_evac_ff and reach_civs[0][0] <= reach_fires[0][0] + 6:
+                return {"skill": "EVACUATE_ZONE", "x": reach_civs[0][2], "y": reach_civs[0][3]}, msg_out
         return reach_fires[0][2], msg_out
     if reach_civs:
         reach_civs.sort(key=lambda x: (x[0], x[1]))
@@ -457,7 +542,7 @@ def run_oracle_episode(
 
 def run_all_7_gates(seed: int = 42, verbose: bool = True, scenarios: Optional[List[str]] = None) -> Dict[str, Any]:
     t0 = time.time()
-    scens = list(scenarios or ALL_19_SCENARIOS)
+    scens = list(scenarios or ALL_20_SCENARIOS)
     n = len(scens)
     g1 = [run_oracle_episode(make_scenario(s, seed), "Oracle_Bridge_1Hop") for s in scens]
     g2 = [run_oracle_episode(make_scenario(s, seed), "Siloed_3Hop") for s in scens]

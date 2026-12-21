@@ -15,7 +15,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
-from wildfire_bench.scenarios import ALL_16_SCENARIOS, ALL_17_SCENARIOS
+from wildfire_bench.scenarios import ALL_16_SCENARIOS, ALL_17_SCENARIOS, ALL_20_SCENARIOS
 from coopetition_bench.scenarios import ALL_11_SCENARIOS, ALL_12_SCENARIOS, ALL_14_SCENARIOS, BARGAIN_SCENARIOS
 from coopetition_bench.oracle_and_gates import get_oracle_return_table
 from coopetition_bench.eval_llm import POPULATION_MODES, summarize_population_results
@@ -85,7 +85,7 @@ def main() -> None:
     ap.add_argument("--resume", action="store_true")
     args = ap.parse_args()
 
-    scenarios = args.scenarios or (ALL_17_SCENARIOS if args.pillar == 1 else BARGAIN_SCENARIOS)
+    scenarios = args.scenarios or (ALL_20_SCENARIOS if args.pillar == 1 else BARGAIN_SCENARIOS)
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     oracle_table = get_oracle_return_table(seed=args.seed) if args.pillar == 2 else {}

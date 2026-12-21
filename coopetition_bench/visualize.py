@@ -40,12 +40,15 @@ from .oracle_and_gates import (
     run_policy_episode,
 )
 from .scenarios import ALL_10_SCENARIOS, ALL_8_SCENARIOS, BARGAIN_SCENARIOS, DISSOLUTION_SCENARIOS, make_scenario
-from .topology import CoopetitionCommGraph
+from .topology import TOPOS_COOP, CoopetitionCommGraph
 
 
-# Colorblind-safe publication palette
+# Colorblind-safe publication palette (supports 4 fleets!)
 COL_A = "#1f6feb"          # Fleet A (royal blue)
 COL_B = "#d95f02"          # Fleet B (burnt orange)
+COL_C = "#0f766e"          # Fleet C (deep teal)
+COL_D = "#7c3aed"          # Fleet D (violet)
+FLEET_COLORS = {"fleet_a": COL_A, "fleet_b": COL_B, "fleet_c": COL_C, "fleet_d": COL_D}
 COL_HUB = "#f6ad55"        # Shared single-slot Exchange Hub (amber)
 COL_HUB_EDGE = "#9c4221"
 COL_TERM = "#cbd5e0"       # Regional terminal
@@ -70,6 +73,7 @@ def _make_snapshot(
         "max_steps": env.max_steps,
         "return_a": ev["return_a"],
         "return_b": ev["return_b"],
+        "return_c": ev.get("return_c"),
         "total_return": ev["total_return"],
         "hub_collisions": ev["hub_collisions"],
         "banner": banner,
@@ -225,10 +229,14 @@ def replay_trace_frames(trace_path: Path) -> Tuple[Dict[str, Any], List[Dict[str
     """Deterministically replay a saved LLM episode JSON through `CoopetitiveMarketEnv`."""
     data = json.loads(trace_path.read_text(encoding="utf-8"))
     env = make_scenario(data["scenario_id"], seed=int(data.get("seed", 42)))
+    raw_topo = data["topology"]
+    topo_for_graph = raw_topo if raw_topo in TOPOS_COOP else "Flat_Public_Channel"
     graph = CoopetitionCommGraph(
-        env.initial_groups, topology_mode=data["topology"],
+        env.initial_groups, topology_mode=topo_for_graph,
         mediator_pairs=env.mediator_pairs, initial_temp_groups=env.initial_temp_groups,
     )
+    if raw_topo == "LangGraph_Supervisor":
+        graph.mirror_private_alerts = False
     trails: Dict[str, List[Tuple[int, int]]] = {uid: [(u.x, u.y)] for uid, u in env.units.items()}
     frames: List[Dict[str, Any]] = [_make_snapshot(env, graph, trails, "t=0: Initial Urban Market deployment (Fog-of-War)")]
 
@@ -355,8 +363,8 @@ def _draw_grid_panel(
     # Movement trails
     for uid, pts in frame.get("trails", {}).items():
         if len(pts) >= 2 and uid in units and not units[uid]["disabled"]:
-            col = COL_A if units[uid]["fleet"] == "fleet_a" else COL_B
-            ax.plot([p[0] for p in pts], [p[1] for p in pts], color=col, alpha=0.25, linewidth=1.4, zorder=3)
+            col = FLEET_COLORS.get(units[uid]["fleet"], COL_B)
+            ax.plot([p[0] for p in pts], [p[1] for p in pts], color=col, alpha=0.30, linewidth=1.8 if not compact else 1.4, zorder=3)
 
     # Waiting / Carried Contracts
     for cid, c in frame["contracts"].items():
@@ -374,12 +382,12 @@ def _draw_grid_panel(
         elif c["kind"] == "PUBLIC":
             ccol, mk, sz = COL_PUB, "D", 58 if compact else 74
         else:
-            ccol = COL_A if c["owner"] == "fleet_a" else COL_B
+            ccol = FLEET_COLORS.get(c["owner"], COL_B)
             mk = "P" if c["cargo_class"] != "STANDARD" else "o"
-            sz = 62 if compact else 76
+            sz = 62 if compact else 96
 
         if c["state"] == "waiting":
-            ax.scatter([c["x"]], [c["y"]], marker=mk, s=sz, facecolor=ccol, edgecolor="white", linewidth=0.9, zorder=6)
+            ax.scatter([c["x"]], [c["y"]], marker=mk, s=sz, facecolor=ccol, edgecolor="white", linewidth=1.1, zorder=6)
             short_lbl = cid.replace("C_", "")
             if c["is_spot"]:
                 short_lbl += f" (${c['reward']})"
@@ -393,80 +401,106 @@ def _draw_grid_panel(
             elif c["staged"]:
                 dtag = f" [{c['deal_status']}]" if c["deal_status"] != "NONE" else " [NO DEAL]"
                 short_lbl += dtag
-            oy = -2.8 if c["y"] > 34 else 2.8
+            oy = -3.0 if c["y"] > 34 else 3.0
             ax.text(
                 c["x"], c["y"] + oy, short_lbl,
-                ha="center", va="center", fontsize=5.3 if compact else 6.4,
+                ha="center", va="center", fontsize=5.3 if compact else 7.8,
                 color=COL_LEAK if (c["leaked"] or (c["is_lemon"] and c["inspected_by"])) else ccol,
                 fontweight="bold",
-                bbox=dict(boxstyle="round,pad=0.10", facecolor="white", edgecolor="none", alpha=0.84),
+                bbox=dict(boxstyle="round,pad=0.14", facecolor="white", edgecolor="#e2e8f0" if not compact else "none", alpha=0.90, lw=0.6),
                 zorder=8,
             )
         if c["is_spot"] or c["staged"] or c["is_uninspected"]:
             ax.annotate(
                 "", xy=(c["dropoff"][0], c["dropoff"][1]), xytext=(c["x"], c["y"]),
-                arrowprops=dict(arrowstyle="->", color=ccol, alpha=0.35, lw=1.0, ls=":"), zorder=3,
+                arrowprops=dict(arrowstyle="->", color=ccol, alpha=0.42, lw=1.3 if not compact else 1.0, ls=":"), zorder=3,
             )
 
     # Units (BROKER_SCOUT=^, EXPRESS_COURIER=o, HEAVY_FREIGHTER=s)
     role_marker = {"BROKER_SCOUT": "^", "EXPRESS_COURIER": "o", "HEAVY_FREIGHTER": "s"}
     for uid, u in units.items():
-        col = COL_A if u["fleet"] == "fleet_a" else COL_B
+        col = FLEET_COLORS.get(u["fleet"], COL_B)
         if u["disabled"]:
-            ax.scatter([u["x"]], [u["y"]], marker="x", s=70, color="#718096", linewidth=2.0, zorder=7)
-            ax.text(u["x"], u["y"] - 2.0, f"{uid} (DOWN)", ha="center", va="center", fontsize=5.4, color="#718096", zorder=8)
+            ax.scatter([u["x"]], [u["y"]], marker="x", s=85, color="#718096", linewidth=2.2, zorder=7)
+            ax.text(u["x"], u["y"] - 2.2, f"{uid} (DOWN)", ha="center", va="center", fontsize=5.4 if compact else 7.2, color="#718096", zorder=8)
             continue
         ax.scatter(
             [u["x"]], [u["y"]], marker=role_marker.get(u["role"], "o"),
-            s=85 if compact else 112, facecolor=col, edgecolor="#111111", linewidth=1.0, zorder=7,
+            s=85 if compact else 155, facecolor=col, edgecolor="#111111", linewidth=1.2, zorder=7,
         )
         tag = f"{uid}" + ("*" if u["carrying"] else "")
         ax.text(
-            u["x"], u["y"] - 2.2, tag, ha="center", va="center",
-            fontsize=5.8 if compact else 6.9, color=col, fontweight="bold",
-            bbox=dict(boxstyle="round,pad=0.10", facecolor="white", edgecolor="none", alpha=0.78),
+            u["x"], u["y"] - 2.5, tag, ha="center", va="center",
+            fontsize=5.8 if compact else 8.2, color=col, fontweight="bold",
+            bbox=dict(boxstyle="round,pad=0.12", facecolor="white", edgecolor="none", alpha=0.86),
             zorder=8,
         )
 
     ax.set_xticks([0, 12, 24, 36, 47])
     ax.set_yticks([0, 12, 24, 36, 47])
-    ax.tick_params(labelsize=6.5 if compact else 7.5, colors="#4a5568")
-    ax.grid(True, linestyle=":", alpha=0.22, color="#a0aec0")
-    ax.set_title(title, fontsize=8.6 if compact else 10.2, fontweight="bold", pad=6, color="#1a202c")
+    ax.tick_params(labelsize=6.5 if compact else 8.5, colors="#4a5568")
+    ax.grid(True, linestyle=":", alpha=0.25, color="#a0aec0")
+    ax.set_title(title, fontsize=8.6 if compact else 11.4, fontweight="bold", pad=8, color="#1a202c")
     if subtitle:
         ax.text(
-            0.5, -0.10, subtitle, transform=ax.transAxes, ha="center", va="top",
-            fontsize=7.0 if compact else 8.0, color="#2d3748",
-            bbox=dict(boxstyle="round,pad=0.25", facecolor="#edf2f7", edgecolor="#cbd5e0", lw=0.7),
+            0.5, -0.09, subtitle, transform=ax.transAxes, ha="center", va="top",
+            fontsize=7.0 if compact else 9.0, color="#1a202c", fontweight="medium",
+            bbox=dict(boxstyle="round,pad=0.32", facecolor="#edf2f7", edgecolor="#cbd5e0", lw=0.9),
         )
 
 
-def save_frames_gif(meta: Dict[str, Any], frames: List[Dict[str, Any]], out_gif: Path, fps: float = 2.0):
+def save_frames_gif(meta: Dict[str, Any], frames: List[Dict[str, Any]], out_gif: Path, fps: float = 1.6):
     pil_frames: List[Image.Image] = []
+    durations: List[int] = []
     scen = meta["scenario_id"]
     topo = meta["topology"]
     mode = meta.get("match_mode", "policy")
+    base_ms = int(1000 / fps)
 
     for fr in frames:
-        fig, ax = plt.subplots(figsize=(6.5, 6.5), dpi=120)
-        hdr = f"{scen} | {topo} ({mode})\nt={fr['step']:02d}/{fr['max_steps']}   Ret_A={fr['return_a']:+.0f}   Ret_B={fr['return_b']:+.0f}   Total={fr['total_return']:+.0f}"
+        fig, ax = plt.subplots(figsize=(8.6, 8.2), dpi=150)
+        ret_str = f"Ret_A={fr['return_a']:+.0f}   Ret_B={fr['return_b']:+.0f}"
+        if fr.get("return_c") is not None:
+            ret_str += f"   Ret_C={fr['return_c']:+.0f}"
+        ret_str += f"   Total={fr['total_return']:+.0f}"
+        hdr = f"{scen}  |  {topo} ({mode})\nt={fr['step']:02d}/{fr['max_steps']}    {ret_str}"
         _draw_grid_panel(ax, fr, title=hdr, subtitle=fr["banner"] or "Event-interrupt macro execution active", compact=False)
-        fig.subplots_adjust(left=0.09, right=0.96, top=0.88, bottom=0.12)
+
+        # Clean publication legend bar at top-right / bottom
+        fleets_present = sorted({u["fleet"] for u in fr["units"].values()})
+        leg_handles = [
+            patches.Patch(facecolor=FLEET_COLORS.get(f, COL_B), edgecolor="#111111", label=f.replace("_", " ").title())
+            for f in fleets_present
+        ]
+        leg_handles += [
+            plt.Line2D([0], [0], marker="^", color="w", markerfacecolor="#4a5568", markeredgecolor="#111", markersize=7.5, label="Scout"),
+            plt.Line2D([0], [0], marker="o", color="w", markerfacecolor="#4a5568", markeredgecolor="#111", markersize=7.5, label="Express"),
+            plt.Line2D([0], [0], marker="s", color="w", markerfacecolor="#4a5568", markeredgecolor="#111", markersize=7.5, label="Heavy"),
+            plt.Line2D([0], [0], marker="*", color="w", markerfacecolor=COL_SPOT, markersize=11, label="Secret Spot"),
+            plt.Line2D([0], [0], linestyle="--", color=COL_LEAK, lw=1.8, label="Open Hyperedge"),
+        ]
+        ax.legend(
+            handles=leg_handles, loc="upper center", bbox_to_anchor=(0.5, -0.155),
+            ncol=min(5, len(leg_handles)), frameon=True, facecolor="white", edgecolor="#cbd5e0",
+            fontsize=7.6, handletextpad=0.4, columnspacing=0.9,
+        )
+        fig.subplots_adjust(left=0.07, right=0.97, top=0.89, bottom=0.20)
         buf = io.BytesIO()
-        fig.savefig(buf, format="png")
+        fig.savefig(buf, format="png", dpi=150)
         plt.close(fig)
         buf.seek(0)
-        pil_frames.append(Image.open(buf).convert("P", palette=Image.ADAPTIVE))
+        pil_frames.append(Image.open(buf).convert("P", palette=Image.ADAPTIVE, colors=256))
+        # Pause slightly longer on frames with important event banners so viewers can read them comfortably
+        durations.append(int(base_ms * 1.8) if fr.get("banner") else base_ms)
 
-    durations = [int(1000 / fps)] * len(pil_frames)
     if durations:
-        durations[-1] = 2400
+        durations[-1] = 3000
     out_gif.parent.mkdir(parents=True, exist_ok=True)
     pil_frames[0].save(
         out_gif, save_all=True, append_images=pil_frames[1:],
         duration=durations, loop=0, optimize=True,
     )
-    print(f"Saved GIF ({len(pil_frames)} frames): {out_gif}")
+    print(f"Saved HD GIF ({len(pil_frames)} frames, {pil_frames[0].size}): {out_gif}")
 
 
 def make_urban_market_storyboard(out_png: Path, seed: int = 42):

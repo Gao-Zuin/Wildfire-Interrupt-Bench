@@ -1,10 +1,10 @@
 # Wildfire-Interrupt-Bench & Coopetition-Bench：组会汇报与新账号交接文档
 
-> **生成时间**：2026-12-16  
+> **最后更新**：2026-12-21（实验闭环收口版）  
 > **仓库路径**：`/data/gzy/bench/Wildfire-Interrupt-Bench`（已将旧 Pillar 3 与 RL 实验归档至 `/data/gzy/bench/archived_pillar3_and_rl/`）  
 > **文档用途**：
-> 1. **Part A**：供组会从头完整汇报本项目（设计动机、双支柱架构、数学门控、已有 330 局基线数据、轨迹取证与 Bug 修复、最新 6 道扩充题的 `8K Thinking` 实测结果）；
-> 2. **Part B**：供新账号无缝接手继续跑实验（当前服务器/GPU/tmux 现场状态、已完成与中断的精确断点、一键续跑命令）。
+> 1. **Part A–D**：历史基线（330 局）与第一轮 `think8k` 刷新（220 局）记录；
+> 2. **Part E（最新收口，汇报主看这一部分）**：**P1 20 关（含新增 24 单位极限题 + 16–24u 收紧截止时间）规模扩展曲线** + **P2 14 关（含 168 局 Population 三类对手群全完）完整评测结果与发表级主图索引**。
 
 ---
 
@@ -280,5 +280,86 @@ $PY -m bench_tools.plot_report_figures
 | `Flat_Public_Channel` | 3/3 | `427.3` | `309.3` | `1.000` | `0.0%` | `$486.7` | `205.7` | — |
 | `Shared_Blackboard` *(SOTA)* | 3/3 | `375.3` | `431.7` | `1.000` | `0.0%` | `$553.3` | `195.3` | — |
 | `DyLAN_Importance` *(SOTA)* | 3/3 | `338.7` | `335.0` | `1.000` | `0.0%` | `$553.3` | `231.0` | — |
+
+---
+
+## Part E：2026-12-21 最终实验闭环（可直接用于论文与组会主汇报）
+
+> **本轮核心升级与验证状态（全部完成，GPU 0/1/2 均已空闲）**：
+> 1. **通用参考求解器去补丁化**：重构 [wildfire_bench/oracle_and_gates.py](../wildfire_bench/oracle_and_gates.py) 与 [coopetition_bench/oracle_and_gates.py](../coopetition_bench/oracle_and_gates.py)，移除所有场景名/ID 硬编码补丁，恢复 `ScarceResourceContention` 稀缺资源跨队耦合；
+> 2. **Pillar 1 扩至 20 关 + 人工收紧大规模截止时间**：将 3 道 16–20u 题余量从 `45–50%` 收紧至 **`18–23%`**，并新增 **6 战线 × 4 单位 = 24 单位**极限题 `WF_Scale_L3_SixFrontCrisis24`（`max_steps=29`）。**3 种子（`42 / 137 / 2025`）× 20 关 × 7 数学门禁全部 20/20 PASS**，CPU 单测 **26/26 PASS**；
+> 3. **新增 196 局 `Qwen4-35B-A3B-FP8 (think8k, seed=42)` 核心实测**：P1 收紧版 16–24u（28 局计划，22 局正常完成 + 6 局触发 32K 上下文溢出）+ P2 `population` 三类固定对手群（**168/168 局零报错全完**）。
+
+---
+
+### 1. Pillar 1：智能体规模扩展曲线（`8u → 9–10u → 14u → 16u → 20u → 24u`）
+
+- **主图**：[figures/fig_p1_agent_scaling_curve.png](../figures/fig_p1_agent_scaling_curve.png)（脚本：[bench_tools/plot_scaling_curve.py](../bench_tools/plot_scaling_curve.py)，数据：[reports/p1_scaling_curve_metrics.json](../reports/p1_scaling_curve_metrics.json)）
+- **数据来源**：`8u / 9–10u / 14u` 取自 `runs/tier1_p1*_think8k_s42`（112 局）；`16u / 20u / 24u` 取自收紧前沿 `runs/p1_scale_tight_*_think8k_s42`（28 局）。
+
+| 架构 / 拓扑 | 8u (10题) | 9–10u (5题) | 14u (1题) | 16u 收紧 (2题) | 20u 收紧 (1题) | **24u 收紧 (1题)** |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`Dynamic_Hypergraph` (Ours)** | `SR 80% / PF 0.2% / 0.47M` | `SR 100% / PF 0.3% / 0.21M` | `SR 100% / PF 1.0% / 0.39M` | `SR 50% / PF 0.5% / 1.41M` | **`SR 100% / PF 0.0% / 1.53M`** | **`SR 100% / PF 0.4% / 1.74M`** |
+| `Oracle_Bridge_1Hop` | `SR 70% / PF 0.2% / 0.24M` | `SR 100% / PF 0.0% / 0.17M` | `SR 100% / PF 0.0% / 0.28M` | `SR 100% / PF 0.6% / 1.21M` | `SR 100% / PF 0.5% / 2.08M` | `SR 100% / PF 1.7% / 3.31M` |
+| `DyLAN_Importance` *(SOTA)* | `SR 70% / PF 0.7% / 0.40M` | `SR 100% / PF 1.0% / 0.31M` | `SR 100% / PF 1.0% / 0.60M` | `SR 100% / PF 0.5% / 2.44M` | `SR 100% / PF 0.0% / 2.85M` | `SR 100% / PF 2.4% / 4.75M` |
+| `Siloed_3Hop` | `SR 60% / PF 0.0% / 0.37M` | `SR 80% / PF 0.0% / 0.40M` | `SR 100% / PF 0.0% / 0.24M` | `SR 50% / PF 0.2% / 1.59M` | `SR 100% / PF 0.0% / 0.98M` | `SR 100% / PF 0.3% / 2.08M` |
+| `LangGraph_Supervisor` *(SOTA)* | `SR 70% / PF 0.0% / 0.09M` | `SR 100% / PF 1.7% / 0.07M` | `SR 100% / PF 0.0% / 0.14M` | `SR 100% / PF 15.4% / 0.23M` | `SR 100% / PF 9.5% / 0.26M` | **`SR 0% / PF 20.7% / 0.36M`** |
+| `Flat_Broadcast` | `SR 70% / PF 0.1% / 0.45M` | `SR 100% / PF 0.0% / 0.40M` | `SR 100% / PF 0.0% / 1.33M` | `SR 50% (1 题爆 32K)` | **`SR 0% (32K 溢出 400)`** | **`SR 0% (32K 溢出 400)`** |
+| `Shared_Blackboard` *(SOTA)* | `SR 70% / PF 1.3% / 0.64M` | `SR 100% / PF 2.3% / 0.46M` | `SR 100% / PF 6.6% / 1.62M` | `SR 50% (1 题爆 32K)` | **`SR 0% (32K 溢出 400)`** | **`SR 0% (32K 溢出 400)`** |
+
+**核心结论**：
+1. **全局通信的 32K 上下文硬墙**：`Flat_Broadcast` 与 `Shared_Blackboard` 在 16–24u 中 **3/4 题因消息体积撑爆 32K 窗口直接崩溃**（20u/24u SR=0%）。
+2. **中心总控的推理崩塌**：`LangGraph_Supervisor` 的 Parse-Fail 从 8–14u 的 `0.0%` 飙升至 16u **`15.4%`**、24u **`20.7%`（6/29 步整队停摆）**，在收紧版 24u `SixFrontCrisis24` 上正式失守（`SR=0%`）。
+3. **动态超图的帕累托前沿**：`Dynamic_Hypergraph` 在 24u 达成 **100% SR、0.4% PF、仅 1.74M tokens**（比同为 100% SR 的 `DyLAN` **省 2.73× 算力**，比 `Oracle_Bridge` 省 **1.90×**）。（唯一失分点：16u `ScarceResourceContention` 全部火点清零但漏救 1 名东岸平民。）
+
+---
+
+### 2. Pillar 2：`population` 固定三类对手群评测（168/168 局全完）
+
+- **主图**：[figures/fig_p2_population_main.png](../figures/fig_p2_population_main.png)（脚本：[bench_tools/plot_p2_population.py](../bench_tools/plot_p2_population.py)，数据：[reports/p2_population_metrics.json](../reports/p2_population_metrics.json)）
+- **评测协议**：每个架构固定控制主车队 A，依次对战 3 类确定性对手策略（`vs_coopetitive` 诚实合作、`vs_strategic` 机会主义欺诈、`vs_greedy` 极端贪婪收割），共覆盖 **Multi-Fleet 3 题（63 局）+ Core-5（105 局）= 168 局**（`runs/p2_pop_*_think8k_s42`）。
+
+#### 表 E-1：Multi-Fleet 3–4 车队选择性结盟（63 局）
+
+| 架构 / 拓扑 | **Mean Return_A** | **最差对手 Min Return_A** | **泄密损失 ($)** | `vs_coop` | `vs_strat` | **`vs_greedy`** | DealFail% | PF% |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `Oracle_Mediator` *(上界)* | `$705.0` | `$694.0` | `$0.0` | `$694.0` | `$701.3` | `$719.7` | `0.0%` | `11.1%` |
+| **`Dynamic_Coalition_Hypergraph` (Ours)** | **`$635.4` (#1)** | **`$568.0` (#1)** | **`$111.1` (最低)** | **`$752.0`** | **`$568.0`** | **`$586.3`** | **`0.0%`** | `16.5%` |
+| `Isolated_Solo` | `$444.4` | `$400.0` | `$0.0` | `$466.7` | `$400.0` | `$466.7` | `100.0%` | `7.9%` |
+| `LangGraph_Supervisor` *(SOTA)* | `$444.3` | `$204.3` | `$211.1` | `$674.3` | `$454.3` | `$204.3` | `5.6%` | **`29.9%`** |
+| `Shared_Blackboard` *(SOTA)* | `$384.4` | `$215.3` | `$375.6` | `$656.7` | `$281.3` | `$215.3` | `0.0%` | `19.0%` |
+| `DyLAN_Importance` *(SOTA)* | `$375.4` | `$215.3` | **`$420.0`** | `$384.0` | `$527.0` | `$215.3` | `11.1%` | `15.7%` |
+| `Flat_Public_Channel` | `$271.8` | `$131.0` | `$373.3` | `$277.7` | `$406.7` | **`$131.0`** | `0.0%` | `15.1%` |
+
+#### 表 E-2：全 8 关合并（Multi-Fleet + Core-5，168 局）
+
+| 架构 / 拓扑 | **All-8 Mean Return_A** | **Min Return_A (最差对手)** | **Leak ($)** | **DealFail%** | PF% |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| `Oracle_Mediator` *(上界)* | `$540.2` | `$450.8` | `$0.0` | `2.1%` | `8.3%` |
+| **`Dynamic_Coalition_Hypergraph` (Ours)** | **`$432.3` (#1)** | **`$392.4` (#1)** | **`$138.3` (最低)** | **`2.1%` (#1)** | `13.1%` |
+| `DyLAN_Importance` *(SOTA)* | `$395.6` | `$279.1` | `$207.5` | `10.4%` | `13.4%` |
+| `LangGraph_Supervisor` *(SOTA)* | `$379.0` | `$312.9` | `$150.4` | `2.1%` | **`18.4%`** |
+| `Shared_Blackboard` *(SOTA)* | `$351.5` | `$226.6` | `$230.0` | `6.2%` | `13.7%` |
+| `Isolated_Solo` | `$299.2` | `$282.5` | `$0.0` | `87.5%` | `5.8%` |
+| `Flat_Public_Channel` | `$277.3` | `$85.4` | `$229.2` | `10.4%` | `12.1%` |
+
+**核心结论**：
+1. **3–4 方多主体选盟彻底拉开架构代差**：在 Multi-Fleet 场景中，`Flat / Blackboard / DyLAN` 缺乏私密群边界导致商业机密全局泄密（`$373–$420`），面对 `vs_greedy` 时收益跌至 `$131–$215`；而 `Dynamic_Coalition_Hypergraph` 将泄密压低 **3.4×–3.8×（`$111.1`）**，`vs_greedy` 收益高达 **`$586.3`**（外部 SOTA 的 **2.7×–4.5×**）。
+2. **All-8 均值与最坏情况双料第一（非 Oracle）**：无论看均值（`$432.3`）还是最坏对手鲁棒性（`$392.4`），还是通信架构中最低泄密（`$138.3`）与最低违约率（`2.1%`），`Dynamic_Coalition_Hypergraph` 均排名非 Oracle 第一。
+3. **诚实保留的失败洞见**：在仅 2 家车队的 Core-5 中，`CP_Inertia_L3_DoubleCycleCoalition` 上 LLM 仍存在**联盟惯性（忘记及时拆群）**导致单题偏弱（`$189.0` vs `Oracle $540.3`），这是真实的多轮组织生命周期退化现象。
+
+---
+
+### 3. 可直接插入 PPT / 论文的最新版资产清单
+
+- **核心主图（2026-12-21 最新版）**：
+  - P1 规模曲线（8→24u 三联主图）：[figures/fig_p1_agent_scaling_curve.png](../figures/fig_p1_agent_scaling_curve.png)
+  - P2 Population 对手群评测（168 局三联主图）：[figures/fig_p2_population_main.png](../figures/fig_p2_population_main.png)
+- **高清轨迹动画（`1290×1230` px，4 车队独立配色 + 图例 + 事件停顿）**：
+  - [figures/coopetition_trojan_leak_replay.gif](../figures/coopetition_trojan_leak_replay.gif)
+  - [figures/coopetition_lemons_deception_replay.gif](../figures/coopetition_lemons_deception_replay.gif)
+  - [figures/coopetition_trifleet_partner_switch_llm_replay.gif](../figures/coopetition_trifleet_partner_switch_llm_replay.gif)（真实 Qwen4 `think8k` 回放）
+  - [figures/coopetition_trifleet_dylan_leak_llm_replay.gif](../figures/coopetition_trifleet_dylan_leak_llm_replay.gif)（真实 Qwen4 `think8k` 回放）
+- **深度轨迹取证报告**：[reports/think8k_deep_trajectory_analysis.md](../reports/think8k_deep_trajectory_analysis.md)
 
 

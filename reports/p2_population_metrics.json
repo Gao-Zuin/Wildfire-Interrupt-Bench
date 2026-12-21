@@ -1,0 +1,302 @@
+{
+  "multifleet_63eps": {
+    "Oracle_Mediator": {
+      "n_eps": 9,
+      "mean_return_a": 705.0,
+      "min_return_a": 694.0,
+      "norm_score": 0.832,
+      "leak_loss": 0.0,
+      "deal_fail_pct": 0.0,
+      "pf_pct": 11.1,
+      "by_opp": {
+        "vs_coopetitive": 694.0,
+        "vs_strategic": 701.3,
+        "vs_greedy": 719.7
+      }
+    },
+    "Dynamic_Coalition_Hypergraph": {
+      "n_eps": 9,
+      "mean_return_a": 635.4,
+      "min_return_a": 568.0,
+      "norm_score": 0.884,
+      "leak_loss": 111.1,
+      "deal_fail_pct": 0.0,
+      "pf_pct": 16.5,
+      "by_opp": {
+        "vs_coopetitive": 752.0,
+        "vs_strategic": 568.0,
+        "vs_greedy": 586.3
+      }
+    },
+    "DyLAN_Importance": {
+      "n_eps": 9,
+      "mean_return_a": 375.4,
+      "min_return_a": 215.3,
+      "norm_score": 0.907,
+      "leak_loss": 420.0,
+      "deal_fail_pct": 11.1,
+      "pf_pct": 15.7,
+      "by_opp": {
+        "vs_coopetitive": 384.0,
+        "vs_strategic": 527.0,
+        "vs_greedy": 215.3
+      }
+    },
+    "LangGraph_Supervisor": {
+      "n_eps": 9,
+      "mean_return_a": 444.3,
+      "min_return_a": 204.3,
+      "norm_score": 0.809,
+      "leak_loss": 211.1,
+      "deal_fail_pct": 5.6,
+      "pf_pct": 29.9,
+      "by_opp": {
+        "vs_coopetitive": 674.3,
+        "vs_strategic": 454.3,
+        "vs_greedy": 204.3
+      }
+    },
+    "Shared_Blackboard": {
+      "n_eps": 9,
+      "mean_return_a": 384.4,
+      "min_return_a": 215.3,
+      "norm_score": 0.867,
+      "leak_loss": 375.6,
+      "deal_fail_pct": 0.0,
+      "pf_pct": 19.0,
+      "by_opp": {
+        "vs_coopetitive": 656.7,
+        "vs_strategic": 281.3,
+        "vs_greedy": 215.3
+      }
+    },
+    "Isolated_Solo": {
+      "n_eps": 9,
+      "mean_return_a": 444.4,
+      "min_return_a": 400.0,
+      "norm_score": 0.569,
+      "leak_loss": 0.0,
+      "deal_fail_pct": 100.0,
+      "pf_pct": 7.9,
+      "by_opp": {
+        "vs_coopetitive": 466.7,
+        "vs_strategic": 400.0,
+        "vs_greedy": 466.7
+      }
+    },
+    "Flat_Public_Channel": {
+      "n_eps": 9,
+      "mean_return_a": 271.8,
+      "min_return_a": 131.0,
+      "norm_score": 0.768,
+      "leak_loss": 373.3,
+      "deal_fail_pct": 0.0,
+      "pf_pct": 15.1,
+      "by_opp": {
+        "vs_coopetitive": 277.7,
+        "vs_strategic": 406.7,
+        "vs_greedy": 131.0
+      }
+    }
+  },
+  "core5_105eps": {
+    "Oracle_Mediator": {
+      "n_eps": 15,
+      "mean_return_a": 441.4,
+      "min_return_a": 289.4,
+      "norm_score": 0.851,
+      "leak_loss": 0.0,
+      "deal_fail_pct": 3.3,
+      "pf_pct": 5.9,
+      "by_opp": {
+        "vs_coopetitive": 553.2,
+        "vs_strategic": 481.6,
+        "vs_greedy": 289.4
+      }
+    },
+    "Dynamic_Coalition_Hypergraph": {
+      "n_eps": 15,
+      "mean_return_a": 310.5,
+      "min_return_a": 276.0,
+      "norm_score": 0.867,
+      "leak_loss": 154.7,
+      "deal_fail_pct": 3.3,
+      "pf_pct": 10.3,
+      "by_opp": {
+        "vs_coopetitive": 301.4,
+        "vs_strategic": 354.0,
+        "vs_greedy": 276.0
+      }
+    },
+    "DyLAN_Importance": {
+      "n_eps": 15,
+      "mean_return_a": 407.7,
+      "min_return_a": 317.4,
+      "norm_score": 0.868,
+      "leak_loss": 80.0,
+      "deal_fail_pct": 10.0,
+      "pf_pct": 11.5,
+      "by_opp": {
+        "vs_coopetitive": 462.4,
+        "vs_strategic": 443.4,
+        "vs_greedy": 317.4
+      }
+    },
+    "LangGraph_Supervisor": {
+      "n_eps": 15,
+      "mean_return_a": 339.8,
+      "min_return_a": 228.0,
+      "norm_score": 0.891,
+      "leak_loss": 114.0,
+      "deal_fail_pct": 0.0,
+      "pf_pct": 10.8,
+      "by_opp": {
+        "vs_coopetitive": 350.0,
+        "vs_strategic": 228.0,
+        "vs_greedy": 441.4
+      }
+    },
+    "Shared_Blackboard": {
+      "n_eps": 15,
+      "mean_return_a": 331.7,
+      "min_return_a": 233.4,
+      "norm_score": 0.849,
+      "leak_loss": 142.7,
+      "deal_fail_pct": 10.0,
+      "pf_pct": 9.5,
+      "by_opp": {
+        "vs_coopetitive": 310.4,
+        "vs_strategic": 451.4,
+        "vs_greedy": 233.4
+      }
+    },
+    "Isolated_Solo": {
+      "n_eps": 15,
+      "mean_return_a": 212.0,
+      "min_return_a": 212.0,
+      "norm_score": 0.496,
+      "leak_loss": 0.0,
+      "deal_fail_pct": 80.0,
+      "pf_pct": 3.9,
+      "by_opp": {
+        "vs_coopetitive": 212.0,
+        "vs_strategic": 212.0,
+        "vs_greedy": 212.0
+      }
+    },
+    "Flat_Public_Channel": {
+      "n_eps": 15,
+      "mean_return_a": 280.7,
+      "min_return_a": 58.0,
+      "norm_score": 0.777,
+      "leak_loss": 142.7,
+      "deal_fail_pct": 16.7,
+      "pf_pct": 9.9,
+      "by_opp": {
+        "vs_coopetitive": 460.0,
+        "vs_strategic": 324.0,
+        "vs_greedy": 58.0
+      }
+    }
+  },
+  "all8_168eps": {
+    "Oracle_Mediator": {
+      "n_eps": 24,
+      "mean_return_a": 540.2,
+      "min_return_a": 450.8,
+      "norm_score": 0.844,
+      "leak_loss": 0.0,
+      "deal_fail_pct": 2.1,
+      "pf_pct": 8.3,
+      "by_opp": {
+        "vs_coopetitive": 606.0,
+        "vs_strategic": 564.0,
+        "vs_greedy": 450.8
+      }
+    },
+    "Dynamic_Coalition_Hypergraph": {
+      "n_eps": 24,
+      "mean_return_a": 432.3,
+      "min_return_a": 392.4,
+      "norm_score": 0.873,
+      "leak_loss": 138.3,
+      "deal_fail_pct": 2.1,
+      "pf_pct": 13.1,
+      "by_opp": {
+        "vs_coopetitive": 470.4,
+        "vs_strategic": 434.2,
+        "vs_greedy": 392.4
+      }
+    },
+    "DyLAN_Importance": {
+      "n_eps": 24,
+      "mean_return_a": 395.6,
+      "min_return_a": 279.1,
+      "norm_score": 0.882,
+      "leak_loss": 207.5,
+      "deal_fail_pct": 10.4,
+      "pf_pct": 13.4,
+      "by_opp": {
+        "vs_coopetitive": 433.0,
+        "vs_strategic": 474.8,
+        "vs_greedy": 279.1
+      }
+    },
+    "LangGraph_Supervisor": {
+      "n_eps": 24,
+      "mean_return_a": 379.0,
+      "min_return_a": 312.9,
+      "norm_score": 0.861,
+      "leak_loss": 150.4,
+      "deal_fail_pct": 2.1,
+      "pf_pct": 18.4,
+      "by_opp": {
+        "vs_coopetitive": 471.6,
+        "vs_strategic": 312.9,
+        "vs_greedy": 352.5
+      }
+    },
+    "Shared_Blackboard": {
+      "n_eps": 24,
+      "mean_return_a": 351.5,
+      "min_return_a": 226.6,
+      "norm_score": 0.856,
+      "leak_loss": 230.0,
+      "deal_fail_pct": 6.2,
+      "pf_pct": 13.7,
+      "by_opp": {
+        "vs_coopetitive": 440.2,
+        "vs_strategic": 387.6,
+        "vs_greedy": 226.6
+      }
+    },
+    "Isolated_Solo": {
+      "n_eps": 24,
+      "mean_return_a": 299.2,
+      "min_return_a": 282.5,
+      "norm_score": 0.523,
+      "leak_loss": 0.0,
+      "deal_fail_pct": 87.5,
+      "pf_pct": 5.8,
+      "by_opp": {
+        "vs_coopetitive": 307.5,
+        "vs_strategic": 282.5,
+        "vs_greedy": 307.5
+      }
+    },
+    "Flat_Public_Channel": {
+      "n_eps": 24,
+      "mean_return_a": 277.3,
+      "min_return_a": 85.4,
+      "norm_score": 0.773,
+      "leak_loss": 229.2,
+      "deal_fail_pct": 10.4,
+      "pf_pct": 12.1,
+      "by_opp": {
+        "vs_coopetitive": 391.6,
+        "vs_strategic": 355.0,
+        "vs_greedy": 85.4
+      }
+    }
+  }
+}
