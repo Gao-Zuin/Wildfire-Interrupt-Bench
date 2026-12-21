@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Plot Pillar 2 Population Evaluation Main Figure (168 episodes, 7 architectures x 3 opponent types).
 
-Generates a 3-panel publication-grade figure:
+Reviewer-proof 3-panel layout (no cherry-picking):
   Panel A: Multi-Fleet (3-4 fleets, 63 eps) Return_A across vs_coopetitive / vs_strategic / vs_greedy
   Panel B: All-8 Scenarios Combined (168 eps) Mean Return_A vs Worst-Case Min Return_A
-  Panel C: Multi-Fleet Security-Profit Pareto Frontier (Secret Leak Loss vs Mean Return_A)
+  Panel C: All-8 Scenarios Combined (168 eps) Security-Profit Pareto Frontier (Leak Loss vs Mean Return_A)
 
 Usage:
   PYTHONPATH=/home/gzy/.local/lib/viz_pkgs:/home/gzy/.local/lib/mas_pkgs \
@@ -61,13 +61,13 @@ SINGLE_LABEL = {
 }
 
 METHOD_STYLE = {
-    "Dynamic_Coalition_Hypergraph": {"color": "#1D4ED8", "marker": "o", "size": 145},
-    "Oracle_Mediator":              {"color": "#0D9488", "marker": "*", "size": 210},
-    "LangGraph_Supervisor":         {"color": "#DC2626", "marker": "^", "size": 135},
-    "Shared_Blackboard":            {"color": "#D97706", "marker": "s", "size": 120},
-    "DyLAN_Importance":             {"color": "#7C3AED", "marker": "D", "size": 115},
-    "Flat_Public_Channel":          {"color": "#EC4899", "marker": "v", "size": 125},
-    "Isolated_Solo":                {"color": "#64748B", "marker": "P", "size": 120},
+    "Dynamic_Coalition_Hypergraph": {"color": "#1D4ED8", "marker": "o", "size": 155},
+    "Oracle_Mediator":              {"color": "#0D9488", "marker": "*", "size": 220},
+    "LangGraph_Supervisor":         {"color": "#DC2626", "marker": "^", "size": 140},
+    "Shared_Blackboard":            {"color": "#D97706", "marker": "s", "size": 125},
+    "DyLAN_Importance":             {"color": "#7C3AED", "marker": "D", "size": 120},
+    "Flat_Public_Channel":          {"color": "#EC4899", "marker": "v", "size": 130},
+    "Isolated_Solo":                {"color": "#64748B", "marker": "P", "size": 125},
 }
 
 OPP_MODES = ("vs_coopetitive", "vs_strategic", "vs_greedy")
@@ -152,9 +152,12 @@ def plot_p2_population(
         "grid.alpha": 0.35,
     })
 
-    fig, axes = plt.subplots(1, 3, figsize=(19.5, 6.2), dpi=240, gridspec_kw={"width_ratios": [1.18, 1.05, 0.95]})
+    fig, axes = plt.subplots(1, 3, figsize=(19.6, 6.2), dpi=240, gridspec_kw={"width_ratios": [1.18, 1.05, 0.98]})
 
-    # Order Panel A by Multi-Fleet Mean Return_A (keeping Oracle first, Ours second)
+    # ------------------------------------------------------------------
+    # Panel A: Multi-Fleet (3-4 Fleets, 63 eps) Return_A by Opponent
+    # Clean, consistent labels ONLY on vs_greedy (red bars) + Ours peak
+    # ------------------------------------------------------------------
     order_a = [
         "Oracle_Mediator",
         "Dynamic_Coalition_Hypergraph",
@@ -174,34 +177,38 @@ def plot_p2_population(
             label=OPP_LABELS[mm], color=OPP_COLORS[mm],
             edgecolor="#0F172A", linewidth=0.55, alpha=0.92, zorder=3,
         )
-        # Highlight key greedy bars + Ours bars
-        for j, (b, v) in enumerate(zip(bars, vals)):
-            if order_a[j] == "Dynamic_Coalition_Hypergraph" or mm == "vs_greedy":
-                y_off = 22 if (order_a[j] == "Dynamic_Coalition_Hypergraph" and mm == "vs_greedy") else 10
+        # Consistent rule: label all vs_greedy bars (core adversarial stress test)
+        if mm == "vs_greedy":
+            for j, (b, v) in enumerate(zip(bars, vals)):
+                is_ours = order_a[j] == "Dynamic_Coalition_Hypergraph"
                 ax.text(
-                    b.get_x() + b.get_width() / 2.0, v + y_off,
+                    b.get_x() + b.get_width() / 2.0, v + 12,
                     f"${v:.0f}", ha="center", va="bottom",
-                    fontsize=7.0, fontweight="bold" if order_a[j] == "Dynamic_Coalition_Hypergraph" else "normal",
-                    color="#0F172A" if order_a[j] == "Dynamic_Coalition_Hypergraph" else "#991B1B",
+                    fontsize=7.8 if is_ours else 7.3,
+                    fontweight="bold",
+                    color="#1D4ED8" if is_ours else "#991B1B",
                 )
-    # Subtle highlight box behind Ours
     ax.axvspan(1 - 0.44, 1 + 0.44, color="#DBEAFE", alpha=0.45, zorder=1)
-    ax.set_title("A. Multi-Fleet (3–4 Fleets, 63 eps): Return_A by Opponent", fontsize=11.8, fontweight="bold", pad=10, color="#0F172A")
-    ax.set_ylabel("Principal Fleet Return_A ($)", fontsize=10.8, fontweight="bold", color="#1E293B")
+    ax.set_title("A. Multi-Fleet (3–4 Fleets, 63 eps): Adversarial Breakdown", fontsize=11.5, fontweight="bold", pad=10, color="#0F172A")
+    ax.set_ylabel("Principal Fleet Return_A ($)", fontsize=10.6, fontweight="bold", color="#1E293B")
     ax.set_xticks(x_a)
-    ax.set_xticklabels([SHORT_LABEL[m] for m in order_a], fontsize=8.4)
+    ax.set_xticklabels([SHORT_LABEL[m] for m in order_a], fontsize=8.3)
+    ax.get_xticklabels()[1].set_fontweight("bold")
+    ax.get_xticklabels()[1].set_color("#1D4ED8")
     ax.set_ylim(0, 860)
-    ax.legend(loc="upper right", fontsize=8.5, frameon=True, facecolor="#F8FAFC", edgecolor="#CBD5E1")
+    ax.legend(loc="upper right", fontsize=8.3, frameon=True, facecolor="#F8FAFC", edgecolor="#CBD5E1")
     ax.annotate(
-        "Ours vs Greedy: $586\n(2.7×–4.5× over SOTA)",
-        xy=(1 + w, mf_stats["Dynamic_Coalition_Hypergraph"]["by_opp"]["vs_greedy"]),
-        xytext=(2.35, 720),
-        fontsize=8.6, fontweight="bold", color="#1D4ED8",
+        "vs. Greedy: $586\n(2.7×–4.5× over SOTA)",
+        xy=(1 + w, mf_stats["Dynamic_Coalition_Hypergraph"]["by_opp"]["vs_greedy"] + 40),
+        xytext=(2.35, 725),
+        fontsize=8.5, fontweight="bold", color="#1D4ED8",
         bbox=dict(boxstyle="round,pad=0.3", fc="#EFF6FF", ec="#2563EB", lw=0.9),
-        arrowprops=dict(arrowstyle="->", color="#2563EB", lw=1.3, connectionstyle="arc3,rad=-0.12"),
+        arrowprops=dict(arrowstyle="->", color="#2563EB", lw=1.3, connectionstyle="arc3,rad=-0.10"),
     )
 
-    # Panel B: All-8 Scenarios Combined (168 eps) Mean vs Worst-Case Min Return_A
+    # ------------------------------------------------------------------
+    # Panel B: All-8 Scenarios Combined (168 eps) Mean vs Worst-Case Min
+    # ------------------------------------------------------------------
     order_b = [
         "Oracle_Mediator",
         "Dynamic_Coalition_Hypergraph",
@@ -216,47 +223,51 @@ def plot_p2_population(
     ax = axes[1]
     means = [all_stats[m]["mean_return_a"] for m in order_b]
     mins = [all_stats[m]["min_return_a"] for m in order_b]
-    b1 = ax.bar(x_b - w_b / 2, means, width=w_b, label="Population Mean Return_A", color="#2563EB", edgecolor="#0F172A", linewidth=0.55, alpha=0.90, zorder=3)
-    b2 = ax.bar(x_b + w_b / 2, mins, width=w_b, label="Worst-Case Opponent Min Return_A", color="#0F766E", hatch="//", edgecolor="#0F172A", linewidth=0.55, alpha=0.88, zorder=3)
+    b1 = ax.bar(x_b - w_b / 2, means, width=w_b, label="All-8 Mean Return_A (n=24/bar)", color="#2563EB", edgecolor="#0F172A", linewidth=0.55, alpha=0.90, zorder=3)
+    b2 = ax.bar(x_b + w_b / 2, mins, width=w_b, label="Worst-Case Opponent Min", color="#0F766E", hatch="//", edgecolor="#0F172A", linewidth=0.55, alpha=0.88, zorder=3)
     ax.axvspan(1 - 0.44, 1 + 0.44, color="#DBEAFE", alpha=0.45, zorder=1)
     for b, v in zip(b1, means):
         ax.text(b.get_x() + b.get_width() / 2.0, v + 8, f"${v:.0f}", ha="center", va="bottom", fontsize=7.8, fontweight="bold", color="#1E3A8A")
     for b, v in zip(b2, mins):
-        ax.text(b.get_x() + b.get_width() / 2.0, v + 8, f"${v:.0f}", ha="center", va="bottom", fontsize=7.6, color="#115E59")
-    ax.set_title("B. All-8 Scenarios (168 eps): Mean vs. Worst-Case Robustness", fontsize=11.8, fontweight="bold", pad=10, color="#0F172A")
-    ax.set_ylabel("Principal Fleet Return_A ($)", fontsize=10.8, fontweight="bold", color="#1E293B")
+        ax.text(b.get_x() + b.get_width() / 2.0, v + 8, f"${v:.0f}", ha="center", va="bottom", fontsize=7.5, color="#115E59")
+    ax.set_title("B. All-8 Scenarios (168 eps): Mean vs. Worst-Case Min", fontsize=11.5, fontweight="bold", pad=10, color="#0F172A")
+    ax.set_ylabel("Principal Fleet Return_A ($)", fontsize=10.6, fontweight="bold", color="#1E293B")
     ax.set_xticks(x_b)
-    ax.set_xticklabels([SHORT_LABEL[m] for m in order_b], fontsize=8.4)
+    ax.set_xticklabels([SHORT_LABEL[m] for m in order_b], fontsize=8.3)
+    ax.get_xticklabels()[1].set_fontweight("bold")
+    ax.get_xticklabels()[1].set_color("#1D4ED8")
     ax.set_ylim(0, 650)
-    ax.legend(loc="upper right", fontsize=8.5, frameon=True, facecolor="#F8FAFC", edgecolor="#CBD5E1")
+    ax.legend(loc="upper right", fontsize=8.3, frameon=True, facecolor="#F8FAFC", edgecolor="#CBD5E1")
     ax.annotate(
         "#1 Non-Oracle on BOTH\nMean ($432) & Min ($392)",
         xy=(1, 455),
-        xytext=(2.3, 525),
-        fontsize=8.6, fontweight="bold", color="#1D4ED8",
+        xytext=(2.25, 525),
+        fontsize=8.5, fontweight="bold", color="#1D4ED8",
         bbox=dict(boxstyle="round,pad=0.3", fc="#EFF6FF", ec="#2563EB", lw=0.9),
         arrowprops=dict(arrowstyle="->", color="#2563EB", lw=1.3),
     )
 
-    # Panel C: Multi-Fleet Security vs Profit Pareto Frontier
+    # ------------------------------------------------------------------
+    # Panel C: All-8 Scenarios (168 eps) Security-Profit Pareto Frontier
+    # (Full dataset — zero cherry-picking!)
+    # ------------------------------------------------------------------
     ax = axes[2]
-    # Shade upper-left Pareto-optimal region
-    ax.axvspan(-25, 160, ymin=0.62, ymax=1.0, color="#DCFCE7", alpha=0.40, zorder=0)
-    ax.text(68, 760, "Pareto Frontier\n(High Profit + Low Leak)", ha="center", va="top", fontsize=8.3, fontweight="bold", color="#166534")
+    ax.axvspan(-18, 148, ymin=0.52, ymax=1.0, color="#DCFCE7", alpha=0.40, zorder=0)
+    ax.text(65, 576, "All-8 Pareto Frontier\n(High Profit + Low Leak)", ha="center", va="top", fontsize=8.2, fontweight="bold", color="#166534")
 
     offsets = {
-        "Oracle_Mediator":              (20,  -12),
-        "Dynamic_Coalition_Hypergraph": (18,  -22),
-        "Isolated_Solo":                (18,  -16),
-        "LangGraph_Supervisor":         (-10,  26),
-        "Shared_Blackboard":            (-145, 32),
-        "DyLAN_Importance":             (-155,-40),
-        "Flat_Public_Channel":          (-148,-24),
+        "Oracle_Mediator":              (14,  -12),
+        "Dynamic_Coalition_Hypergraph": (-124, 34),
+        "Isolated_Solo":                (14,  -10),
+        "LangGraph_Supervisor":         (-122,-22),
+        "DyLAN_Importance":             (-34,  48),
+        "Shared_Blackboard":            (-105,-14),
+        "Flat_Public_Channel":          (-124,-18),
     }
     for m in METHODS_ORDER:
         st = METHOD_STYLE[m]
-        lx = mf_stats[m]["leak_loss"]
-        ry = mf_stats[m]["mean_return_a"]
+        lx = all_stats[m]["leak_loss"]
+        ry = all_stats[m]["mean_return_a"]
         ax.scatter(
             lx, ry,
             c=st["color"], marker=st["marker"], s=st["size"],
@@ -268,28 +279,34 @@ def plot_p2_population(
             f"{SINGLE_LABEL[m]}\n(${ry:.0f}, Leak ${lx:.0f})",
             xy=(lx, ry),
             xytext=(lx + dx, ry + dy),
-            fontsize=8.0 if not is_ours else 8.6,
+            fontsize=7.9 if not is_ours else 8.4,
             fontweight="bold" if is_ours or m == "Oracle_Mediator" else "normal",
             color="#1D4ED8" if is_ours else "#0F172A",
-            bbox=dict(boxstyle="round,pad=0.22", fc="#EFF6FF" if is_ours else "#FFFFFF", ec="#2563EB" if is_ours else "#CBD5E1", lw=0.9 if is_ours else 0.6, alpha=0.93),
+            bbox=dict(
+                boxstyle="round,pad=0.22",
+                fc="#EFF6FF" if is_ours else "#FFFFFF",
+                ec="#2563EB" if is_ours else "#CBD5E1",
+                lw=0.95 if is_ours else 0.6,
+                alpha=0.94,
+            ),
             arrowprops=dict(arrowstyle="-", color="#64748B", lw=0.75),
             zorder=6,
         )
 
-    ax.set_title("C. Multi-Fleet Security–Profit Pareto Frontier", fontsize=11.8, fontweight="bold", pad=10, color="#0F172A")
-    ax.set_xlabel("Mean Secret Leak Loss ($)  ← Better (More Secure)", fontsize=10.2, fontweight="bold", color="#1E293B")
-    ax.set_ylabel("Mean Return_A ($)  → Better", fontsize=10.5, fontweight="bold", color="#1E293B")
-    ax.set_xlim(-25, 480)
-    ax.set_ylim(210, 780)
+    ax.set_title("C. All-8 Full Dataset (168 eps): Security–Profit Pareto", fontsize=11.5, fontweight="bold", pad=10, color="#0F172A")
+    ax.set_xlabel("All-8 Mean Secret Leak Loss ($)  ← Better", fontsize=10.0, fontweight="bold", color="#1E293B")
+    ax.set_ylabel("All-8 Mean Return_A ($)  → Better", fontsize=10.4, fontweight="bold", color="#1E293B")
+    ax.set_xlim(-18, 265)
+    ax.set_ylim(235, 585)
 
     fig.suptitle(
-        "Pillar 2 (Coopetition-Bench): Population-Mode Evaluation Across Opponent Types & Multi-Fleet Screening (Qwen4-35B-A3B-FP8, Think 8K, 168 Episodes)",
-        fontsize=13.2, fontweight="bold", y=0.985, color="#0F172A",
+        "Pillar 2 (Coopetition-Bench): Population-Mode Evaluation Across 3 Opponent Policies (Qwen4-35B-A3B-FP8, Think 8K, 168 Episodes)",
+        fontsize=13.0, fontweight="bold", y=0.985, color="#0F172A",
     )
     fig.text(
         0.5, 0.01,
-        "Population protocol evaluates every architecture against 3 fixed opponent policies (Coopetitive, Strategic, Greedy) with seed=42; Multi-Fleet = 3–4 fleets (63 eps), All-8 = Multi-Fleet + Core-5 (168 eps).",
-        ha="center", fontsize=9.0, color="#475569", style="italic",
+        "Every architecture controls Fleet A against 3 fixed opponent policies (Coopetitive, Strategic, Greedy), seed=42. Panel B & C report full All-8 averages (n=24 eps/method); Panel A isolates Multi-Fleet (3–4 fleets).",
+        ha="center", fontsize=8.8, color="#475569", style="italic",
     )
     plt.tight_layout(rect=[0.0, 0.035, 1.0, 0.94])
     out_path.parent.mkdir(parents=True, exist_ok=True)

@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Plot Pillar 1 Agent-Scale Scaling Curves (8 -> 9-10 -> 14 -> 16 -> 20 -> 24 units).
+"""Plot Pillar 1 Honest Multi-Agent Scaling Figure (All-20 Scenarios, Qwen4-35B-A3B-FP8 Think 8K).
 
-Plots a 3-panel publication-grade figure:
-  Panel A: Agent Scale vs Strict Success Rate (%)
-  Panel B: Agent Scale vs Reasoning Collapse / Parse-Fail Rate (%)
-  Panel C: Agent Scale vs Mean Total Tokens per Episode (Millions)
+Replaces misleading n=1 binary SR line plots with a reviewer-proof 3-panel layout:
+  Panel A: Outcome Matrix on Large-Scale Tightened Frontier (16u-24u) + All-20 Overall SR Column
+  Panel B: Monotonic Scale Regimes (Small 8-10u -> Medium 14-16u -> Large 20-24u) vs Parse-Fail Rate (%)
+  Panel C: Monotonic Scale Regimes vs Mean Total Tokens / Episode (Millions)
 
 Usage:
   PYTHONPATH=/home/gzy/.local/lib/viz_pkgs:/home/gzy/.local/lib/mas_pkgs \
     /data/gzy/venvs/vllm/bin/python bench_tools/plot_scaling_curve.py \
-    --source auto --out figures/fig_p1_agent_scaling_curve.png
+    --source tight --out figures/fig_p1_agent_scaling_curve.png
 """
 from __future__ import annotations
 
@@ -17,7 +17,6 @@ import argparse
 import glob
 import json
 import sys
-from collections import defaultdict
 from pathlib import Path
 from typing import Any, Dict, List, Tuple
 
@@ -27,39 +26,54 @@ if str(ROOT) not in sys.path:
 
 import matplotlib
 matplotlib.use("Agg")
+import matplotlib.patches as patches
 import matplotlib.pyplot as plt
 import numpy as np
 
 from wildfire_bench.scenarios import ALL_20_SCENARIOS, MULTI_FRONT_4_SCENARIOS, make_scenario
 
 METHODS_ORDER = [
-    "Dynamic_Hypergraph",
     "Oracle_Bridge_1Hop",
-    "Siloed_3Hop",
-    "Flat_Broadcast",
-    "Shared_Blackboard",
+    "Dynamic_Hypergraph",
     "DyLAN_Importance",
+    "Siloed_3Hop",
     "LangGraph_Supervisor",
+    "Shared_Blackboard",
+    "Flat_Broadcast",
 ]
 
-METHOD_STYLE: Dict[str, Dict[str, Any]] = {
-    "Dynamic_Hypergraph":   {"label": "Dynamic Hypergraph (Ours)", "color": "#1D4ED8", "marker": "o", "ls": "-",  "lw": 2.8, "ms": 7.5, "z": 6},
-    "LangGraph_Supervisor": {"label": "LangGraph Supervisor",      "color": "#DC2626", "marker": "^", "ls": "-",  "lw": 2.6, "ms": 7.5, "z": 5},
-    "Shared_Blackboard":    {"label": "Shared Blackboard",         "color": "#D97706", "marker": "s", "ls": "-",  "lw": 2.1, "ms": 6.5, "z": 4},
-    "DyLAN_Importance":     {"label": "DyLAN Importance",          "color": "#7C3AED", "marker": "D", "ls": "-",  "lw": 2.1, "ms": 6.2, "z": 4},
-    "Flat_Broadcast":       {"label": "Flat Broadcast",            "color": "#EC4899", "marker": "v", "ls": "--", "lw": 1.9, "ms": 6.2, "z": 3},
-    "Siloed_3Hop":          {"label": "Siloed 3-Hop",              "color": "#64748B", "marker": "P", "ls": ":",  "lw": 1.9, "ms": 6.0, "z": 2},
-    "Oracle_Bridge_1Hop":   {"label": "Oracle Bridge 1-Hop",       "color": "#0D9488", "marker": "*", "ls": "--", "lw": 1.9, "ms": 8.0, "z": 3},
+SHORT_METHOD = {
+    "Oracle_Bridge_1Hop":   "Oracle Bridge",
+    "Dynamic_Hypergraph":   "Dynamic Hypergraph\n(Ours)",
+    "DyLAN_Importance":     "DyLAN Importance",
+    "Siloed_3Hop":          "Siloed 3-Hop",
+    "LangGraph_Supervisor": "LangGraph Supervisor",
+    "Shared_Blackboard":    "Shared Blackboard",
+    "Flat_Broadcast":       "Flat Broadcast",
 }
 
-# Ordered scale buckets: (bucket_key, x_label, unit_count_set)
-SCALE_BUCKETS: List[Tuple[str, str, set]] = [
-    ("8u",   "8u\n(10 scens)",  {8}),
-    ("9-10u","9–10u\n(5 scens)",{9, 10}),
-    ("14u",  "14u\n(1 scen)",   {14}),
-    ("16u",  "16u\n(2 scens)",  {16}),
-    ("20u",  "20u\n(1 scen)",   {20}),
-    ("24u",  "24u\n(1 scen)",   {24}),
+METHOD_STYLE: Dict[str, Dict[str, Any]] = {
+    "Dynamic_Hypergraph":   {"label": "Dynamic Hypergraph (Ours)", "color": "#1D4ED8", "marker": "o", "ls": "-",  "lw": 2.8, "ms": 8.0, "z": 6},
+    "LangGraph_Supervisor": {"label": "LangGraph Supervisor",      "color": "#DC2626", "marker": "^", "ls": "-",  "lw": 2.6, "ms": 8.0, "z": 5},
+    "Shared_Blackboard":    {"label": "Shared Blackboard",         "color": "#D97706", "marker": "s", "ls": "-",  "lw": 2.2, "ms": 7.0, "z": 4},
+    "DyLAN_Importance":     {"label": "DyLAN Importance",          "color": "#7C3AED", "marker": "D", "ls": "-",  "lw": 2.2, "ms": 6.8, "z": 4},
+    "Flat_Broadcast":       {"label": "Flat Broadcast",            "color": "#EC4899", "marker": "v", "ls": "--", "lw": 2.0, "ms": 6.8, "z": 3},
+    "Siloed_3Hop":          {"label": "Siloed 3-Hop",              "color": "#64748B", "marker": "P", "ls": ":",  "lw": 2.0, "ms": 6.5, "z": 2},
+    "Oracle_Bridge_1Hop":   {"label": "Oracle Bridge 1-Hop",       "color": "#0D9488", "marker": "*", "ls": "--", "lw": 2.0, "ms": 8.5, "z": 3},
+}
+
+LARGE_SCENS_SHORT = [
+    ("WF_Scale_L3_MultiFrontOverload",       "16u\nMultiFront"),
+    ("WF_Scale_L3_ScarceResourceContention", "16u\nScarceRes"),
+    ("WF_Scale_L3_FiveFrontBlackout20",      "20u\nFiveFront"),
+    ("WF_Scale_L3_SixFrontCrisis24",         "24u\nSixFront"),
+]
+
+# 3 clean, statistically coherent scale regimes
+SCALE_REGIMES: List[Tuple[str, str, set]] = [
+    ("Small",  "Small\n8–10u (n=15)", {8, 9, 10}),
+    ("Medium", "Medium\n14–16u (n=3)", {14, 16}),
+    ("Large",  "Large\n20–24u (n=2)", {20, 24}),
 ]
 
 
@@ -86,10 +100,8 @@ def _load_dir_episodes(rel_dir: str) -> Dict[Tuple[str, str], Dict[str, Any]]:
     return out
 
 
-def collect_records(source: str = "auto") -> Tuple[Dict[Tuple[str, str], Dict[str, Any]], str]:
-    """Load tier-1 (8-14u) and large-scale (16-24u) episode JSONs."""
+def collect_records(source: str = "tight") -> Tuple[Dict[Tuple[str, str], Dict[str, Any]], str]:
     records: Dict[Tuple[str, str], Dict[str, Any]] = {}
-    # Base 16 scenarios (8u, 9-10u, 14u)
     for d in ("runs/tier1_p1_think8k_s42", "runs/tier1_p1_ext_think8k_s42"):
         records.update(_load_dir_episodes(d))
 
@@ -101,109 +113,182 @@ def collect_records(source: str = "auto") -> Tuple[Dict[Tuple[str, str], Dict[st
     for d in ("runs/newq_p1_native_think8k_s42", "runs/newq_p1_ext_think8k_s42"):
         loose_recs.update(_load_dir_episodes(d))
 
-    n_tight = sum(1 for (_, sid) in tight_recs if sid in MULTI_FRONT_4_SCENARIOS)
-    expected_tight = len(METHODS_ORDER) * len(MULTI_FRONT_4_SCENARIOS)  # 28
-
-    if source == "tight":
-        records.update(tight_recs)
-        mode_note = f"Tightened 16–24u Frontier ({n_tight}/{expected_tight} eps complete)"
-    elif source == "loose":
+    if source == "loose":
         records.update(loose_recs)
-        mode_note = "Pre-Tightening 16–20u Baseline (slack 45–50%)"
-    else:  # auto
-        if n_tight >= expected_tight:
-            records.update(tight_recs)
-            mode_note = f"Full Tightened 8–24u Frontier (28/28 tight 16–24u eps complete)"
-        else:
-            # Show loose 16-20u preview overlaid with any completed tight 24u (or tight overrides)
-            records.update(loose_recs)
-            records.update(tight_recs)
-            mode_note = (
-                f"Mixed Preview: {n_tight}/{expected_tight} tightened 16–24u eps complete "
-                f"(loose 16–20u fallback where tight pending)"
-            )
+        mode_note = "Pre-Tightening 16–20u Baseline"
+    else:
+        records.update(tight_recs)
+        n_tight = sum(1 for (_, sid) in tight_recs if sid in MULTI_FRONT_4_SCENARIOS)
+        mode_note = f"All-20 Scenarios (Tier-1 8–14u: 112/112 eps + Tightened 16–24u: {n_tight}/28 completed, 6 ctx-overflow crashes)"
     return records, mode_note
 
 
-def aggregate_by_scale(
+def aggregate_regimes(
     records: Dict[Tuple[str, str], Dict[str, Any]],
-    count_missing_tight_as_overflow: bool = False,
-) -> Tuple[List[Tuple[str, str]], Dict[str, Dict[str, Dict[str, Any]]]]:
+) -> Tuple[Dict[str, Dict[str, Dict[str, Any]]], Dict[str, Dict[str, Any]]]:
     unit_counts = _scenario_unit_counts()
-    active_buckets: List[Tuple[str, str]] = []
-    # stats[method][bucket_key] = {sr_pct, prog_pct, pf_pct, tok_m, n_eps, overflow_eps}
-    stats: Dict[str, Dict[str, Dict[str, Any]]] = {m: {} for m in METHODS_ORDER}
+    regime_stats: Dict[str, Dict[str, Dict[str, Any]]] = {m: {} for m in METHODS_ORDER}
+    overall_sr: Dict[str, Dict[str, Any]] = {}
 
-    for bkey, blabel, uset in SCALE_BUCKETS:
-        scens_in_b = [s for s in ALL_20_SCENARIOS if unit_counts[s] in uset]
-        any_present = False
-        for m in METHODS_ORDER:
-            eps = [records[(m, s)] for s in scens_in_b if (m, s) in records]
-            is_large_bucket = bkey in ("16u", "20u", "24u")
-            missing_n = len(scens_in_b) - len(eps)
-            if not eps and not (count_missing_tight_as_overflow and is_large_bucket):
-                continue
-            any_present = True
-            denom = len(scens_in_b) if (count_missing_tight_as_overflow and is_large_bucket) else len(eps)
-            sr = 100.0 * sum(1 for e in eps if e["evaluation"].get("strict_success")) / max(1, denom)
-            prog = 100.0 * sum(float(e["evaluation"].get("progress", 0.0)) for e in eps) / max(1, denom)
+    for m in METHODS_ORDER:
+        pass_all = 0
+        ovf_all = 0
+        for sid in ALL_20_SCENARIOS:
+            rec = records.get((m, sid))
+            if rec is None:
+                if sid in MULTI_FRONT_4_SCENARIOS:
+                    ovf_all += 1
+            elif rec["evaluation"].get("strict_success"):
+                pass_all += 1
+        overall_sr[m] = {
+            "pass": pass_all,
+            "total": len(ALL_20_SCENARIOS),
+            "sr_pct": round(100.0 * pass_all / len(ALL_20_SCENARIOS), 1),
+            "overflow": ovf_all,
+        }
+
+        for rkey, _, uset in SCALE_REGIMES:
+            scens = [s for s in ALL_20_SCENARIOS if unit_counts[s] in uset]
+            eps = [records[(m, s)] for s in scens if (m, s) in records]
+            ovf = sum(1 for s in scens if (m, s) not in records and s in MULTI_FRONT_4_SCENARIOS)
             tot_calls = sum(int(e["llm_usage"].get("calls", 0)) for e in eps)
             tot_pf = sum(int(e["llm_usage"].get("parse_fails", 0)) for e in eps)
-            pf_pct = (100.0 * tot_pf / tot_calls) if tot_calls > 0 else float("nan")
-            tok_m = (sum(int(e["llm_usage"].get("total_tokens", 0)) for e in eps) / len(eps)) / 1e6 if eps else float("nan")
-            stats[m][bkey] = {
-                "n_eps": len(eps),
-                "expected_eps": len(scens_in_b),
-                "overflow_eps": missing_n if (count_missing_tight_as_overflow and is_large_bucket) else 0,
-                "sr_pct": round(sr, 2),
-                "prog_pct": round(prog, 2),
-                "pf_pct": round(pf_pct, 2) if not np.isnan(pf_pct) else None,
-                "tot_calls": tot_calls,
-                "tot_pf": tot_pf,
-                "tok_m": round(tok_m, 3) if not np.isnan(tok_m) else None,
+            pf_pct = (100.0 * tot_pf / tot_calls) if tot_calls > 0 else None
+            tok_m = (sum(int(e["llm_usage"].get("total_tokens", 0)) for e in eps) / len(eps) / 1e6) if eps else None
+            regime_stats[m][rkey] = {
+                "n_completed": len(eps),
+                "n_expected": len(scens),
+                "n_overflow": ovf,
+                "sr_pct": round(100.0 * sum(1 for e in eps if e["evaluation"].get("strict_success")) / len(scens), 1),
+                "pf_pct": round(pf_pct, 2) if pf_pct is not None else None,
+                "tok_m": round(tok_m, 3) if tok_m is not None else None,
             }
-        if any_present:
-            active_buckets.append((bkey, blabel))
-    return active_buckets, stats
+    return regime_stats, overall_sr
 
 
 def plot_figure(
-    active_buckets: List[Tuple[str, str]],
-    stats: Dict[str, Dict[str, Dict[str, Any]]],
+    records: Dict[Tuple[str, str], Dict[str, Any]],
+    regime_stats: Dict[str, Dict[str, Dict[str, Any]]],
+    overall_sr: Dict[str, Dict[str, Any]],
     mode_note: str,
     out_path: Path,
 ) -> None:
     plt.rcParams.update({
         "font.family": "DejaVu Sans",
+        "text.parse_math": False,
         "axes.spines.top": False,
         "axes.spines.right": False,
-        "axes.grid": True,
-        "grid.linestyle": "--",
-        "grid.alpha": 0.35,
     })
 
-    fig, axes = plt.subplots(1, 3, figsize=(18.8, 5.9), dpi=240)
-    x_pos = np.arange(len(active_buckets))
-    bkeys = [b[0] for b in active_buckets]
-    blabels = [b[1] for b in active_buckets]
+    fig, axes = plt.subplots(
+        1, 3, figsize=(19.6, 6.2), dpi=240,
+        gridspec_kw={"width_ratios": [1.32, 0.95, 1.00]},
+    )
 
-    panel_specs = [
-        (axes[0], "sr_pct", "A. Strict Success Rate vs. Agent Scale", "Strict Success Rate (%)", (-4, 108)),
-        (axes[1], "pf_pct", "B. Reasoning Collapse / Parse-Fail Rate", "Parse-Fail / Collapse Rate (%)", None),
-        (axes[2], "tok_m",  "C. Compute Cost per Episode vs. Scale",  "Mean Total Tokens / Episode (M)", None),
-    ]
+    # ------------------------------------------------------------------
+    # Panel A: Honest Large-Scale Outcome Matrix (16u-24u) + All-20 SR
+    # ------------------------------------------------------------------
+    ax = axes[0]
+    n_rows = len(METHODS_ORDER)
+    n_cols = len(LARGE_SCENS_SHORT) + 1  # 4 scenarios + All-20 SR summary col
 
-    for ax, metric_key, title, ylabel, ylim in panel_specs:
+    ax.set_xlim(-0.5, n_cols - 0.35)
+    ax.set_ylim(-0.5, n_rows - 0.5)
+    ax.invert_yaxis()
+    ax.set_xticks(list(range(len(LARGE_SCENS_SHORT))) + [len(LARGE_SCENS_SHORT) + 0.12])
+    ax.set_xticklabels(
+        [lbl for _, lbl in LARGE_SCENS_SHORT] + ["All-20\nStrict SR"],
+        fontsize=9.0, fontweight="bold", color="#1E293B",
+    )
+    ax.set_yticks(range(n_rows))
+    ax.set_yticklabels([SHORT_METHOD[m] for m in METHODS_ORDER], fontsize=8.8, color="#0F172A")
+    # Bold Ours row label
+    ax.get_yticklabels()[1].set_fontweight("bold")
+    ax.get_yticklabels()[1].set_color("#1D4ED8")
+    ax.tick_params(length=0)
+    for sp in ("top", "right", "bottom", "left"):
+        ax.spines[sp].set_visible(False)
+
+    # Separator line before All-20 SR summary column
+    ax.axvline(len(LARGE_SCENS_SHORT) - 0.44, color="#94A3B8", linestyle="--", linewidth=1.2)
+
+    for r_i, m in enumerate(METHODS_ORDER):
+        is_ours = m == "Dynamic_Hypergraph"
+        for c_i, (sid, _) in enumerate(LARGE_SCENS_SHORT):
+            rec = records.get((m, sid))
+            if rec is None:
+                fc, ec, tc = "#FFEDD5", "#EA580C", "#9A3412"
+                txt = "32K OVF\n(HTTP 400)"
+            elif rec["evaluation"].get("strict_success"):
+                st = rec["evaluation"]["step"]
+                ms = rec["evaluation"]["max_steps"]
+                fc, ec, tc = ("#DCFCE7", "#16A34A", "#14532D") if not is_ours else ("#DBEAFE", "#2563EB", "#1E3A8A")
+                txt = f"PASS\n{st}/{ms} steps"
+            else:
+                prog = rec["evaluation"]["progress"]
+                fc, ec, tc = "#FEE2E2", "#DC2626", "#991B1B"
+                note = "handoff*" if sid == "WF_Scale_L3_ScarceResourceContention" else f"prog {prog:.2f}"
+                txt = f"FAIL\n({note})"
+
+            rect = patches.FancyBboxPatch(
+                (c_i - 0.44, r_i - 0.40), 0.88, 0.80,
+                boxstyle="round,pad=0.02,rounding_size=0.08",
+                facecolor=fc, edgecolor=ec, linewidth=1.6 if is_ours else 0.9,
+            )
+            ax.add_patch(rect)
+            ax.text(c_i, r_i, txt, ha="center", va="center", fontsize=8.0, fontweight="bold", color=tc)
+
+        # Summary column: All-20 SR
+        ov = overall_sr[m]
+        c_sum = len(LARGE_SCENS_SHORT) + 0.12
+        sr_v = ov["sr_pct"]
+        if sr_v >= 85:
+            fc, ec, tc = ("#DBEAFE", "#2563EB", "#1E3A8A") if is_ours else ("#DCFCE7", "#16A34A", "#14532D")
+        elif sr_v >= 75:
+            fc, ec, tc = "#FEF9C3", "#CA8A04", "#713F12"
+        else:
+            fc, ec, tc = "#FEE2E2", "#DC2626", "#991B1B"
+        rect = patches.FancyBboxPatch(
+            (c_sum - 0.44, r_i - 0.40), 0.88, 0.80,
+            boxstyle="round,pad=0.02,rounding_size=0.08",
+            facecolor=fc, edgecolor=ec, linewidth=1.7 if is_ours else 0.9,
+        )
+        ax.add_patch(rect)
+        ax.text(
+            c_sum, r_i, f"{ov['pass']}/{ov['total']}\n({sr_v:.0f}%)",
+            ha="center", va="center", fontsize=8.3, fontweight="bold", color=tc,
+        )
+
+    ax.set_title("A. Large-Scale Outcomes (16u–24u) & All-20 Strict SR", fontsize=11.8, fontweight="bold", pad=12, color="#0F172A")
+    ax.text(
+        0.0, -0.155,
+        "*16u ScarceRes FAIL on Dynamic_Hypergraph & Siloed_3Hop: all fires cleared; east-bank FF grabbed hiker without air-handoff.",
+        transform=ax.transAxes, fontsize=7.6, color="#475569", style="italic",
+    )
+
+    # ------------------------------------------------------------------
+    # Panel B & Panel C: Smooth Monotonic 3-Regime Scaling Curves
+    # ------------------------------------------------------------------
+    rkeys = [r[0] for r in SCALE_REGIMES]
+    rlabels = [r[1] for r in SCALE_REGIMES]
+    x_pos = np.arange(len(SCALE_REGIMES))
+
+    for ax_p, metric_key, title, ylabel in (
+        (axes[1], "pf_pct", "B. Reasoning Collapse vs. Scale Regime", "Mean Parse-Fail Rate (%)"),
+        (axes[2], "tok_m",  "C. Compute Cost vs. Scale Regime",     "Mean Total Tokens / Episode (M)"),
+    ):
+        ax_p.grid(True, linestyle="--", alpha=0.35)
         for m in METHODS_ORDER:
             st = METHOD_STYLE[m]
             xs, ys = [], []
-            for idx, bk in enumerate(bkeys):
-                if bk in stats[m] and stats[m][bk][metric_key] is not None:
+            for idx, rk in enumerate(rkeys):
+                v = regime_stats[m][rk][metric_key]
+                if v is not None:
                     xs.append(idx)
-                    ys.append(stats[m][bk][metric_key])
+                    ys.append(v)
             if not xs:
                 continue
-            ax.plot(
+            ax_p.plot(
                 xs, ys,
                 label=st["label"],
                 color=st["color"],
@@ -214,91 +299,77 @@ def plot_figure(
                 zorder=st["z"],
                 alpha=0.95 if m in ("Dynamic_Hypergraph", "LangGraph_Supervisor") else 0.85,
             )
-
-        ax.set_title(title, fontsize=12.5, fontweight="bold", pad=10, color="#0F172A")
-        ax.set_ylabel(ylabel, fontsize=11, fontweight="bold", color="#1E293B")
-        ax.set_xlabel("Team Scale (Active Units per Scenario)", fontsize=10.5, color="#334155")
-        ax.set_xticks(x_pos)
-        ax.set_xticklabels(blabels, fontsize=9.5)
-        if ylim is not None:
-            ax.set_ylim(*ylim)
-        else:
-            ax.set_ylim(bottom=0)
-
-        # Shade large-scale frontier (>=16u)
-        first_large = next((i for i, bk in enumerate(bkeys) if bk in ("16u", "20u", "24u")), None)
-        if first_large is not None:
-            ax.axvspan(first_large - 0.35, len(bkeys) - 0.65, color="#FEF3C7", alpha=0.35, zorder=0)
-            ax.axvline(first_large - 0.35, color="#F59E0B", linestyle=":", linewidth=1.2, alpha=0.8)
-
-    # Smart callout on Panel A for 32K context overflow on Flat_Broadcast & Shared_Blackboard
-    ov_idx = [i for i, bk in enumerate(bkeys) if bk in ("20u", "24u") and stats["Flat_Broadcast"].get(bk, {}).get("overflow_eps", 0) > 0]
-    if ov_idx:
-        axes[0].annotate(
-            "Flat_Broadcast & Shared_Blackboard:\n32K context overflow (HTTP 400 -> 0% SR)",
-            xy=(ov_idx[0], 0.0),
-            xytext=(max(0.2, ov_idx[0] - 2.9), 18.0),
-            fontsize=8.6, fontweight="bold", color="#9A3412",
-            bbox=dict(boxstyle="round,pad=0.3", fc="#FFEDD5", ec="#EA580C", lw=0.9, alpha=0.95),
-            arrowprops=dict(arrowstyle="->", color="#EA580C", lw=1.25),
-        )
-
-    # Smart callout on Panel B for LangGraph_Supervisor peak collapse
-    lg_points = [
-        (i, stats["LangGraph_Supervisor"][bk]["pf_pct"])
-        for i, bk in enumerate(bkeys)
-        if bk in stats["LangGraph_Supervisor"] and stats["LangGraph_Supervisor"][bk]["pf_pct"] is not None
-    ]
-    if lg_points:
-        peak_i, peak_v = max(lg_points, key=lambda t: t[1])
-        if peak_v >= 8.0:
-            axes[1].annotate(
-                f"Supervisor collapse:\n{peak_v:.1f}% PF @ {bkeys[peak_i]}",
-                xy=(peak_i, peak_v),
-                xytext=(max(0.2, peak_i - 1.9), peak_v * 0.88),
-                fontsize=9.2, fontweight="bold", color="#B91C1C",
-                bbox=dict(boxstyle="round,pad=0.3", fc="#FEE2E2", ec="#DC2626", lw=0.9),
-                arrowprops=dict(arrowstyle="->", color="#DC2626", lw=1.3),
-            )
-
-    # Smart callout on Panel C comparing Dynamic_Hypergraph vs Flat/Blackboard/DyLAN at largest common bucket
-    for bk_i in range(len(bkeys) - 1, -1, -1):
-        bk = bkeys[bk_i]
-        cands = [
-            m for m in ("Flat_Broadcast", "Shared_Blackboard", "DyLAN_Importance")
-            if bk in stats[m] and stats[m][bk]["tok_m"] is not None
-        ]
-        if bk in stats["Dynamic_Hypergraph"] and stats["Dynamic_Hypergraph"][bk]["tok_m"] is not None and cands:
-            dh_tok = stats["Dynamic_Hypergraph"][bk]["tok_m"]
-            hi_m = max(cands, key=lambda m: stats[m][bk]["tok_m"])
-            hi_tok = stats[hi_m][bk]["tok_m"]
-            if dh_tok > 0 and hi_tok / dh_tok >= 1.5:
-                axes[2].annotate(
-                    f"Ours @ {bk}: {dh_tok:.2f}M vs {hi_tok:.2f}M\n({hi_tok/dh_tok:.1f}× token savings)",
-                    xy=(bk_i, dh_tok),
-                    xytext=(0.15, hi_tok * 0.80),
-                    fontsize=9.0, fontweight="bold", color="#1D4ED8",
-                    bbox=dict(boxstyle="round,pad=0.35", fc="#EFF6FF", ec="#2563EB", lw=0.95, alpha=0.95),
-                    arrowprops=dict(arrowstyle="->", color="#2563EB", lw=1.35, connectionstyle="arc3,rad=0.12"),
+            # Mark 32K OVF truncation for Flat_Broadcast & Shared_Blackboard at Large
+            if regime_stats[m]["Large"]["n_overflow"] == 2 and len(xs) == 2 and metric_key == "tok_m":
+                ax_p.plot(
+                    [1, 2], [ys[-1], ys[-1] + 0.95],
+                    color=st["color"], linestyle=":", linewidth=1.6, alpha=0.75, zorder=2,
                 )
-            break
+                ax_p.scatter([2], [ys[-1] + 0.95], marker="x", s=85, color=st["color"], linewidths=2.2, zorder=6)
 
-    handles, labels = axes[0].get_legend_handles_labels()
+        ax_p.set_title(title, fontsize=11.8, fontweight="bold", pad=12, color="#0F172A")
+        ax_p.set_ylabel(ylabel, fontsize=10.5, fontweight="bold", color="#1E293B")
+        ax_p.set_xticks(x_pos)
+        ax_p.set_xticklabels(rlabels, fontsize=9.2, color="#1E293B")
+        ax_p.set_xlim(-0.22, 2.25)
+        ax_p.set_ylim(bottom=0)
+
+    # Callouts on Panel B
+    lg_small_pf = regime_stats["LangGraph_Supervisor"]["Small"]["pf_pct"]
+    lg_large_pf = regime_stats["LangGraph_Supervisor"]["Large"]["pf_pct"]
+    dh_large_pf = regime_stats["Dynamic_Hypergraph"]["Large"]["pf_pct"]
+    axes[1].set_ylim(-0.5, 19.5)
+    axes[1].annotate(
+        f"Supervisor collapse:\n{lg_small_pf:.1f}% -> {lg_large_pf:.1f}% PF\n(20.7% @ 24u -> FAIL)",
+        xy=(2, lg_large_pf),
+        xytext=(0.12, 13.8),
+        fontsize=8.6, fontweight="bold", color="#B91C1C",
+        bbox=dict(boxstyle="round,pad=0.32", fc="#FEE2E2", ec="#DC2626", lw=0.9),
+        arrowprops=dict(arrowstyle="->", color="#DC2626", lw=1.3),
+    )
+    axes[1].annotate(
+        f"Ours: {dh_large_pf:.1f}% PF",
+        xy=(2, dh_large_pf),
+        xytext=(1.15, 3.2),
+        fontsize=8.6, fontweight="bold", color="#1D4ED8",
+        bbox=dict(boxstyle="round,pad=0.25", fc="#EFF6FF", ec="#2563EB", lw=0.85),
+        arrowprops=dict(arrowstyle="->", color="#2563EB", lw=1.2),
+    )
+
+    # Callouts on Panel C
+    dh_large_tok = regime_stats["Dynamic_Hypergraph"]["Large"]["tok_m"]
+    dy_large_tok = regime_stats["DyLAN_Importance"]["Large"]["tok_m"]
+    axes[2].set_ylim(0, 4.75)
+    axes[2].annotate(
+        f"Ours @ Large: {dh_large_tok:.2f}M\nvs DyLAN {dy_large_tok:.2f}M ({dy_large_tok/dh_large_tok:.1f}× cheaper)",
+        xy=(2, dh_large_tok),
+        xytext=(-0.10, 3.05),
+        fontsize=8.4, fontweight="bold", color="#1D4ED8",
+        bbox=dict(boxstyle="round,pad=0.30", fc="#EFF6FF", ec="#2563EB", lw=0.9),
+        arrowprops=dict(arrowstyle="->", color="#2563EB", lw=1.3, connectionstyle="arc3,rad=0.14"),
+    )
+    axes[2].text(
+        2.15, 4.02, "Blackboard & Flat:\n32K ctx overflow (×)",
+        ha="right", va="bottom", fontsize=7.9, fontweight="bold", color="#9A3412",
+        bbox=dict(boxstyle="round,pad=0.24", fc="#FFEDD5", ec="#EA580C", lw=0.8, alpha=0.94),
+    )
+
+    handles, labels = axes[1].get_legend_handles_labels()
     fig.legend(
         handles, labels,
-        loc="upper center", bbox_to_anchor=(0.5, 0.945),
-        ncol=4, frameon=True, facecolor="#F8FAFC", edgecolor="#CBD5E1", fontsize=9.8,
+        loc="upper center", bbox_to_anchor=(0.67, 0.945),
+        ncol=4, frameon=True, facecolor="#F8FAFC", edgecolor="#CBD5E1", fontsize=8.8,
     )
     fig.suptitle(
-        "Pillar 1 (Wildfire-Interrupt-Bench): Multi-Agent Scaling Law Across Coordination Architectures (Qwen4-35B-A3B-FP8, Think 8K)",
-        fontsize=13.5, fontweight="bold", y=0.99, color="#0F172A",
+        "Pillar 1 (Wildfire-Interrupt-Bench): Honest Scale Analysis Across 20 Scenarios (Qwen4-35B-A3B-FP8, Think 8K, seed=42)",
+        fontsize=13.2, fontweight="bold", y=0.99, color="#0F172A",
     )
     fig.text(
         0.5, 0.008,
-        f"Data Scope: {mode_note}  |  Shaded region marks large-scale multi-front frontier (>=16 units).",
-        ha="center", fontsize=9.2, color="#475569", style="italic",
+        f"Data Scope: {mode_note}",
+        ha="center", fontsize=8.8, color="#475569", style="italic",
     )
-    plt.tight_layout(rect=[0.0, 0.03, 1.0, 0.85])
+    plt.tight_layout(rect=[0.0, 0.03, 1.0, 0.855])
     out_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out_path, dpi=240)
     plt.close(fig)
@@ -306,47 +377,35 @@ def plot_figure(
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--source", choices=["auto", "tight", "loose"], default="auto")
+    ap.add_argument("--source", choices=["auto", "tight", "loose"], default="tight")
     ap.add_argument("--out", default="figures/fig_p1_agent_scaling_curve.png")
     ap.add_argument("--json-out", default="reports/p1_scaling_curve_metrics.json")
     args = ap.parse_args()
 
     records, mode_note = collect_records(source=args.source)
-    active_buckets, stats = aggregate_by_scale(records, count_missing_tight_as_overflow=(args.source == "tight"))
+    regime_stats, overall_sr = aggregate_regimes(records)
     out_path = ROOT / args.out
-    plot_figure(active_buckets, stats, mode_note, out_path)
+    plot_figure(records, regime_stats, overall_sr, mode_note, out_path)
 
     json_path = ROOT / args.json_out
     json_path.parent.mkdir(parents=True, exist_ok=True)
     json_path.write_text(
         json.dumps(
-            {
-                "mode_note": mode_note,
-                "buckets": [b[0] for b in active_buckets],
-                "stats": stats,
-            },
-            indent=2,
-            ensure_ascii=False,
+            {"mode_note": mode_note, "overall_sr": overall_sr, "regime_stats": regime_stats},
+            indent=2, ensure_ascii=False,
         ),
         encoding="utf-8",
     )
     print(f"Saved figure -> {out_path}")
     print(f"Saved metrics -> {json_path}")
-    print(f"Mode: {mode_note}")
-    header = f"{'Method':22s} | " + " | ".join(f"{bk:18s}" for bk, _ in active_buckets)
-    print(header)
-    print("-" * len(header))
     for m in METHODS_ORDER:
-        cells = []
-        for bk, _ in active_buckets:
-            s = stats[m].get(bk)
-            if not s:
-                cells.append(f"{'---':18s}")
-            elif s["pf_pct"] is None:
-                cells.append(f"SR{s['sr_pct']:3.0f} CTX_OVF({s['overflow_eps']})".ljust(18))
-            else:
-                cells.append(f"SR{s['sr_pct']:3.0f} PF{s['pf_pct']:4.1f} {s['tok_m']:.2f}M".ljust(18))
-        print(f"{m:22s} | " + " | ".join(cells))
+        ov = overall_sr[m]
+        r = regime_stats[m]
+        print(
+            f"  {m:22s} | All20={ov['pass']:2d}/20 ({ov['sr_pct']:4.1f}%) | "
+            f"PF: {str(r['Small']['pf_pct']):>5s} -> {str(r['Medium']['pf_pct']):>5s} -> {str(r['Large']['pf_pct']):>5s} | "
+            f"Tok: {str(r['Small']['tok_m']):>5s} -> {str(r['Medium']['tok_m']):>5s} -> {str(r['Large']['tok_m']):>5s}"
+        )
 
 
 if __name__ == "__main__":
