@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
@@ -82,8 +83,10 @@ def main() -> None:
         help="Pillar 2 match protocol (population runs vs_coopetitive + vs_strategic + vs_greedy)",
     )
     ap.add_argument("--out-dir", required=True)
+    ap.add_argument("--noise-level", choices=["clean", "realistic"], default="clean", help="Operational noise level (clean vs realistic)")
     ap.add_argument("--resume", action="store_true")
     args = ap.parse_args()
+    os.environ["BENCH_NOISE_LEVEL"] = args.noise_level
 
     scenarios = args.scenarios or (ALL_20_SCENARIOS if args.pillar == 1 else BARGAIN_SCENARIOS)
     out_dir = Path(args.out_dir)

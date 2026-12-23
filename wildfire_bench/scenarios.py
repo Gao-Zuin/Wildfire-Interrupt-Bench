@@ -1765,8 +1765,44 @@ def _apply_wildfire_seed_variation(env: WildfireInterruptEnv, seed: int) -> Wild
     return env
 
 
-def make_scenario(scenario_id: str, seed: int = 42) -> WildfireInterruptEnv:
+def _register_real_world_p1_scenarios() -> Tuple[List[str], List[str], List[str]]:
+    """Register additive real-world ICS-209 calibrated, replay, and v2 variable-map scenarios."""
+    real_9: List[str] = []
+    replay_3: List[str] = []
+    v2_12: List[str] = []
+    try:
+        from real_world_grounding.p1_real_grounded_scenarios import REAL_P1_BUILDERS
+        BUILDERS.update(REAL_P1_BUILDERS)
+        real_9 = list(REAL_P1_BUILDERS.keys())
+    except Exception:
+        pass
+    try:
+        from real_world_grounding.real_ics209_replay_stress import REAL_ICS209_REPLAY_BUILDERS
+        BUILDERS.update(REAL_ICS209_REPLAY_BUILDERS)
+        replay_3 = list(REAL_ICS209_REPLAY_BUILDERS.keys())
+    except Exception:
+        pass
+    try:
+        from real_world_grounding.ics209_stream_compiler import REAL_V2_ICS209_BUILDERS
+        BUILDERS.update(REAL_V2_ICS209_BUILDERS)
+        v2_12 = list(REAL_V2_ICS209_BUILDERS.keys())
+    except Exception:
+        pass
+    return real_9, replay_3, v2_12
+
+
+REAL_P1_9_SCENARIOS, REAL_REPLAY_P1_3_SCENARIOS, REAL_V2_12_SCENARIOS = _register_real_world_p1_scenarios()
+
+
+def make_scenario(scenario_id: str, seed: int = 42, noise_level: str | None = None) -> WildfireInterruptEnv:
     if scenario_id not in BUILDERS:
         raise ValueError(f"Unknown scenario_id: {scenario_id}. Valid: {list(BUILDERS.keys())}")
     env = BUILDERS[scenario_id](seed=seed)
-    return _apply_wildfire_seed_variation(env, seed)
+    env = _apply_wildfire_seed_variation(env, seed)
+    from real_world_grounding.operational_noise import apply_p1_realistic_noise, resolve_noise_level
+    lvl = resolve_noise_level(noise_level)
+    if lvl == "realistic":
+        env = apply_p1_realistic_noise(env, seed=seed)
+    else:
+        env.noise_level = "clean"  # type: ignore[attr-defined]
+    return env

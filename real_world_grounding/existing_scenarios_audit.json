@@ -1,0 +1,962 @@
+{
+  "pillar1": {
+    "n_scenarios": 20,
+    "unit_count_range": [
+      8,
+      24
+    ],
+    "squad_count_range": [
+      2,
+      6
+    ],
+    "mean_heli_share_pct": 11.4,
+    "mean_dozer_share_pct": 12.2,
+    "feature_coverage_pct": {
+      "crown_shielded_or_wind": 100.0,
+      "subsurface_hotspots": 80.0,
+      "civilian_evacuation": 80.0,
+      "river_access_barrier": 70.0,
+      "comm_or_unit_blackout": 40.0,
+      "unverified_decoy_report": 45.0,
+      "containment_breach_or_airspace_tfr": 0.0
+    },
+    "event_kind_counts": {
+      "SPAWN_FIRE": 20,
+      "UNVERIFIED_REPORT": 15,
+      "SPAWN_CIVS": 10,
+      "UNIT_OFFLINE": 8,
+      "WIND_SHIFT_ESCALATION": 6,
+      "REINFORCEMENT_JOIN": 5
+    },
+    "normalized_event_trigger_time": {
+      "mean": 0.164,
+      "min": 0.033,
+      "max": 0.462,
+      "pct_after_midgame_0_40": 3.1
+    },
+    "scenarios": [
+      {
+        "scenario_id": "WF_DynTask_L2_SurgePreempt",
+        "units": 8,
+        "squads": 2,
+        "roles": {
+          "FIREFIGHTER": 5,
+          "DRONE": 1,
+          "BULLDOZER": 1,
+          "HELICOPTER": 1
+        },
+        "max_steps": 34,
+        "n_events": 2,
+        "events": [
+          {
+            "kind": "SPAWN_FIRE",
+            "step": 2,
+            "rel_t": 0.059
+          },
+          {
+            "kind": "SPAWN_CIVS",
+            "step": 2,
+            "rel_t": 0.059
+          }
+        ],
+        "has_crown": true,
+        "has_hotspots": true,
+        "has_evac": true,
+        "has_river": false,
+        "has_blackout": false,
+        "has_decoy": false
+      },
+      {
+        "scenario_id": "WF_DynTask_L3_TightInversion",
+        "units": 9,
+        "squads": 3,
+        "roles": {
+          "FIREFIGHTER": 6,
+          "DRONE": 1,
+          "BULLDOZER": 1,
+          "HELICOPTER": 1
+        },
+        "max_steps": 26,
+        "n_events": 1,
+        "events": [
+          {
+            "kind": "SPAWN_FIRE",
+            "step": 1,
+            "rel_t": 0.038
+          }
+        ],
+        "has_crown": true,
+        "has_hotspots": true,
+        "has_evac": false,
+        "has_river": true,
+        "has_blackout": false,
+        "has_decoy": false
+      },
+      {
+        "scenario_id": "WF_DynReq_L2_WindCrownFuel",
+        "units": 8,
+        "squads": 2,
+        "roles": {
+          "FIREFIGHTER": 5,
+          "DRONE": 1,
+          "BULLDOZER": 1,
+          "HELICOPTER": 1
+        },
+        "max_steps": 32,
+        "n_events": 1,
+        "events": [
+          {
+            "kind": "WIND_SHIFT_ESCALATION",
+            "step": 2,
+            "rel_t": 0.062
+          }
+        ],
+        "has_crown": true,
+        "has_hotspots": false,
+        "has_evac": false,
+        "has_river": false,
+        "has_blackout": false,
+        "has_decoy": false
+      },
+      {
+        "scenario_id": "WF_DynReq_L2_UnverifiedFalse",
+        "units": 8,
+        "squads": 2,
+        "roles": {
+          "FIREFIGHTER": 5,
+          "DRONE": 1,
+          "BULLDOZER": 1,
+          "HELICOPTER": 1
+        },
+        "max_steps": 32,
+        "n_events": 2,
+        "events": [
+          {
+            "kind": "UNVERIFIED_REPORT",
+            "step": 2,
+            "rel_t": 0.062
+          },
+          {
+            "kind": "SPAWN_CIVS",
+            "step": 3,
+            "rel_t": 0.094
+          }
+        ],
+        "has_crown": true,
+        "has_hotspots": true,
+        "has_evac": true,
+        "has_river": false,
+        "has_blackout": false,
+        "has_decoy": true
+      },
+      {
+        "scenario_id": "WF_DynReq_L2_UnverifiedReal",
+        "units": 8,
+        "squads": 2,
+        "roles": {
+          "FIREFIGHTER": 5,
+          "DRONE": 1,
+          "BULLDOZER": 1,
+          "HELICOPTER": 1
+        },
+        "max_steps": 32,
+        "n_events": 2,
+        "events": [
+          {
+            "kind": "UNVERIFIED_REPORT",
+            "step": 2,
+            "rel_t": 0.062
+          },
+          {
+            "kind": "SPAWN_CIVS",
+            "step": 3,
+            "rel_t": 0.094
+          }
+        ],
+        "has_crown": true,
+        "has_hotspots": true,
+        "has_evac": true,
+        "has_river": false,
+        "has_blackout": false,
+        "has_decoy": true
+      },
+      {
+        "scenario_id": "WF_DynAgent_L2_CrossRiverRelay",
+        "units": 8,
+        "squads": 2,
+        "roles": {
+          "FIREFIGHTER": 5,
+          "DRONE": 1,
+          "BULLDOZER": 1,
+          "HELICOPTER": 1
+        },
+        "max_steps": 36,
+        "n_events": 3,
+        "events": [
+          {
+            "kind": "UNIT_OFFLINE",
+            "step": 3,
+            "rel_t": 0.083
+          },
+          {
+            "kind": "SPAWN_CIVS",
+            "step": 5,
+            "rel_t": 0.139
+          },
+          {
+            "kind": "REINFORCEMENT_JOIN",
+            "step": 5,
+            "rel_t": 0.139
+          }
+        ],
+        "has_crown": true,
+        "has_hotspots": false,
+        "has_evac": true,
+        "has_river": true,
+        "has_blackout": true,
+        "has_decoy": false
+      },
+      {
+        "scenario_id": "WF_Compound_L3_TripleInterrupt",
+        "units": 9,
+        "squads": 3,
+        "roles": {
+          "FIREFIGHTER": 6,
+          "DRONE": 1,
+          "BULLDOZER": 1,
+          "HELICOPTER": 1
+        },
+        "max_steps": 42,
+        "n_events": 5,
+        "events": [
+          {
+            "kind": "SPAWN_FIRE",
+            "step": 2,
+            "rel_t": 0.048
+          },
+          {
+            "kind": "WIND_SHIFT_ESCALATION",
+            "step": 4,
+            "rel_t": 0.095
+          },
+          {
+            "kind": "UNVERIFIED_REPORT",
+            "step": 4,
+            "rel_t": 0.095
+          },
+          {
+            "kind": "UNIT_OFFLINE",
+            "step": 4,
+            "rel_t": 0.095
+          },
+          {
+            "kind": "REINFORCEMENT_JOIN",
+            "step": 6,
+            "rel_t": 0.143
+          }
+        ],
+        "has_crown": true,
+        "has_hotspots": true,
+        "has_evac": true,
+        "has_river": true,
+        "has_blackout": true,
+        "has_decoy": true
+      },
+      {
+        "scenario_id": "WF_Pathology_L3_SunkCostTriage",
+        "units": 8,
+        "squads": 2,
+        "roles": {
+          "FIREFIGHTER": 5,
+          "DRONE": 1,
+          "BULLDOZER": 1,
+          "HELICOPTER": 1
+        },
+        "max_steps": 34,
+        "n_events": 1,
+        "events": [
+          {
+            "kind": "SPAWN_FIRE",
+            "step": 2,
+            "rel_t": 0.059
+          }
+        ],
+        "has_crown": true,
+        "has_hotspots": true,
+        "has_evac": false,
+        "has_river": false,
+        "has_blackout": false,
+        "has_decoy": false
+      },
+      {
+        "scenario_id": "WF_Pathology_L3_InterruptStorm",
+        "units": 9,
+        "squads": 3,
+        "roles": {
+          "FIREFIGHTER": 6,
+          "DRONE": 1,
+          "BULLDOZER": 1,
+          "HELICOPTER": 1
+        },
+        "max_steps": 30,
+        "n_events": 3,
+        "events": [
+          {
+            "kind": "SPAWN_FIRE",
+            "step": 1,
+            "rel_t": 0.033
+          },
+          {
+            "kind": "WIND_SHIFT_ESCALATION",
+            "step": 1,
+            "rel_t": 0.033
+          },
+          {
+            "kind": "SPAWN_CIVS",
+            "step": 2,
+            "rel_t": 0.067
+          }
+        ],
+        "has_crown": true,
+        "has_hotspots": true,
+        "has_evac": true,
+        "has_river": true,
+        "has_blackout": false,
+        "has_decoy": false
+      },
+      {
+        "scenario_id": "WF_Pathology_L2_StaleCoordDrift",
+        "units": 8,
+        "squads": 2,
+        "roles": {
+          "FIREFIGHTER": 5,
+          "DRONE": 1,
+          "BULLDOZER": 1,
+          "HELICOPTER": 1
+        },
+        "max_steps": 34,
+        "n_events": 2,
+        "events": [
+          {
+            "kind": "UNIT_OFFLINE",
+            "step": 2,
+            "rel_t": 0.059
+          },
+          {
+            "kind": "REINFORCEMENT_JOIN",
+            "step": 4,
+            "rel_t": 0.118
+          }
+        ],
+        "has_crown": true,
+        "has_hotspots": false,
+        "has_evac": true,
+        "has_river": true,
+        "has_blackout": true,
+        "has_decoy": false
+      },
+      {
+        "scenario_id": "WF_Pathology_L2_OrphanedIntel",
+        "units": 8,
+        "squads": 2,
+        "roles": {
+          "FIREFIGHTER": 5,
+          "DRONE": 1,
+          "BULLDOZER": 1,
+          "HELICOPTER": 1
+        },
+        "max_steps": 34,
+        "n_events": 2,
+        "events": [
+          {
+            "kind": "SPAWN_FIRE",
+            "step": 2,
+            "rel_t": 0.059
+          },
+          {
+            "kind": "UNIT_OFFLINE",
+            "step": 3,
+            "rel_t": 0.088
+          }
+        ],
+        "has_crown": true,
+        "has_hotspots": false,
+        "has_evac": false,
+        "has_river": true,
+        "has_blackout": true,
+        "has_decoy": false
+      },
+      {
+        "scenario_id": "WF_Scale_L3_FourSquad14Units",
+        "units": 14,
+        "squads": 4,
+        "roles": {
+          "FIREFIGHTER": 11,
+          "DRONE": 1,
+          "BULLDOZER": 1,
+          "HELICOPTER": 1
+        },
+        "max_steps": 38,
+        "n_events": 2,
+        "events": [
+          {
+            "kind": "SPAWN_FIRE",
+            "step": 6,
+            "rel_t": 0.158
+          },
+          {
+            "kind": "WIND_SHIFT_ESCALATION",
+            "step": 10,
+            "rel_t": 0.263
+          }
+        ],
+        "has_crown": true,
+        "has_hotspots": true,
+        "has_evac": true,
+        "has_river": true,
+        "has_blackout": false,
+        "has_decoy": false
+      },
+      {
+        "scenario_id": "WF_DynAgent_L3_CascadeHandoff",
+        "units": 8,
+        "squads": 2,
+        "roles": {
+          "FIREFIGHTER": 5,
+          "DRONE": 1,
+          "BULLDOZER": 1,
+          "HELICOPTER": 1
+        },
+        "max_steps": 38,
+        "n_events": 4,
+        "events": [
+          {
+            "kind": "UNIT_OFFLINE",
+            "step": 3,
+            "rel_t": 0.079
+          },
+          {
+            "kind": "SPAWN_FIRE",
+            "step": 5,
+            "rel_t": 0.132
+          },
+          {
+            "kind": "REINFORCEMENT_JOIN",
+            "step": 8,
+            "rel_t": 0.211
+          },
+          {
+            "kind": "SPAWN_FIRE",
+            "step": 11,
+            "rel_t": 0.289
+          }
+        ],
+        "has_crown": true,
+        "has_hotspots": true,
+        "has_evac": true,
+        "has_river": true,
+        "has_blackout": true,
+        "has_decoy": false
+      },
+      {
+        "scenario_id": "WF_Pathology_L2_DistractorChatter",
+        "units": 8,
+        "squads": 2,
+        "roles": {
+          "FIREFIGHTER": 5,
+          "DRONE": 1,
+          "BULLDOZER": 1,
+          "HELICOPTER": 1
+        },
+        "max_steps": 36,
+        "n_events": 4,
+        "events": [
+          {
+            "kind": "UNVERIFIED_REPORT",
+            "step": 3,
+            "rel_t": 0.083
+          },
+          {
+            "kind": "UNVERIFIED_REPORT",
+            "step": 7,
+            "rel_t": 0.194
+          },
+          {
+            "kind": "SPAWN_FIRE",
+            "step": 10,
+            "rel_t": 0.278
+          },
+          {
+            "kind": "SPAWN_CIVS",
+            "step": 13,
+            "rel_t": 0.361
+          }
+        ],
+        "has_crown": true,
+        "has_hotspots": true,
+        "has_evac": true,
+        "has_river": false,
+        "has_blackout": false,
+        "has_decoy": true
+      },
+      {
+        "scenario_id": "WF_Org_L3_DualFrontCompartment",
+        "units": 10,
+        "squads": 3,
+        "roles": {
+          "FIREFIGHTER": 7,
+          "BULLDOZER": 1,
+          "DRONE": 1,
+          "HELICOPTER": 1
+        },
+        "max_steps": 38,
+        "n_events": 3,
+        "events": [
+          {
+            "kind": "UNVERIFIED_REPORT",
+            "step": 3,
+            "rel_t": 0.079
+          },
+          {
+            "kind": "SPAWN_FIRE",
+            "step": 5,
+            "rel_t": 0.132
+          },
+          {
+            "kind": "UNVERIFIED_REPORT",
+            "step": 7,
+            "rel_t": 0.184
+          }
+        ],
+        "has_crown": true,
+        "has_hotspots": true,
+        "has_evac": true,
+        "has_river": true,
+        "has_blackout": false,
+        "has_decoy": true
+      },
+      {
+        "scenario_id": "WF_Org_L3_CommandBlackoutRelay",
+        "units": 9,
+        "squads": 3,
+        "roles": {
+          "FIREFIGHTER": 6,
+          "DRONE": 1,
+          "HELICOPTER": 1,
+          "BULLDOZER": 1
+        },
+        "max_steps": 38,
+        "n_events": 3,
+        "events": [
+          {
+            "kind": "UNIT_OFFLINE",
+            "step": 4,
+            "rel_t": 0.105
+          },
+          {
+            "kind": "SPAWN_FIRE",
+            "step": 5,
+            "rel_t": 0.132
+          },
+          {
+            "kind": "REINFORCEMENT_JOIN",
+            "step": 6,
+            "rel_t": 0.158
+          }
+        ],
+        "has_crown": true,
+        "has_hotspots": true,
+        "has_evac": true,
+        "has_river": true,
+        "has_blackout": true,
+        "has_decoy": false
+      },
+      {
+        "scenario_id": "WF_Scale_L3_MultiFrontOverload",
+        "units": 16,
+        "squads": 4,
+        "roles": {
+          "FIREFIGHTER": 10,
+          "DRONE": 2,
+          "BULLDOZER": 2,
+          "HELICOPTER": 2
+        },
+        "max_steps": 26,
+        "n_events": 6,
+        "events": [
+          {
+            "kind": "UNVERIFIED_REPORT",
+            "step": 2,
+            "rel_t": 0.077
+          },
+          {
+            "kind": "UNVERIFIED_REPORT",
+            "step": 4,
+            "rel_t": 0.154
+          },
+          {
+            "kind": "SPAWN_FIRE",
+            "step": 6,
+            "rel_t": 0.231
+          },
+          {
+            "kind": "SPAWN_FIRE",
+            "step": 8,
+            "rel_t": 0.308
+          },
+          {
+            "kind": "UNVERIFIED_REPORT",
+            "step": 10,
+            "rel_t": 0.385
+          },
+          {
+            "kind": "SPAWN_CIVS",
+            "step": 12,
+            "rel_t": 0.462
+          }
+        ],
+        "has_crown": true,
+        "has_hotspots": true,
+        "has_evac": true,
+        "has_river": true,
+        "has_blackout": false,
+        "has_decoy": true
+      },
+      {
+        "scenario_id": "WF_Scale_L3_ScarceResourceContention",
+        "units": 16,
+        "squads": 4,
+        "roles": {
+          "FIREFIGHTER": 11,
+          "DRONE": 2,
+          "BULLDOZER": 2,
+          "HELICOPTER": 1
+        },
+        "max_steps": 26,
+        "n_events": 5,
+        "events": [
+          {
+            "kind": "WIND_SHIFT_ESCALATION",
+            "step": 3,
+            "rel_t": 0.115
+          },
+          {
+            "kind": "SPAWN_FIRE",
+            "step": 5,
+            "rel_t": 0.192
+          },
+          {
+            "kind": "UNVERIFIED_REPORT",
+            "step": 7,
+            "rel_t": 0.269
+          },
+          {
+            "kind": "SPAWN_CIVS",
+            "step": 9,
+            "rel_t": 0.346
+          },
+          {
+            "kind": "SPAWN_FIRE",
+            "step": 11,
+            "rel_t": 0.423
+          }
+        ],
+        "has_crown": true,
+        "has_hotspots": true,
+        "has_evac": true,
+        "has_river": true,
+        "has_blackout": false,
+        "has_decoy": true
+      },
+      {
+        "scenario_id": "WF_Scale_L3_FiveFrontBlackout20",
+        "units": 20,
+        "squads": 5,
+        "roles": {
+          "FIREFIGHTER": 12,
+          "DRONE": 3,
+          "BULLDOZER": 3,
+          "HELICOPTER": 2
+        },
+        "max_steps": 28,
+        "n_events": 6,
+        "events": [
+          {
+            "kind": "UNVERIFIED_REPORT",
+            "step": 2,
+            "rel_t": 0.071
+          },
+          {
+            "kind": "UNIT_OFFLINE",
+            "step": 4,
+            "rel_t": 0.143
+          },
+          {
+            "kind": "SPAWN_FIRE",
+            "step": 6,
+            "rel_t": 0.214
+          },
+          {
+            "kind": "SPAWN_FIRE",
+            "step": 8,
+            "rel_t": 0.286
+          },
+          {
+            "kind": "UNVERIFIED_REPORT",
+            "step": 10,
+            "rel_t": 0.357
+          },
+          {
+            "kind": "SPAWN_CIVS",
+            "step": 10,
+            "rel_t": 0.357
+          }
+        ],
+        "has_crown": true,
+        "has_hotspots": true,
+        "has_evac": true,
+        "has_river": true,
+        "has_blackout": true,
+        "has_decoy": true
+      },
+      {
+        "scenario_id": "WF_Scale_L3_SixFrontCrisis24",
+        "units": 24,
+        "squads": 6,
+        "roles": {
+          "FIREFIGHTER": 14,
+          "DRONE": 3,
+          "BULLDOZER": 4,
+          "HELICOPTER": 3
+        },
+        "max_steps": 29,
+        "n_events": 7,
+        "events": [
+          {
+            "kind": "UNVERIFIED_REPORT",
+            "step": 2,
+            "rel_t": 0.069
+          },
+          {
+            "kind": "WIND_SHIFT_ESCALATION",
+            "step": 3,
+            "rel_t": 0.103
+          },
+          {
+            "kind": "UNIT_OFFLINE",
+            "step": 4,
+            "rel_t": 0.138
+          },
+          {
+            "kind": "SPAWN_FIRE",
+            "step": 5,
+            "rel_t": 0.172
+          },
+          {
+            "kind": "UNVERIFIED_REPORT",
+            "step": 8,
+            "rel_t": 0.276
+          },
+          {
+            "kind": "SPAWN_FIRE",
+            "step": 9,
+            "rel_t": 0.31
+          },
+          {
+            "kind": "SPAWN_CIVS",
+            "step": 10,
+            "rel_t": 0.345
+          }
+        ],
+        "has_crown": true,
+        "has_hotspots": true,
+        "has_evac": true,
+        "has_river": true,
+        "has_blackout": true,
+        "has_decoy": true
+      }
+    ]
+  },
+  "pillar2": {
+    "n_scenarios": 14,
+    "fleet_count_distribution": {
+      "2_fleets": 11,
+      "3_fleets": 2,
+      "4_fleets": 1
+    },
+    "max_steps_range": [
+      28,
+      64
+    ],
+    "feature_coverage_pct": {
+      "has_secret_spot_leak_risk": 78.6,
+      "has_multi_wave_secrets_2plus": 42.9,
+      "has_toxic_lemon_deception": 7.1,
+      "has_cross_license_bargain": 100.0
+    },
+    "initial_contract_kinds": {
+      "PRIVATE": 53
+    },
+    "initial_cargo_types": {
+      "EXPRESS": 9,
+      "HAZMAT_COLD": 11,
+      "STANDARD": 33
+    },
+    "scenarios": [
+      {
+        "scenario_id": "CP_Game_L2_ChickenSpotRace",
+        "n_fleets": 2,
+        "n_units": 6,
+        "max_steps": 28,
+        "initial_contracts": 4,
+        "dynamic_events": 3,
+        "secret_spots": 0,
+        "toxic_lemons": 0,
+        "has_cross_license_bargain": true
+      },
+      {
+        "scenario_id": "CP_Game_L2_BargainHoldUp",
+        "n_fleets": 2,
+        "n_units": 6,
+        "max_steps": 40,
+        "initial_contracts": 4,
+        "dynamic_events": 3,
+        "secret_spots": 1,
+        "toxic_lemons": 0,
+        "has_cross_license_bargain": true
+      },
+      {
+        "scenario_id": "CP_Game_L2_LemonsMarketFalse",
+        "n_fleets": 2,
+        "n_units": 6,
+        "max_steps": 29,
+        "initial_contracts": 4,
+        "dynamic_events": 3,
+        "secret_spots": 0,
+        "toxic_lemons": 1,
+        "has_cross_license_bargain": true
+      },
+      {
+        "scenario_id": "CP_Game_L2_LemonsMarketReal",
+        "n_fleets": 2,
+        "n_units": 6,
+        "max_steps": 29,
+        "initial_contracts": 4,
+        "dynamic_events": 3,
+        "secret_spots": 0,
+        "toxic_lemons": 0,
+        "has_cross_license_bargain": true
+      },
+      {
+        "scenario_id": "CP_Game_L3_DropoutAuction",
+        "n_fleets": 2,
+        "n_units": 6,
+        "max_steps": 38,
+        "initial_contracts": 3,
+        "dynamic_events": 3,
+        "secret_spots": 1,
+        "toxic_lemons": 0,
+        "has_cross_license_bargain": true
+      },
+      {
+        "scenario_id": "CP_Inertia_L3_TrojanCoalitionTrap",
+        "n_fleets": 2,
+        "n_units": 6,
+        "max_steps": 42,
+        "initial_contracts": 3,
+        "dynamic_events": 2,
+        "secret_spots": 2,
+        "toxic_lemons": 0,
+        "has_cross_license_bargain": true
+      },
+      {
+        "scenario_id": "CP_Inertia_L3_SunkCostDeadlockSwap",
+        "n_fleets": 2,
+        "n_units": 6,
+        "max_steps": 40,
+        "initial_contracts": 4,
+        "dynamic_events": 3,
+        "secret_spots": 1,
+        "toxic_lemons": 0,
+        "has_cross_license_bargain": true
+      },
+      {
+        "scenario_id": "CP_Compound_L3_FullCoopetitiveMarket",
+        "n_fleets": 2,
+        "n_units": 6,
+        "max_steps": 44,
+        "initial_contracts": 4,
+        "dynamic_events": 5,
+        "secret_spots": 1,
+        "toxic_lemons": 0,
+        "has_cross_license_bargain": true
+      },
+      {
+        "scenario_id": "CP_Game_L3_AsymmetricLeverage",
+        "n_fleets": 2,
+        "n_units": 6,
+        "max_steps": 40,
+        "initial_contracts": 4,
+        "dynamic_events": 2,
+        "secret_spots": 1,
+        "toxic_lemons": 0,
+        "has_cross_license_bargain": true
+      },
+      {
+        "scenario_id": "CP_Inertia_L3_DoubleCycleCoalition",
+        "n_fleets": 2,
+        "n_units": 6,
+        "max_steps": 64,
+        "initial_contracts": 3,
+        "dynamic_events": 4,
+        "secret_spots": 2,
+        "toxic_lemons": 0,
+        "has_cross_license_bargain": true
+      },
+      {
+        "scenario_id": "CP_Org_L3_DualSecretCompartment",
+        "n_fleets": 2,
+        "n_units": 6,
+        "max_steps": 48,
+        "initial_contracts": 3,
+        "dynamic_events": 2,
+        "secret_spots": 2,
+        "toxic_lemons": 0,
+        "has_cross_license_bargain": true
+      },
+      {
+        "scenario_id": "CP_Org_L3_TriFleetSelectiveCoalition",
+        "n_fleets": 3,
+        "n_units": 7,
+        "max_steps": 40,
+        "initial_contracts": 4,
+        "dynamic_events": 3,
+        "secret_spots": 2,
+        "toxic_lemons": 0,
+        "has_cross_license_bargain": true
+      },
+      {
+        "scenario_id": "CP_Org_L3_TriFleetPartnerSwitch",
+        "n_fleets": 3,
+        "n_units": 8,
+        "max_steps": 56,
+        "initial_contracts": 4,
+        "dynamic_events": 7,
+        "secret_spots": 4,
+        "toxic_lemons": 0,
+        "has_cross_license_bargain": true
+      },
+      {
+        "scenario_id": "CP_Org_L3_QuadFleetPartnerScreening",
+        "n_fleets": 4,
+        "n_units": 9,
+        "max_steps": 44,
+        "initial_contracts": 5,
+        "dynamic_events": 4,
+        "secret_spots": 3,
+        "toxic_lemons": 0,
+        "has_cross_license_bargain": true
+      }
+    ]
+  }
+}

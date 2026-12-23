@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import time
 import urllib.error
@@ -89,11 +90,13 @@ ROLE_SKILL_DOCS = {
     ),
     "EXPRESS_COURIER": (
         "EXECUTE_CONTRACT(x, y) [speed=6, vision=7; licensed for STANDARD and EXPRESS; pick up contract near (x,y), "
-        "deliver directly, or stage HAZMAT_COLD at Exchange Hub HUB_N(24,10)/HUB_C(24,24)/HUB_S(24,38)]; KEEP; HOLD"
+        "deliver directly, or stage HAZMAT_COLD at Exchange Hub HUB_N(24,10)/HUB_C(24,24)/HUB_S(24,38)]; "
+        "DROP_CARGO [release currently carried contract at current position to abort delivery or re-task]; KEEP; HOLD"
     ),
     "HEAVY_FREIGHTER": (
         "EXECUTE_CONTRACT(x, y) [speed=4, vision=6; licensed for STANDARD and HAZMAT_COLD; pick up contract near (x,y), "
-        "deliver directly, or stage EXPRESS at Exchange Hub HUB_N(24,10)/HUB_C(24,24)/HUB_S(24,38)]; KEEP; HOLD"
+        "deliver directly, or stage EXPRESS at Exchange Hub HUB_N(24,10)/HUB_C(24,24)/HUB_S(24,38)]; "
+        "DROP_CARGO [release currently carried contract at current position to abort delivery or re-task]; KEEP; HOLD"
     ),
 }
 
@@ -464,8 +467,10 @@ def main():
     ap.add_argument("--fast-max-tokens", type=int, default=280, help="Max tokens for fast System-1 turns under --adaptive-thinking")
     ap.add_argument("--max-tokens", type=int, default=280)
     ap.add_argument("--out-dir", default="runs/coopetition_default")
+    ap.add_argument("--noise-level", choices=["clean", "realistic"], default="clean", help="Operational noise level (clean vs realistic AgentLeak distractors + broker rumor)")
     ap.add_argument("--resume", action="store_true")
     args = ap.parse_args()
+    os.environ["BENCH_NOISE_LEVEL"] = args.noise_level
 
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)

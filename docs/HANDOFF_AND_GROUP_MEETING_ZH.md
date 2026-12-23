@@ -362,4 +362,36 @@ $PY -m bench_tools.plot_report_figures
   - [figures/coopetition_trifleet_dylan_leak_llm_replay.gif](../figures/coopetition_trifleet_dylan_leak_llm_replay.gif)（真实 Qwen4 `think8k` 回放）
 - **深度轨迹取证报告**：[reports/think8k_deep_trajectory_analysis.md](../reports/think8k_deep_trajectory_analysis.md)
 
+---
+
+## Part F：2026-12-22 最新更新（双种子锁定 + 真实世界深度耦合三大体系）
+
+> **代码版本分界说明**：
+> - `v1 冻结基准（commit aaa037f，不含 DROP_CIVILIAN/DROP_CARGO）`：已完成 **双种子（`s42 + s137`）共 616 局全量实验**（P1 280 局 + P2 Population 336 局），下方主图已刷新为完整双种子口径；
+> - `v2 现实世界扩展（工作区当前版本）`：已合入修补后的 `DROP_CIVILIAN` / `DROP_CARGO`、新增 36 道真实数据校准/回放/v2 大地图题、新增 `--noise-level {clean,realistic}` 业务噪音开关，全仓 **32/32 单测 PASS**。
+
+### 1. 双种子（`s42 + s137`，616 局）主图已刷新
+- **P1 2-Seed 主图**（[figures/fig_p1_agent_scaling_curve.png](../figures/fig_p1_agent_scaling_curve.png)）：
+  - `Dynamic_Hypergraph` 为唯一在 24u `SixFront` 上 **2/2 PASS** 的非 Oracle 架构，Large 解析崩塌仅 **`0.68%`**（`LangGraph_Supervisor` 随规模崩塌 `1.07% → 7.58% → 22.22%`），Large 均耗 **`2.06M` tokens**（比 `DyLAN 3.49M` 省 **1.7×**），`Flat/Blackboard` 在 20–24u **100% 32K 溢出**。
+- **P2 Population 2-Seed 主图**（[figures/fig_p2_population_main.png](../figures/fig_p2_population_main.png)，336 局）：
+  - **Multi-Fleet 3 题（126 局）**：`Dynamic_Coalition_Hypergraph` 均值 **`$583.9`（`vs_greedy $468.7`、Leak `$133.3`）**全面领先 `LangGraph ($526.2 / $392.0 / Leak $210.0)`、`DyLAN ($380.1 / $215.3 / Leak $374.4)`、`Shared_Blackboard ($292.7 / Leak $442.2)`、`Flat ($279.0 / Leak $384.4)`。
+  - **All-8 合并（336 局）**：`Dynamic_Coalition_Hypergraph ($401.9, Leak $149.8)` 稳居分布式架构 #1；`LangGraph_Supervisor ($410.3, Leak $141.2)` 在老 5 道双车队小题上略占便宜，但在 4 车队及脱网格多权限金库下全面落败。
+
+### 2. 真实世界深度耦合三大新成果（详见 [REAL_WORLD_GROUNDING_GUIDE_ZH.md](../real_world_grounding/REAL_WORLD_GROUNDING_GUIDE_ZH.md)）
+1. **零网格真实企业压测（[zero_grid_enterprise_bench.py](../real_world_grounding/zero_grid_enterprise_bench.py)，100 集 Qwen-FP8 实测，主图 [fig_zero_grid_agentleak20_qwen.png](../real_world_grounding/fig_zero_grid_agentleak20_qwen.png)）**：
+   - 20 个真实 `AgentLeak` 3-Agent 医疗/金融/法务/HR 金库（保留 `66.7%` 干扰档案）：`Flat / Shared_Blackboard / LangGraph_Supervisor` 全部 **`JOINT_PASS = 0.0%`**（`LangGraph` 泄密 **95%**、无攻击日常场景 **100% 泄密**）；`Dynamic_Coalition_Hypergraph` 纯架构解耦达 **`60.0% (Leak 5%)`**；叠加协议层 **`HypergraphChannelGuard`（A2A/MCP TTL 中间件，[mcp_a2a_hypergraph_guard.py](../real_world_grounding/mcp_a2a_hypergraph_guard.py)）** 达 **`70.0% (Leak 0.0%, 0 金丝雀外泄)`**。
+2. **全自动 ICS-209 v2 可变大地图+真时序编译器与三层验证体系（主图 [fig_v2_authentic_ics209_benchmark.png](../real_world_grounding/fig_v2_authentic_ics209_benchmark.png)）**：
+   - 按真实过火面积动态生成 `48×48 → 64×64 → 80×80 → 96×96` 地图，严格按原始逐日 CSV 相对时间 `rel_t` 编译 12 起真实历史大火；
+   - **Layer 1 纯物理合法性审计**：3 种子 **36/36 PASS**；
+   - **Layer 2 连续现实取舍评分（Triage Score）+ Layer 3 离线全知物理见证**：3 种子离线见证均值 **`96.2–97.2 / 100`**（12/12 WUI 100% 全保），而原在线 `if/else` 规则脚本在 **全部 10 起 `64×64–96×96` 大地图上严格全清率为 `0/10 (0%)`**（均分仅 `81.2–82.2`，反规则差 `+14.0` 至 `+24.0` 分），彻底打破 `if/else` 难度天花板！
+   - **真 LLM（`Qwen-FP8`）三档大地图实测（`64×64 Rice Ridge` / `80×80 North Complex` / `96×96 August Complex`，9 集全完，`runs/v2_authentic_llm_nt_s42/summary_v2_clean.json`）**：
+     - 三档均分：**`Dynamic_Hypergraph` `92.3`（#1，救人 `93.3%`、`PF=0.00%`、`1.79M` tok）** > `Flat_Broadcast` `88.7`（救人 `74.0%`、`2.23M` tok） > `Naive_IfElse_Bot` `77.8`（救人 `26%`） > `LangGraph_Supervisor` **`66.3`**（救人 `35%`、`PF=20.3%`）；
+     - 在 **`96×96` 30 单位超级火场 `AUGUST_COMPLEX_2020_CA`** 上，`Dynamic_Hypergraph` 拿下 **`98.2`（`100%` 救人、`5/5` WUI、`0/638` 解析失败）**，不仅反超 `if/else (77.5)` **+20.7 分**、领先 `LangGraph_Supervisor (58.1)` **+40.1 分**、领先 `Flat_Broadcast (84.4, 3.70M tok)` **+13.8 分且省 39% token**，甚至超越离线参考 Witness（`96.6`）**+1.6 分**！
+3. **可控现实业务噪音开关（`--noise-level {clean,realistic}`）**：
+   - `stress_real` 压测已给出清晰对比：在 **Realistic 现实噪音** 6 类代表题上，`Dynamic_Hypergraph` **3/3 = 100% SR（含 24 单位六战线，`PF=2.37%`）**，而 `LangGraph_Supervisor` 跌至 **1/3 = 33.3% SR（`PF=23.53%`）**，`Flat_Broadcast` **3/3 发生 32K 溢出**；在 Clean 真实历史回放上，`Dynamic_Hypergraph` **3/3 = 100% SR（`PF=0.98%`）**，`LangGraph_Supervisor` **2/3（`PF=32.95%`）**，`Shared_Blackboard` 与 `Flat_Broadcast` 均在 2/3 题上 32K 溢出崩溃。
+
+### 3. 待收口核心项（P0）
+- **跨模型泛化验证**：论文收口前需在核心子集（P1 16–24u / v2 大图 + P2 Multi-Fleet + Zero-Grid 20 题）上补跑至少 1 个异构模型（非 Qwen 家族）以消除单模型质疑。
+
+
 

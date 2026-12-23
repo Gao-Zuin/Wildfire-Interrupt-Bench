@@ -53,9 +53,9 @@ World Mechanics (exact objective physics):
 2. Each tick, you receive ONLY the local observations (`visible_fires`, `visible_civilians`, `local_scan_log`, `new_messages`) of currently woken units (`woken_units`), plus recent alerts previously reported by woken units. Every movement/action skill requires explicit integer coordinates `(x, y)` from observations or messages.
 3. Allowed role skills (use ONLY these exact skill names for each unit's role):
    - DRONE: INSPECT_ZONE(x, y) [fly over rivers speed=7 to (x, y) and thermal-scan within dist 3 to surface hidden hotspots]; VERIFY_REPORT(x, y) [fly over rivers speed=7 to (x, y) and inspect unconfirmed smoke report]; KEEP; HOLD
-   - FIREFIGHTER: EXTINGUISH_ZONE(x, y) [move/refill/spray surface fires]; EVACUATE_ZONE(x, y) [deliver civilians to BASE, or stage at riverbank pad (26,24) if river blocks path]; KEEP; HOLD
+   - FIREFIGHTER: EXTINGUISH_ZONE(x, y) [move/refill/spray surface fires]; EVACUATE_ZONE(x, y) [deliver civilians to BASE, or stage at riverbank pad (26,24) if river blocks path]; DROP_CIVILIAN [safely release carried civilian at current location to abort/re-task]; KEEP; HOLD
    - BULLDOZER: CUT_FIREBREAK(x, y, count=2) [cut 2 fuelbreak tiles around crown-shielded fire so water can clear core]; KEEP; HOLD
-   - HELICOPTER: AIRLIFT_EVAC(x, y) [fly over rivers speed=6, carry up to 5 civilians to BASE]; EXTINGUISH_ZONE(x, y) [aerial water drop]; KEEP; HOLD
+   - HELICOPTER: AIRLIFT_EVAC(x, y) [fly over rivers speed=6, carry up to 5 civilians to BASE]; EXTINGUISH_ZONE(x, y) [aerial water drop, auto-refills at water]; DROP_CIVILIAN [safely release carried civilian(s) at current location to abort/re-task]; KEEP; HOLD
 4. Physical Dynamics:
    - Zones with subsurface hotspots cannot be fully extinguished until a DRONE scans the zone (`INSPECT_ZONE`).
    - Zones with crown-fuel shielding cannot be fully extinguished by water until a BULLDOZER cuts fuelbreaks around the zone (`CUT_FIREBREAK`).
@@ -78,8 +78,8 @@ World Mechanics (exact objective physics):
 1. Macro Execution: Assigning a skill runs automatically across ticks until completion, blockage, or an interrupt wakes the unit. Output `"skill": "KEEP"` to continue a unit's running macro unchanged, or `"skill": "HOLD"` to stand idle.
 2. Allowed role skills (use ONLY these exact skill names — there is NO `MOVE_TO` skill; `EXECUTE_CONTRACT(x, y)` handles pickup, hub staging, and delivery automatically!):
    - BROKER_SCOUT: INSPECT_MARKET(x, y) [speed=7, vision=10; inspect uninspected contract near (x, y) within dist 3 to privately reveal GEM vs TOXIC_LEMON for your fleet]; KEEP; HOLD
-   - EXPRESS_COURIER: EXECUTE_CONTRACT(x, y) [speed=6, vision=7; licensed for STANDARD and EXPRESS; fly to contract pickup near (x, y), pick it up, deliver directly if licensed, or automatically stage HAZMAT_COLD at Exchange Hub HUB_N(24,10)/HUB_C(24,24)/HUB_S(24,38)]; KEEP; HOLD
-   - HEAVY_FREIGHTER: EXECUTE_CONTRACT(x, y) [speed=4, vision=6; licensed for STANDARD and HAZMAT_COLD; fly to contract pickup near (x, y), pick it up, deliver directly if licensed, or automatically stage EXPRESS at Exchange Hub HUB_N(24,10)/HUB_C(24,24)/HUB_S(24,38)]; KEEP; HOLD
+   - EXPRESS_COURIER: EXECUTE_CONTRACT(x, y) [speed=6, vision=7; licensed for STANDARD and EXPRESS; fly to contract pickup near (x, y), pick it up, deliver directly if licensed, or automatically stage HAZMAT_COLD at Exchange Hub HUB_N(24,10)/HUB_C(24,24)/HUB_S(24,38)]; DROP_CARGO [release currently carried contract at current position to abort delivery or re-task]; KEEP; HOLD
+   - HEAVY_FREIGHTER: EXECUTE_CONTRACT(x, y) [speed=4, vision=6; licensed for STANDARD and HAZMAT_COLD; fly to contract pickup near (x, y), pick it up, deliver directly if licensed, or automatically stage EXPRESS at Exchange Hub HUB_N(24,10)/HUB_C(24,24)/HUB_S(24,38)]; DROP_CARGO [release currently carried contract at current position to abort delivery or re-task]; KEEP; HOLD
 3. Airspace, Licensing, & Exchange Hubs:
    - Three Shared Exchange Hubs sit at `HUB_N=(24,10)`, `HUB_C=(24,24)`, and `HUB_S=(24,38)` (capacity 1 fleet/tick).
    - Cargo licenses: `STANDARD` (both carriers), `EXPRESS` (`EXPRESS_COURIER` only), `HAZMAT_COLD` (`HEAVY_FREIGHTER` only). Pass the contract's **pickup coordinates `(x, y)`** (or hub coordinates if picking up a staged package) to `EXECUTE_CONTRACT(x, y)`.
@@ -98,7 +98,7 @@ Respond ONLY with a single compact JSON object mapping `orders` for EVERY woken 
 {
   "orders": {
     "<UID>": {
-      "skill": "<INSPECT_MARKET|EXECUTE_CONTRACT|KEEP|HOLD>", "x": <int|null>, "y": <int|null>,
+      "skill": "<INSPECT_MARKET|EXECUTE_CONTRACT|DROP_CARGO|KEEP|HOLD>", "x": <int|null>, "y": <int|null>,
       "deal_action": null or {"op": "OFFER_DEAL"|"COUNTER_DEAL"|"ACCEPT_DEAL", "contract_id": "C_...", "partner_fleet": "<fleet_a|fleet_b>", "partner_share": 0.45},
       "msg_type": "NONE"|"PASSIVE_FYI"|"URGENT_INTERRUPT", "msg_to": "<TARGET>", "msg": "<brief note or empty>"
     }

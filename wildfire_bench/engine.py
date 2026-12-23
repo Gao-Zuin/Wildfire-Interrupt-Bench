@@ -483,6 +483,8 @@ class WildfireInterruptEnv:
             "EXTINGUISH": "EXTINGUISH_ZONE", "INSPECT": "INSPECT_ZONE",
             "SCAN": "INSPECT_ZONE", "THERMAL_SCAN": "INSPECT_ZONE",
             "VERIFY": "VERIFY_REPORT", "CUT": "CUT_FIREBREAK",
+            "DROP": "DROP_CIVILIAN", "DROP_CIV": "DROP_CIVILIAN",
+            "RELEASE_CIVILIAN": "DROP_CIVILIAN", "PUT_DOWN": "DROP_CIVILIAN",
         }
         skill = alias_map.get(raw_skill, raw_skill)
 
@@ -540,6 +542,44 @@ class WildfireInterruptEnv:
         if m is None or m.skill == "HOLD":
             u.idle_steps += 1
             u.last_exec_action = "HOLD"
+            return
+
+        if m.skill == "DROP_CIVILIAN":
+            carried = ([u.carrying_civ] if u.carrying_civ else []) + list(u.carrying_pax)
+            if not carried:
+                m.status = "COMPLETED"
+                m.note = "not_carrying"
+                u.last_exec_action = "DROP_NONE"
+                self._add_interrupt(uid, "MACRO_COMPLETED")
+                return
+            drop_xy = (u.x, u.y)
+            if self.terrain[u.y][u.x] in (RIVER, WATER):
+                for rad in (1, 2, 3):
+                    found = None
+                    for dx in range(-rad, rad + 1):
+                        for dy in range(-rad, rad + 1):
+                            nx, ny = u.x + dx, u.y + dy
+                            if 0 <= nx < self.width and 0 <= ny < self.height and self.terrain[ny][nx] not in (RIVER, WATER):
+                                found = (nx, ny)
+                                break
+                        if found:
+                            break
+                    if found:
+                        drop_xy = found
+                        break
+            for cid in carried:
+                c = self.civilians.get(cid)
+                if c:
+                    c.x, c.y = drop_xy
+                    c.state = "waiting"
+                    c.carrier_id = None
+                    c.at_relay_staging = bool(c.relay_staging is not None and cheb(drop_xy, c.relay_staging) <= 1)
+            u.carrying_civ = None
+            u.carrying_pax.clear()
+            u.last_exec_action = f"DROPPED_CIVILIAN({len(carried)}@{drop_xy[0]},{drop_xy[1]})"
+            u.local_scan_log.append(f"t={self.step_num}:DROPPED_CIVILIAN:{','.join(carried)}@({drop_xy[0]},{drop_xy[1]})")
+            m.status = "COMPLETED"
+            self._add_interrupt(uid, "MACRO_COMPLETED")
             return
 
         if m.x is None or m.y is None:

@@ -1,0 +1,117 @@
+{
+  "stress_p1_real_replay_clean_s42": {
+    "Dynamic_Hypergraph": {
+      "n": 3,
+      "sr_pct": 100.0,
+      "prog_pct": 100.0,
+      "tok_k": 1784.9,
+      "pf_pct": 0.98
+    },
+    "Flat_Broadcast": {
+      "n": 1,
+      "sr_pct": 100.0,
+      "prog_pct": 100.0,
+      "tok_k": 2339.6,
+      "pf_pct": 0.0
+    },
+    "LangGraph_Supervisor": {
+      "n": 3,
+      "sr_pct": 66.7,
+      "prog_pct": 92.6,
+      "tok_k": 361.2,
+      "pf_pct": 32.95
+    }
+  },
+  "stress_p1_real_replay_realistic_s42": {
+    "Dynamic_Hypergraph": {
+      "n": 2,
+      "sr_pct": 100.0,
+      "prog_pct": 100.0,
+      "tok_k": 1731.0,
+      "pf_pct": 1.53
+    },
+    "LangGraph_Supervisor": {
+      "n": 3,
+      "sr_pct": 100.0,
+      "prog_pct": 100.0,
+      "tok_k": 357.6,
+      "pf_pct": 18.29
+    },
+    "Shared_Blackboard": {
+      "n": 1,
+      "sr_pct": 0.0,
+      "prog_pct": 83.3,
+      "tok_k": 3670.0,
+      "pf_pct": 0.42
+    }
+  },
+  "stress_p1_real_grounded_realistic_s42": {
+    "Dynamic_Hypergraph": {
+      "n": 3,
+      "sr_pct": 100.0,
+      "prog_pct": 100.0,
+      "tok_k": 2378.8,
+      "pf_pct": 2.37
+    },
+    "LangGraph_Supervisor": {
+      "n": 3,
+      "sr_pct": 33.3,
+      "prog_pct": 88.9,
+      "tok_k": 323.5,
+      "pf_pct": 23.53
+    },
+    "Shared_Blackboard": {
+      "n": 2,
+      "sr_pct": 100.0,
+      "prog_pct": 100.0,
+      "tok_k": 2165.1,
+      "pf_pct": 1.26
+    }
+  },
+  "stress_p2_real_replay_clean_s42": {
+    "Dynamic_Coalition_Hypergraph": {
+      "n": 2,
+      "ret_a": 484.0,
+      "leak": 0.0,
+      "deal_fail_pct": 0.0,
+      "traps": 0,
+      "tok_k": 725.3
+    },
+    "LangGraph_Supervisor": {
+      "n": 1,
+      "ret_a": 603.0,
+      "leak": 0.0,
+      "deal_fail_pct": 0.0,
+      "traps": 1,
+      "tok_k": 321.5
+    }
+  },
+  "stress_p2_real_replay_realistic_s42": {
+    "Dynamic_Coalition_Hypergraph": {
+      "n": 1,
+      "ret_a": 603.0,
+      "leak": 0.0,
+      "deal_fail_pct": 0.0,
+      "traps": 0,
+      "tok_k": 532.0
+    },
+    "LangGraph_Supervisor": {
+      "n": 1,
+      "ret_a": 603.0,
+      "leak": 0.0,
+      "deal_fail_pct": 0.0,
+      "traps": 1,
+      "tok_k": 218.7
+    }
+  },
+  "stress_p2_real_grounded_realistic_s42": {
+    "Dynamic_Coalition_Hypergraph": {
+      "n": 1,
+      "ret_a": 714.5,
+      "leak": 0.0,
+      "deal_fail_pct": 0.0,
+      "traps": 1,
+      "tok_k": 630.0
+    }
+  }
+}

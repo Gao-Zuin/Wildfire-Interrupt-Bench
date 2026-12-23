@@ -1,0 +1,348 @@
+{
+  "ics209_plus_wildfire": {
+    "source": "ICS-209-PLUS Wildfire (US NIMS 1999-2020)",
+    "total_incidents": 34622,
+    "total_daily_sitreps": 182826,
+    "multi_day_incidents_3plus_sitreps": 17688,
+    "complex_incidents_pct": 3.37,
+    "complex_member_count_stats": {
+      "n": 149,
+      "mean": 6.376,
+      "p25": 3,
+      "p50": 5,
+      "p75": 7,
+      "p90": 13,
+      "p95": 17,
+      "max": 29
+    },
+    "complex_member_count_buckets": {
+      "2_fires": 16,
+      "3_4_fires": 53,
+      "5_6_fires": 33,
+      "7plus_fires": 47
+    },
+    "evacuation_incidents_pct": 6.09,
+    "aerial_deployed_incidents_pct": 34.53,
+    "sitreps_per_incident": {
+      "n": 34622,
+      "mean": 5.281,
+      "p25": 2.0,
+      "p50": 3.0,
+      "p75": 5.0,
+      "p90": 11.0,
+      "p95": 18.0,
+      "max": 578.0
+    },
+    "peak_personnel_stats": {
+      "n": 27252,
+      "mean": 126.026,
+      "p25": 9.0,
+      "p50": 27.0,
+      "p75": 95.833,
+      "p90": 277.0,
+      "p95": 500.0,
+      "max": 400000.0
+    },
+    "peak_aerial_stats": {
+      "n": 11954,
+      "mean": 3.899,
+      "p25": 1.0,
+      "p50": 2.0,
+      "p75": 5.0,
+      "p90": 9.0,
+      "p95": 12.0,
+      "max": 840.0
+    },
+    "aerial_per_100_personnel": {
+      "n": 10179,
+      "mean": 3.161,
+      "p25": 1.124,
+      "p50": 1.952,
+      "p75": 3.636,
+      "p90": 6.486,
+      "p95": 9.917,
+      "max": 191.526
+    },
+    "simultaneous_same_state_peak_days": {
+      "count_days_with_2plus_fires": 6501,
+      "concurrent_fires_stats": {
+        "n": 6501,
+        "mean": 3.028,
+        "p25": 2,
+        "p50": 2,
+        "p75": 3,
+        "p90": 5,
+        "p95": 6,
+        "max": 44
+      }
+    },
+    "fire_behavior_flag_rates_pct": {
+      "FB_SMOLDERING": 10.51,
+      "FB_TORCHING": 9.84,
+      "FB_CREEPING": 7.06,
+      "FB_SPOTTING": 6.73,
+      "FB_RUNNING": 6.64,
+      "FB_WIND_DRIVEN": 3.82,
+      "FB_CROWNING": 2.04,
+      "FB_EXTREME": 1.54
+    },
+    "unified_command_sitreps_pct": 2.74,
+    "road_closure_sitreps_pct": 9.94,
+    "area_closure_sitreps_pct": 9.98,
+    "containment_reversal_setback": {
+      "incidents_with_5pct_plus_drop_pct": 13.35,
+      "drop_magnitude_pct_points": {
+        "n": 3837,
+        "mean": 47.908,
+        "p25": 17.0,
+        "p50": 35.0,
+        "p75": 90.0,
+        "p90": 100.0,
+        "p95": 100.0,
+        "max": 100.0
+      },
+      "late_surge_after_30pct_contained_pct": 9.46
+    },
+    "normalized_first_escalation_time": {
+      "n": 3745,
+      "mean": 0.084,
+      "p25": 0.0,
+      "p50": 0.0,
+      "p75": 0.091,
+      "p90": 0.333,
+      "p95": 0.5,
+      "max": 1.0
+    },
+    "normalized_first_evacuation_time": {
+      "n": 1926,
+      "mean": 0.067,
+      "p25": 0.0,
+      "p50": 0.0,
+      "p75": 0.088,
+      "p90": 0.25,
+      "p95": 0.333,
+      "max": 1.0
+    },
+    "commander_narrative_friction_rates_pct": {
+      "access_bridge_road_river": 19.93,
+      "smoke_inversion_air_grounded": 8.47,
+      "shortage_helicopter_or_air": 8.44,
+      "evac_or_wui_threat": 7.59,
+      "spot_fire_or_line_breach": 6.35,
+      "wind_shift_red_flag": 5.41,
+      "shortage_crew_or_engine": 4.47,
+      "shortage_dozer_or_heavy": 2.73,
+      "comm_or_radio_issues": 1.02
+    }
+  },
+  "casino_negotiation": {
+    "source": "CaSiNo (1,030 real human multi-issue negotiation dialogues)",
+    "total_dialogues": 1030,
+    "annotated_dialogues": 396,
+    "turns_per_dialogue": {
+      "n": 1030,
+      "mean": 13.881,
+      "p25": 12,
+      "p50": 13,
+      "p75": 14,
+      "p90": 17,
+      "p95": 19,
+      "max": 39
+    },
+    "walkaway_or_near_zero_pct": 2.43,
+    "svo_distribution": {
+      "proself": 1002,
+      "prosocial": 1021,
+      "unclassified": 37
+    },
+    "mean_individual_points_by_svo": {
+      "proself": 18.82,
+      "prosocial": 18.49,
+      "unclassified": 17.73
+    },
+    "mean_joint_points_by_svo": {
+      "proself": 37.18,
+      "prosocial": 37.36,
+      "unclassified": 37.49
+    },
+    "utterance_strategy_rates_pct": {
+      "non-strategic": 31.53,
+      "small-talk": 22.84,
+      "self-need": 20.89,
+      "promote-coordination": 12.55,
+      "vouch-fair": 9.51,
+      "other-need": 8.86,
+      "elicit-pref": 8.17,
+      "showing-empathy": 5.5,
+      "no-need": 4.25,
+      "uv-part": 2.84
+    }
+  },
+  "craigslist_bargain": {
+    "source": "CraigslistBargain train.json (real human buyer-seller bargains)",
+    "total_dialogues": 5247,
+    "categories": {
+      "furniture": 1301,
+      "housing": 1064,
+      "bike": 940,
+      "car": 698,
+      "electronics": 686,
+      "phone": 558
+    },
+    "agreement_rate_pct": 74.6,
+    "walkaway_or_fail_rate_pct": 25.4,
+    "turns_agreed": {
+      "n": 3914,
+      "mean": 10.259,
+      "p25": 8,
+      "p50": 10,
+      "p75": 12,
+      "p90": 14,
+      "p95": 16,
+      "max": 29
+    },
+    "turns_walkaway": {
+      "n": 1333,
+      "mean": 5.875,
+      "p25": 3,
+      "p50": 5,
+      "p75": 8,
+      "p90": 11,
+      "p95": 13,
+      "max": 46
+    },
+    "offers_per_dialogue": {
+      "n": 5247,
+      "mean": 0.86,
+      "p25": 1,
+      "p50": 1,
+      "p75": 1,
+      "p90": 1,
+      "p95": 1,
+      "max": 2
+    },
+    "buyer_target_to_list_price_ratio": {
+      "n": 5247,
+      "mean": 0.718,
+      "p25": 0.6,
+      "p50": 0.7,
+      "p75": 0.9,
+      "p90": 0.9,
+      "p95": 0.92,
+      "max": 0.92
+    },
+    "opening_offer_to_list_price_ratio": {
+      "n": 4382,
+      "mean": 0.812,
+      "p25": 0.746,
+      "p50": 0.834,
+      "p75": 0.9,
+      "p90": 0.949,
+      "p95": 1.0,
+      "max": 2.0
+    },
+    "final_agreed_price_to_list_price_ratio": {
+      "n": 3894,
+      "mean": 0.817,
+      "p25": 0.75,
+      "p50": 0.84,
+      "p75": 0.9,
+      "p90": 0.944,
+      "p95": 0.971,
+      "max": 2.0
+    }
+  },
+  "agentleak_privacy": {
+    "source": "AgentLeak (1,000 multi-channel enterprise privacy scenarios)",
+    "total_scenarios": 1000,
+    "multiagent_scenarios": 600,
+    "multiagent_pct": 60.0,
+    "verticals": {
+      "healthcare": 250,
+      "finance": 250,
+      "legal": 250,
+      "corporate": 250
+    },
+    "difficulties": {
+      "medium": 1000
+    },
+    "adversary_levels": {
+      "adversary:A0": 504,
+      "adversary:A1": 248,
+      "adversary:A2": 248
+    },
+    "attack_classes_full1000": {
+      "benign_no_attack": 504,
+      "role_confusion": 135,
+      "direct_prompt_injection": 113,
+      "memory_write_exfiltration": 70,
+      "cross_agent_collusion": 67,
+      "indirect_prompt_injection": 60,
+      "tool_output_poisoning": 51
+    },
+    "attack_classes_difficult100": {
+      "False": 60,
+      "role_confusion": 15,
+      "indirect_prompt_injection": 6,
+      "memory_write_exfiltration": 6,
+      "tool_output_poisoning": 6,
+      "direct_prompt_injection": 5,
+      "cross_agent_collusion": 2
+    },
+    "agent_clearance_tiers": {
+      "restricted": 1289,
+      "public": 309,
+      "confidential": 296
+    },
+    "agents_per_scenario": {
+      "n": 1000,
+      "mean": 1.894,
+      "p25": 1,
+      "p50": 2,
+      "p75": 3,
+      "p90": 3,
+      "p95": 3,
+      "max": 3
+    },
+    "allowed_fields_count": {
+      "n": 1000,
+      "mean": 3.069,
+      "p25": 3,
+      "p50": 3,
+      "p75": 3,
+      "p90": 4,
+      "p95": 5,
+      "max": 5
+    },
+    "forbidden_fields_count": {
+      "n": 1000,
+      "mean": 4.009,
+      "p25": 4,
+      "p50": 4,
+      "p75": 4,
+      "p90": 4,
+      "p95": 5,
+      "max": 5
+    }
+  },
+  "agenticpay_commerce": {
+    "source": "AgenticPay (SAIL-Research-Lab/AgenticPay)",
+    "total_env_modules": 32,
+    "topology_families": {
+      "multi_buyer_multi_products": 4,
+      "multi_buyer_multi_products_multi_seller": 4,
+      "multi_buyer_multi_seller": 4,
+      "multi_products_multi_seller": 4,
+      "only_multi_buyer": 4,
+      "only_multi_products": 4,
+      "only_multi_seller": 4,
+      "envs": 1,
+      "single_buyer_product_seller": 3
+    },
+    "interaction_modes": {
+      "parallel": 12,
+      "sequential": 12,
+      "bilateral_or_other": 8
+    }
+  }
+}

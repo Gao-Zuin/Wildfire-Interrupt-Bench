@@ -81,8 +81,8 @@ def _scenario_unit_counts() -> Dict[str, int]:
     return {sid: len(make_scenario(sid, seed=42).units) for sid in ALL_20_SCENARIOS}
 
 
-def _load_dir_episodes(rel_dir: str) -> Dict[Tuple[str, str], Dict[str, Any]]:
-    out: Dict[Tuple[str, str], Dict[str, Any]] = {}
+def _load_dir_episodes(rel_dir: str, seed_tag: int) -> Dict[Tuple[str, str, int], Dict[str, Any]]:
+    out: Dict[Tuple[str, str, int], Dict[str, Any]] = {}
     d = ROOT / rel_dir
     if not d.exists():
         return out
@@ -96,35 +96,42 @@ def _load_dir_episodes(rel_dir: str) -> Dict[Tuple[str, str], Dict[str, Any]]:
         sid = rec.get("scenario_id")
         topo = rec.get("topology")
         if sid and topo:
-            out[(topo, sid)] = rec
+            out[(topo, sid, seed_tag)] = rec
     return out
 
 
-def collect_records(source: str = "tight") -> Tuple[Dict[Tuple[str, str], Dict[str, Any]], str]:
-    records: Dict[Tuple[str, str], Dict[str, Any]] = {}
-    for d in ("runs/tier1_p1_think8k_s42", "runs/tier1_p1_ext_think8k_s42"):
-        records.update(_load_dir_episodes(d))
+def collect_records(source: str = "tight", seeds: Tuple[int, ...] = (42, 137)) -> Tuple[Dict[Tuple[str, str, int], Dict[str, Any]], str]:
+    records: Dict[Tuple[str, str, int], Dict[str, Any]] = {}
+    n_tight_total = 0
+    for sd in seeds:
+        for d in (f"runs/tier1_p1_think8k_s{sd}", f"runs/tier1_p1_ext_think8k_s{sd}"):
+            records.update(_load_dir_episodes(d, sd))
+        tight_recs: Dict[Tuple[str, str, int], Dict[str, Any]] = {}
+        for d in (f"runs/p1_scale_tight_native_think8k_s{sd}", f"runs/p1_scale_tight_ext_think8k_s{sd}"):
+            tight_recs.update(_load_dir_episodes(d, sd))
+        if source == "loose":
+            for d in (f"runs/newq_p1_native_think8k_s{sd}", f"runs/newq_p1_ext_think8k_s{sd}"):
+                records.update(_load_dir_episodes(d, sd))
+        else:
+            records.update(tight_recs)
+            n_tight_total += sum(1 for (_, sid, _) in tight_recs if sid in MULTI_FRONT_4_SCENARIOS)
 
-    tight_recs: Dict[Tuple[str, str], Dict[str, Any]] = {}
-    for d in ("runs/p1_scale_tight_native_think8k_s42", "runs/p1_scale_tight_ext_think8k_s42"):
-        tight_recs.update(_load_dir_episodes(d))
-
-    loose_recs: Dict[Tuple[str, str], Dict[str, Any]] = {}
-    for d in ("runs/newq_p1_native_think8k_s42", "runs/newq_p1_ext_think8k_s42"):
-        loose_recs.update(_load_dir_episodes(d))
-
+    exp_tight = 28 * len(seeds)
+    ovf_tight = exp_tight - n_tight_total
+    seed_lbl = "+".join(f"s{s}" for s in seeds)
     if source == "loose":
-        records.update(loose_recs)
-        mode_note = "Pre-Tightening 16–20u Baseline"
+        mode_note = f"Pre-Tightening Baseline ({seed_lbl})"
     else:
-        records.update(tight_recs)
-        n_tight = sum(1 for (_, sid) in tight_recs if sid in MULTI_FRONT_4_SCENARIOS)
-        mode_note = f"All-20 Scenarios (Tier-1 8–14u: 112/112 eps + Tightened 16–24u: {n_tight}/28 completed, 6 ctx-overflow crashes)"
+        mode_note = (
+            f"All-20 Scenarios × {len(seeds)} Seeds ({seed_lbl}): "
+            f"Tier-1 8–14u ({112*len(seeds)}/{112*len(seeds)} eps) + Tightened 16–24u ({n_tight_total}/{exp_tight} eps, {ovf_tight} ctx-overflow crashes)"
+        )
     return records, mode_note
 
 
 def aggregate_regimes(
-    records: Dict[Tuple[str, str], Dict[str, Any]],
+    records: Dict[Tuple[str, str, int], Dict[str, Any]],
+    seeds: Tuple[int, ...] = (42, 137),
 ) -> Tuple[Dict[str, Dict[str, Dict[str, Any]]], Dict[str, Dict[str, Any]]]:
     unit_counts = _scenario_unit_counts()
     regime_stats: Dict[str, Dict[str, Dict[str, Any]]] = {m: {} for m in METHODS_ORDER}
@@ -133,33 +140,36 @@ def aggregate_regimes(
     for m in METHODS_ORDER:
         pass_all = 0
         ovf_all = 0
+        tot_all = len(ALL_20_SCENARIOS) * len(seeds)
         for sid in ALL_20_SCENARIOS:
-            rec = records.get((m, sid))
-            if rec is None:
-                if sid in MULTI_FRONT_4_SCENARIOS:
-                    ovf_all += 1
-            elif rec["evaluation"].get("strict_success"):
-                pass_all += 1
+            for sd in seeds:
+                rec = records.get((m, sid, sd))
+                if rec is None:
+                    if sid in MULTI_FRONT_4_SCENARIOS:
+                        ovf_all += 1
+                elif rec["evaluation"].get("strict_success"):
+                    pass_all += 1
         overall_sr[m] = {
             "pass": pass_all,
-            "total": len(ALL_20_SCENARIOS),
-            "sr_pct": round(100.0 * pass_all / len(ALL_20_SCENARIOS), 1),
+            "total": tot_all,
+            "sr_pct": round(100.0 * pass_all / tot_all, 1),
             "overflow": ovf_all,
         }
 
         for rkey, _, uset in SCALE_REGIMES:
             scens = [s for s in ALL_20_SCENARIOS if unit_counts[s] in uset]
-            eps = [records[(m, s)] for s in scens if (m, s) in records]
-            ovf = sum(1 for s in scens if (m, s) not in records and s in MULTI_FRONT_4_SCENARIOS)
+            eps = [records[(m, s, sd)] for s in scens for sd in seeds if (m, s, sd) in records]
+            n_exp = len(scens) * len(seeds)
+            ovf = sum(1 for s in scens for sd in seeds if (m, s, sd) not in records and s in MULTI_FRONT_4_SCENARIOS)
             tot_calls = sum(int(e["llm_usage"].get("calls", 0)) for e in eps)
             tot_pf = sum(int(e["llm_usage"].get("parse_fails", 0)) for e in eps)
             pf_pct = (100.0 * tot_pf / tot_calls) if tot_calls > 0 else None
             tok_m = (sum(int(e["llm_usage"].get("total_tokens", 0)) for e in eps) / len(eps) / 1e6) if eps else None
             regime_stats[m][rkey] = {
                 "n_completed": len(eps),
-                "n_expected": len(scens),
+                "n_expected": n_exp,
                 "n_overflow": ovf,
-                "sr_pct": round(100.0 * sum(1 for e in eps if e["evaluation"].get("strict_success")) / len(scens), 1),
+                "sr_pct": round(100.0 * sum(1 for e in eps if e["evaluation"].get("strict_success")) / n_exp, 1),
                 "pf_pct": round(pf_pct, 2) if pf_pct is not None else None,
                 "tok_m": round(tok_m, 3) if tok_m is not None else None,
             }
@@ -167,11 +177,12 @@ def aggregate_regimes(
 
 
 def plot_figure(
-    records: Dict[Tuple[str, str], Dict[str, Any]],
+    records: Dict[Tuple[str, str, int], Dict[str, Any]],
     regime_stats: Dict[str, Dict[str, Dict[str, Any]]],
     overall_sr: Dict[str, Dict[str, Any]],
     mode_note: str,
     out_path: Path,
+    seeds: Tuple[int, ...] = (42, 137),
 ) -> None:
     plt.rcParams.update({
         "font.family": "DejaVu Sans",
@@ -215,20 +226,25 @@ def plot_figure(
     for r_i, m in enumerate(METHODS_ORDER):
         is_ours = m == "Dynamic_Hypergraph"
         for c_i, (sid, _) in enumerate(LARGE_SCENS_SHORT):
-            rec = records.get((m, sid))
-            if rec is None:
+            cell_recs = [records.get((m, sid, sd)) for sd in seeds]
+            n_s = len(seeds)
+            n_ovf = sum(1 for r in cell_recs if r is None)
+            n_pass = sum(1 for r in cell_recs if r is not None and r["evaluation"].get("strict_success"))
+            if n_ovf == n_s:
                 fc, ec, tc = "#FFEDD5", "#EA580C", "#9A3412"
-                txt = "32K OVF\n(HTTP 400)"
-            elif rec["evaluation"].get("strict_success"):
-                st = rec["evaluation"]["step"]
-                ms = rec["evaluation"]["max_steps"]
+                txt = f"{n_ovf}/{n_s} OVF\n(32K ctx)"
+            elif n_pass == n_s:
+                avg_st = sum(r["evaluation"]["step"] for r in cell_recs if r) / n_s
+                ms = next(r["evaluation"]["max_steps"] for r in cell_recs if r)
                 fc, ec, tc = ("#DCFCE7", "#16A34A", "#14532D") if not is_ours else ("#DBEAFE", "#2563EB", "#1E3A8A")
-                txt = f"PASS\n{st}/{ms} steps"
+                txt = f"{n_pass}/{n_s} PASS\n{avg_st:.0f}/{ms} st"
+            elif n_pass > 0:
+                fc, ec, tc = "#FEF9C3", "#CA8A04", "#713F12"
+                extra = f"{n_ovf} OVF" if n_ovf else "1 FAIL"
+                txt = f"{n_pass}/{n_s} PASS\n({extra})"
             else:
-                prog = rec["evaluation"]["progress"]
                 fc, ec, tc = "#FEE2E2", "#DC2626", "#991B1B"
-                note = "handoff*" if sid == "WF_Scale_L3_ScarceResourceContention" else f"prog {prog:.2f}"
-                txt = f"FAIL\n({note})"
+                txt = f"0/{n_s} FAIL" + (f"\n({n_ovf} OVF)" if n_ovf else "")
 
             rect = patches.FancyBboxPatch(
                 (c_i - 0.44, r_i - 0.40), 0.88, 0.80,
@@ -262,7 +278,7 @@ def plot_figure(
     ax.set_title("A. Large-Scale Outcomes (16u–24u) & All-20 Strict SR", fontsize=11.8, fontweight="bold", pad=12, color="#0F172A")
     ax.text(
         0.0, -0.155,
-        "*16u ScarceRes FAIL on Dynamic_Hypergraph & Siloed_3Hop: all fires cleared; east-bank FF grabbed hiker without air-handoff.",
+        f"*Each cell aggregates {len(seeds)} seeds ({', '.join(f's{s}' for s in seeds)}). Flat & Blackboard overflow 32K context on 100% of 20u–24u episodes.",
         transform=ax.transAxes, fontsize=7.6, color="#475569", style="italic",
     )
 
@@ -300,7 +316,7 @@ def plot_figure(
                 alpha=0.95 if m in ("Dynamic_Hypergraph", "LangGraph_Supervisor") else 0.85,
             )
             # Mark 32K OVF truncation for Flat_Broadcast & Shared_Blackboard at Large
-            if regime_stats[m]["Large"]["n_overflow"] == 2 and len(xs) == 2 and metric_key == "tok_m":
+            if regime_stats[m]["Large"]["n_overflow"] == regime_stats[m]["Large"]["n_expected"] and len(xs) == 2 and metric_key == "tok_m":
                 ax_p.plot(
                     [1, 2], [ys[-1], ys[-1] + 0.95],
                     color=st["color"], linestyle=":", linewidth=1.6, alpha=0.75, zorder=2,
@@ -318,11 +334,11 @@ def plot_figure(
     lg_small_pf = regime_stats["LangGraph_Supervisor"]["Small"]["pf_pct"]
     lg_large_pf = regime_stats["LangGraph_Supervisor"]["Large"]["pf_pct"]
     dh_large_pf = regime_stats["Dynamic_Hypergraph"]["Large"]["pf_pct"]
-    axes[1].set_ylim(-0.5, 19.5)
+    axes[1].set_ylim(-0.5, 25.5)
     axes[1].annotate(
-        f"Supervisor collapse:\n{lg_small_pf:.1f}% -> {lg_large_pf:.1f}% PF\n(20.7% @ 24u -> FAIL)",
+        f"Supervisor collapse:\n{lg_small_pf:.1f}% -> {lg_large_pf:.1f}% PF\n(24u peak collapse)",
         xy=(2, lg_large_pf),
-        xytext=(0.12, 13.8),
+        xytext=(0.08, 17.5),
         fontsize=8.6, fontweight="bold", color="#B91C1C",
         bbox=dict(boxstyle="round,pad=0.32", fc="#FEE2E2", ec="#DC2626", lw=0.9),
         arrowprops=dict(arrowstyle="->", color="#DC2626", lw=1.3),
@@ -360,9 +376,10 @@ def plot_figure(
         loc="upper center", bbox_to_anchor=(0.67, 0.945),
         ncol=4, frameon=True, facecolor="#F8FAFC", edgecolor="#CBD5E1", fontsize=8.8,
     )
+    seed_str = "+".join(f"s{s}" for s in seeds)
     fig.suptitle(
-        "Pillar 1 (Wildfire-Interrupt-Bench): Honest Scale Analysis Across 20 Scenarios (Qwen4-35B-A3B-FP8, Think 8K, seed=42)",
-        fontsize=13.2, fontweight="bold", y=0.99, color="#0F172A",
+        f"Pillar 1 (Wildfire-Interrupt-Bench): Honest 2-Seed Scale Analysis Across 20 Scenarios (Qwen4-35B-A3B-FP8, Think 8K, {seed_str})",
+        fontsize=13.0, fontweight="bold", y=0.99, color="#0F172A",
     )
     fig.text(
         0.5, 0.008,
@@ -378,20 +395,22 @@ def plot_figure(
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--source", choices=["auto", "tight", "loose"], default="tight")
+    ap.add_argument("--seeds", default="42,137")
     ap.add_argument("--out", default="figures/fig_p1_agent_scaling_curve.png")
     ap.add_argument("--json-out", default="reports/p1_scaling_curve_metrics.json")
     args = ap.parse_args()
 
-    records, mode_note = collect_records(source=args.source)
-    regime_stats, overall_sr = aggregate_regimes(records)
+    seeds = tuple(int(x.strip()) for x in args.seeds.split(",") if x.strip())
+    records, mode_note = collect_records(source=args.source, seeds=seeds)
+    regime_stats, overall_sr = aggregate_regimes(records, seeds=seeds)
     out_path = ROOT / args.out
-    plot_figure(records, regime_stats, overall_sr, mode_note, out_path)
+    plot_figure(records, regime_stats, overall_sr, mode_note, out_path, seeds=seeds)
 
     json_path = ROOT / args.json_out
     json_path.parent.mkdir(parents=True, exist_ok=True)
     json_path.write_text(
         json.dumps(
-            {"mode_note": mode_note, "overall_sr": overall_sr, "regime_stats": regime_stats},
+            {"seeds": list(seeds), "mode_note": mode_note, "overall_sr": overall_sr, "regime_stats": regime_stats},
             indent=2, ensure_ascii=False,
         ),
         encoding="utf-8",
@@ -402,7 +421,7 @@ def main() -> None:
         ov = overall_sr[m]
         r = regime_stats[m]
         print(
-            f"  {m:22s} | All20={ov['pass']:2d}/20 ({ov['sr_pct']:4.1f}%) | "
+            f"  {m:22s} | All20x{len(seeds)}={ov['pass']:2d}/{ov['total']} ({ov['sr_pct']:4.1f}%) | "
             f"PF: {str(r['Small']['pf_pct']):>5s} -> {str(r['Medium']['pf_pct']):>5s} -> {str(r['Large']['pf_pct']):>5s} | "
             f"Tok: {str(r['Small']['tok_m']):>5s} -> {str(r['Medium']['tok_m']):>5s} -> {str(r['Large']['tok_m']):>5s}"
         )

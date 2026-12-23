@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import time
 import urllib.error
@@ -17,9 +18,9 @@ from .topology import TOPOS_3, TOPOS_4, WildfireCommGraph
 
 ROLE_SKILL_DOCS = {
     "DRONE": 'INSPECT_ZONE(x, y) [fly over rivers speed=7 to (x, y) and thermal-scan within dist 3 to surface hidden hotspots]; VERIFY_REPORT(x, y) [fly over rivers speed=7 to (x, y) and inspect unconfirmed smoke report]; KEEP; HOLD',
-    "FIREFIGHTER": 'EXTINGUISH_ZONE(x, y) [move/refill/spray surface fires]; EVACUATE_ZONE(x, y) [deliver civilians to BASE, or stage at riverbank pad (26,24) if river blocks path]; KEEP; HOLD',
+    "FIREFIGHTER": 'EXTINGUISH_ZONE(x, y) [move/refill/spray surface fires]; EVACUATE_ZONE(x, y) [deliver civilians to BASE, or stage at riverbank pad (26,24) if river blocks path]; DROP_CIVILIAN [safely release carried civilian at current location to abort/re-task]; KEEP; HOLD',
     "BULLDOZER": 'CUT_FIREBREAK(x, y, count=2) [cut 2 fuelbreak tiles around crown-shielded fire so water can clear core]; KEEP; HOLD',
-    "HELICOPTER": 'AIRLIFT_EVAC(x, y) [fly over rivers speed=6, carry up to 5 civilians to BASE]; EXTINGUISH_ZONE(x, y) [aerial water drop]; KEEP; HOLD',
+    "HELICOPTER": 'AIRLIFT_EVAC(x, y) [fly over rivers speed=6, carry up to 5 civilians to BASE]; EXTINGUISH_ZONE(x, y) [aerial water drop, auto-refills at water]; DROP_CIVILIAN [safely release carried civilian(s) at current location to abort/re-task]; KEEP; HOLD',
 }
 
 # SYSTEM PRIMER: States ONLY objective world physics & communication interface.
@@ -236,6 +237,7 @@ class WildfireBenchmarkRunner:
         ev = env.evaluate_contract()
         return {
             "tag": tag, "scenario_id": scenario_id, "tier": env.tier, "topology": topology_mode, "seed": seed,
+            "noise_level": getattr(env, "noise_level", "clean"),
             "elapsed_sec": round(time.time() - t0, 2), "evaluation": ev, "comm_summary": graph.summary(),
             "llm_usage": {"calls": calls, "parse_fails": parse_fails, "thinking_calls": thinking_calls, "fast_calls": fast_calls, "prompt_tokens": pt_tot, "completion_tokens": ct_tot, "total_tokens": pt_tot + ct_tot},
             "messages": messages_log, "step_trace": step_trace,
@@ -258,8 +260,10 @@ def main():
     ap.add_argument("--fast-max-tokens", type=int, default=280, help="Max tokens for fast System-1 turns under --adaptive-thinking")
     ap.add_argument("--max-tokens", type=int, default=240)
     ap.add_argument("--out-dir", default="runs/default")
+    ap.add_argument("--noise-level", choices=["clean", "realistic"], default="clean", help="Operational noise level (clean vs realistic ICS-209 chatter/false-smoke)")
     ap.add_argument("--resume", action="store_true", help="Skip episodes whose output JSON already exists in --out-dir")
     args = ap.parse_args()
+    os.environ["BENCH_NOISE_LEVEL"] = args.noise_level
 
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)

@@ -611,13 +611,27 @@ class CoopetitiveMarketEnv:
         u = self.units.get(uid)
         if not u or u.disabled:
             return
-        skill = str(cmd.get("skill", "KEEP") or "KEEP").upper().strip()
+        raw_skill = str(cmd.get("skill", "KEEP") or "KEEP").upper().strip()
+        alias_map = {
+            "DROP": "DROP_CARGO",
+            "ABANDON_CARGO": "DROP_CARGO",
+            "DROP_CONTRACT": "DROP_CARGO",
+            "RELEASE_CARGO": "DROP_CARGO",
+            "PUT_DOWN": "DROP_CARGO",
+        }
+        skill = alias_map.get(raw_skill, raw_skill)
         if skill == "KEEP":
             if u.active_macro is None:
                 u.active_macro = MacroTask(skill="HOLD", assigned_step=self.step_num)
             return
         if skill == "HOLD":
             u.active_macro = MacroTask(skill="HOLD", assigned_step=self.step_num)
+            return
+        if skill == "DROP_CARGO":
+            u.active_macro = MacroTask(
+                skill="DROP_CARGO", x=u.x, y=u.y, assigned_step=self.step_num, status="RUNNING"
+            )
+            u.idle_steps = 0
             return
         if skill not in ("INSPECT_MARKET", "EXECUTE_CONTRACT"):
             if u.active_macro is None:
@@ -741,6 +755,47 @@ class CoopetitiveMarketEnv:
             )
             if targeting_lemon:
                 u.deceived_diversion_steps += 1
+
+        # -------------------- SKILL 0: DROP_CARGO (EXPRESS / HEAVY) --------------------
+        if m.skill == "DROP_CARGO":
+            if not u.carrying_contract or u.carrying_contract not in self.contracts:
+                m.status = "COMPLETED"
+                m.note = "not_carrying"
+                u.last_exec_action = "DROP_NONE"
+                self._add_interrupt(uid, "MACRO_COMPLETED")
+                return
+            c = self.contracts[u.carrying_contract]
+            drop_xy = (u.x, u.y)
+            if not self.is_passable(u.x, u.y):
+                for dx in (-1, 1, 0, -2, 2):
+                    for dy in (-1, 1, 0, -2, 2):
+                        nx, ny = u.x + dx, u.y + dy
+                        if self.is_passable(nx, ny):
+                            drop_xy = (nx, ny)
+                            break
+                    if drop_xy != (u.x, u.y):
+                        break
+            c.x, c.y = drop_xy
+            c.state = "waiting"
+            c.carrier_id = None
+            hub = self._hub_at(drop_xy)
+            if hub:
+                hub_occupied = any(
+                    oc.contract_id != c.contract_id
+                    and oc.state == "waiting"
+                    and oc.staged_at_hub
+                    and self._hub_at((oc.x, oc.y)) == hub
+                    for oc in self.contracts.values()
+                )
+                c.staged_at_hub = not hub_occupied
+            else:
+                c.staged_at_hub = False
+            u.carrying_contract = None
+            u.last_exec_action = f"DROPPED_CARGO({c.contract_id}@{drop_xy[0]},{drop_xy[1]})"
+            u.local_scan_log.append(f"t={self.step_num}:DROPPED_CARGO:{c.contract_id}@({drop_xy[0]},{drop_xy[1]})")
+            m.status = "COMPLETED"
+            self._add_interrupt(uid, "MACRO_COMPLETED")
+            return
 
         # -------------------- SKILL 1: INSPECT_MARKET (BROKER_SCOUT) --------------------
         if m.skill == "INSPECT_MARKET":

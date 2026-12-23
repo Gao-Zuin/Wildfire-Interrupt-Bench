@@ -269,6 +269,56 @@ class TestUrbanMarketCoopetition(unittest.TestCase):
         self.assertEqual(dch["population_worst_return_a"], 200.0)
         self.assertEqual(len(dch["per_opponent"]), 3)
 
+    def test_drop_cargo_aborts_mistaken_lemon_pickup_and_frees_carrier(self):
+        """Carrier that mistakenly picked up a TOXIC_LEMON can DROP_CARGO after interrupt and re-task cleanly."""
+        env = make_scenario("CP_Game_L2_LemonsMarketFalse", seed=42)
+        graph = CoopetitionCommGraph(env.initial_groups, topology_mode="Dynamic_Coalition_Hypergraph")
+        # Advance until C_MYSTERY spawns
+        for _ in range(4):
+            woken = env.get_wakeup_units(force_all=False)
+            env.clear_wakeup_flags(list(woken.keys()))
+            env.step_world(graph, woken_count=len(woken), wakeup_reasons=woken)
+        self.assertIn("C_MYSTERY", env.contracts)
+        c_lem = env.contracts["C_MYSTERY"]
+        u = env.units["A_EXP1"]
+        # Simulate mistaken pickup of the toxic lemon
+        u.x, u.y = c_lem.x, c_lem.y
+        c_lem.state = "carried"
+        c_lem.carrier_id = u.unit_id
+        u.carrying_contract = c_lem.contract_id
+        # Teammate sends URGENT_INTERRUPT warning; carrier executes DROP_CARGO
+        env.assign_macro(u.unit_id, {"skill": "DROP_CARGO"})
+        env.step_world(graph, woken_count=1, wakeup_reasons={u.unit_id: ["INBOX_MESSAGE"]})
+        self.assertIsNone(u.carrying_contract)
+        self.assertEqual(c_lem.state, "waiting")
+        self.assertIsNone(c_lem.carrier_id)
+        self.assertIn("DROPPED_CARGO:C_MYSTERY", u.local_scan_log[-1])
+        self.assertIn("MACRO_COMPLETED", u.pending_interrupts)
+
+    def test_p1_drop_civilian_releases_safely_including_over_river(self):
+        """Pillar 1 DROP_CIVILIAN releases carried civilians onto safe non-river ground and wakes unit."""
+        from wildfire_bench.engine import RIVER
+        from wildfire_bench.scenarios import make_scenario as make_p1_scenario
+        from wildfire_bench.topology import WildfireCommGraph
+        env = make_p1_scenario("WF_DynAgent_L2_CrossRiverRelay", seed=42)
+        graph = WildfireCommGraph(env.initial_groups, topology_mode="Dynamic_Hypergraph")
+        heli = next(u for u in env.units.values() if u.role == "HELICOPTER")
+        civ = next(iter(env.civilians.values()))
+        # Place helicopter directly over river carrying a civilian
+        heli.x, heli.y = 24, 24
+        self.assertEqual(env.terrain[heli.y][heli.x], RIVER)
+        civ.state = "carried"
+        civ.carrier_id = heli.unit_id
+        heli.carrying_pax.append(civ.civ_id)
+        env.assign_macro(heli.unit_id, {"skill": "DROP_CIVILIAN"})
+        env.step_world(graph, woken_count=1, wakeup_reasons={heli.unit_id: ["INBOX_MESSAGE"]})
+        self.assertEqual(heli.carrying_pax, [])
+        self.assertEqual(civ.state, "waiting")
+        self.assertIsNone(civ.carrier_id)
+        self.assertNotEqual(env.terrain[civ.y][civ.x], RIVER)
+        self.assertIn("DROPPED_CIVILIAN", heli.local_scan_log[-1])
+        self.assertIn("MACRO_COMPLETED", heli.pending_interrupts)
+
     def test_all_8_mathematical_audit_gates_three_seeds(self):
         """All 8 Mathematical Audit Gates (G1-G8) must pass deterministically across seeds 42, 137, 2025."""
         for seed in (42, 137, 2025):

@@ -1229,7 +1229,36 @@ BUILDERS = {
 }
 
 
-def make_scenario(scenario_id: str, seed: int = 42) -> CoopetitiveMarketEnv:
+def _register_real_world_p2_scenarios() -> Tuple[List[str], List[str]]:
+    """Register additive real-world AgentLeak/Craigslist calibrated & replay scenarios without altering ALL_14_SCENARIOS."""
+    real_9: List[str] = []
+    replay_3: List[str] = []
+    try:
+        from real_world_grounding.p2_real_grounded_scenarios import REAL_P2_BUILDERS
+        BUILDERS.update(REAL_P2_BUILDERS)
+        real_9 = list(REAL_P2_BUILDERS.keys())
+    except Exception:
+        pass
+    try:
+        from real_world_grounding.real_agentleak_bargain_stress import REAL_AGENTLEAK_P2_BUILDERS
+        BUILDERS.update(REAL_AGENTLEAK_P2_BUILDERS)
+        replay_3 = list(REAL_AGENTLEAK_P2_BUILDERS.keys())
+    except Exception:
+        pass
+    return real_9, replay_3
+
+
+REAL_P2_9_SCENARIOS, REAL_REPLAY_P2_3_SCENARIOS = _register_real_world_p2_scenarios()
+
+
+def make_scenario(scenario_id: str, seed: int = 42, noise_level: str | None = None) -> CoopetitiveMarketEnv:
     if scenario_id not in BUILDERS:
         raise ValueError(f"Unknown scenario_id: {scenario_id}. Valid: {list(BUILDERS.keys())}")
-    return BUILDERS[scenario_id](seed=seed)
+    env = BUILDERS[scenario_id](seed=seed)
+    from real_world_grounding.operational_noise import apply_p2_realistic_noise, resolve_noise_level
+    lvl = resolve_noise_level(noise_level)
+    if lvl == "realistic":
+        env = apply_p2_realistic_noise(env, seed=seed)
+    else:
+        env.noise_level = "clean"  # type: ignore[attr-defined]
+    return env

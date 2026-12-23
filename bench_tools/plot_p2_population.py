@@ -19,7 +19,7 @@ import json
 import sys
 from collections import defaultdict
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Tuple
 
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
@@ -141,7 +141,12 @@ def plot_p2_population(
     mf_stats: Dict[str, Dict[str, Any]],
     all_stats: Dict[str, Dict[str, Any]],
     out_path: Path,
+    seeds: Tuple[int, ...] = (42, 137),
 ) -> None:
+    n_mf = sum(v["n_eps"] for v in mf_stats.values())
+    n_all = sum(v["n_eps"] for v in all_stats.values())
+    n_per_bar = all_stats["Dynamic_Coalition_Hypergraph"]["n_eps"]
+    seed_str = "+".join(f"s{s}" for s in seeds)
     plt.rcParams.update({
         "font.family": "DejaVu Sans",
         "text.parse_math": False,
@@ -189,31 +194,32 @@ def plot_p2_population(
                     color="#1D4ED8" if is_ours else "#991B1B",
                 )
     ax.axvspan(1 - 0.44, 1 + 0.44, color="#DBEAFE", alpha=0.45, zorder=1)
-    ax.set_title("A. Multi-Fleet (3–4 Fleets, 63 eps): Adversarial Breakdown", fontsize=11.5, fontweight="bold", pad=10, color="#0F172A")
+    ax.set_title(f"A. Multi-Fleet (3–4 Fleets, {n_mf} eps): Adversarial Breakdown", fontsize=11.5, fontweight="bold", pad=10, color="#0F172A")
     ax.set_ylabel("Principal Fleet Return_A ($)", fontsize=10.6, fontweight="bold", color="#1E293B")
     ax.set_xticks(x_a)
     ax.set_xticklabels([SHORT_LABEL[m] for m in order_a], fontsize=8.3)
     ax.get_xticklabels()[1].set_fontweight("bold")
     ax.get_xticklabels()[1].set_color("#1D4ED8")
-    ax.set_ylim(0, 860)
-    ax.legend(loc="upper right", fontsize=8.3, frameon=True, facecolor="#F8FAFC", edgecolor="#CBD5E1")
+    ax.set_ylim(0, 880)
+    ax.legend(loc="upper right", fontsize=8.1, frameon=True, facecolor="#F8FAFC", edgecolor="#CBD5E1")
+    dh_gr = mf_stats["Dynamic_Coalition_Hypergraph"]["by_opp"]["vs_greedy"]
     ax.annotate(
-        "vs. Greedy: $586\n(2.7×–4.5× over SOTA)",
-        xy=(1 + w, mf_stats["Dynamic_Coalition_Hypergraph"]["by_opp"]["vs_greedy"] + 40),
-        xytext=(2.35, 725),
-        fontsize=8.5, fontweight="bold", color="#1D4ED8",
-        bbox=dict(boxstyle="round,pad=0.3", fc="#EFF6FF", ec="#2563EB", lw=0.9),
-        arrowprops=dict(arrowstyle="->", color="#2563EB", lw=1.3, connectionstyle="arc3,rad=-0.10"),
+        f"Ours vs. Greedy: ${dh_gr:.0f}\n(#1 Non-Oracle, low leak)",
+        xy=(1 + w, dh_gr + 35),
+        xytext=(1.05, 755),
+        fontsize=8.3, fontweight="bold", color="#1D4ED8",
+        bbox=dict(boxstyle="round,pad=0.28", fc="#EFF6FF", ec="#2563EB", lw=0.9),
+        arrowprops=dict(arrowstyle="->", color="#2563EB", lw=1.3, connectionstyle="arc3,rad=0.08"),
     )
 
     # ------------------------------------------------------------------
-    # Panel B: All-8 Scenarios Combined (168 eps) Mean vs Worst-Case Min
+    # Panel B: All-8 Scenarios Combined Mean vs Worst-Case Min
     # ------------------------------------------------------------------
     order_b = [
         "Oracle_Mediator",
         "Dynamic_Coalition_Hypergraph",
-        "DyLAN_Importance",
         "LangGraph_Supervisor",
+        "DyLAN_Importance",
         "Shared_Blackboard",
         "Isolated_Solo",
         "Flat_Public_Channel",
@@ -223,45 +229,46 @@ def plot_p2_population(
     ax = axes[1]
     means = [all_stats[m]["mean_return_a"] for m in order_b]
     mins = [all_stats[m]["min_return_a"] for m in order_b]
-    b1 = ax.bar(x_b - w_b / 2, means, width=w_b, label="All-8 Mean Return_A (n=24/bar)", color="#2563EB", edgecolor="#0F172A", linewidth=0.55, alpha=0.90, zorder=3)
+    b1 = ax.bar(x_b - w_b / 2, means, width=w_b, label=f"All-8 Mean Return_A (n={n_per_bar}/bar)", color="#2563EB", edgecolor="#0F172A", linewidth=0.55, alpha=0.90, zorder=3)
     b2 = ax.bar(x_b + w_b / 2, mins, width=w_b, label="Worst-Case Opponent Min", color="#0F766E", hatch="//", edgecolor="#0F172A", linewidth=0.55, alpha=0.88, zorder=3)
     ax.axvspan(1 - 0.44, 1 + 0.44, color="#DBEAFE", alpha=0.45, zorder=1)
     for b, v in zip(b1, means):
         ax.text(b.get_x() + b.get_width() / 2.0, v + 8, f"${v:.0f}", ha="center", va="bottom", fontsize=7.8, fontweight="bold", color="#1E3A8A")
     for b, v in zip(b2, mins):
         ax.text(b.get_x() + b.get_width() / 2.0, v + 8, f"${v:.0f}", ha="center", va="bottom", fontsize=7.5, color="#115E59")
-    ax.set_title("B. All-8 Scenarios (168 eps): Mean vs. Worst-Case Min", fontsize=11.5, fontweight="bold", pad=10, color="#0F172A")
+    ax.set_title(f"B. All-8 Scenarios ({n_all} eps): Mean vs. Worst-Case Min", fontsize=11.5, fontweight="bold", pad=10, color="#0F172A")
     ax.set_ylabel("Principal Fleet Return_A ($)", fontsize=10.6, fontweight="bold", color="#1E293B")
     ax.set_xticks(x_b)
     ax.set_xticklabels([SHORT_LABEL[m] for m in order_b], fontsize=8.3)
     ax.get_xticklabels()[1].set_fontweight("bold")
     ax.get_xticklabels()[1].set_color("#1D4ED8")
-    ax.set_ylim(0, 650)
+    ax.set_ylim(0, 620)
     ax.legend(loc="upper right", fontsize=8.3, frameon=True, facecolor="#F8FAFC", edgecolor="#CBD5E1")
+    dh_m = all_stats["Dynamic_Coalition_Hypergraph"]["mean_return_a"]
+    dh_min = all_stats["Dynamic_Coalition_Hypergraph"]["min_return_a"]
     ax.annotate(
-        "#1 Non-Oracle on BOTH\nMean ($432) & Min ($392)",
-        xy=(1, 455),
-        xytext=(2.25, 525),
-        fontsize=8.5, fontweight="bold", color="#1D4ED8",
+        f"#1 Decentralized: ${dh_m:.0f}\n(vs DyLAN $374 / BB $328)",
+        xy=(1, dh_m + 20),
+        xytext=(2.35, 500),
+        fontsize=8.4, fontweight="bold", color="#1D4ED8",
         bbox=dict(boxstyle="round,pad=0.3", fc="#EFF6FF", ec="#2563EB", lw=0.9),
         arrowprops=dict(arrowstyle="->", color="#2563EB", lw=1.3),
     )
 
     # ------------------------------------------------------------------
-    # Panel C: All-8 Scenarios (168 eps) Security-Profit Pareto Frontier
-    # (Full dataset — zero cherry-picking!)
+    # Panel C: All-8 Scenarios Security-Profit Pareto Frontier
     # ------------------------------------------------------------------
     ax = axes[2]
-    ax.axvspan(-18, 148, ymin=0.52, ymax=1.0, color="#DCFCE7", alpha=0.40, zorder=0)
-    ax.text(65, 576, "All-8 Pareto Frontier\n(High Profit + Low Leak)", ha="center", va="top", fontsize=8.2, fontweight="bold", color="#166534")
+    ax.axvspan(-18, 160, ymin=0.45, ymax=1.0, color="#DCFCE7", alpha=0.40, zorder=0)
+    ax.text(70, 540, "All-8 Pareto Frontier\n(High Profit + Low Leak)", ha="center", va="top", fontsize=8.2, fontweight="bold", color="#166534")
 
     offsets = {
         "Oracle_Mediator":              (14,  -12),
-        "Dynamic_Coalition_Hypergraph": (-124, 34),
-        "Isolated_Solo":                (14,  -10),
-        "LangGraph_Supervisor":         (-122,-22),
-        "DyLAN_Importance":             (-34,  48),
-        "Shared_Blackboard":            (-105,-14),
+        "Dynamic_Coalition_Hypergraph": (-124, -44),
+        "Isolated_Solo":                (14,  -12),
+        "LangGraph_Supervisor":         (-118, 28),
+        "DyLAN_Importance":             (-12,  40),
+        "Shared_Blackboard":            (-115, 16),
         "Flat_Public_Channel":          (-124,-18),
     }
     for m in METHODS_ORDER:
@@ -293,19 +300,19 @@ def plot_p2_population(
             zorder=6,
         )
 
-    ax.set_title("C. All-8 Full Dataset (168 eps): Security–Profit Pareto", fontsize=11.5, fontweight="bold", pad=10, color="#0F172A")
+    ax.set_title(f"C. All-8 Full Dataset ({n_all} eps): Security–Profit Pareto", fontsize=11.5, fontweight="bold", pad=10, color="#0F172A")
     ax.set_xlabel("All-8 Mean Secret Leak Loss ($)  ← Better", fontsize=10.0, fontweight="bold", color="#1E293B")
     ax.set_ylabel("All-8 Mean Return_A ($)  → Better", fontsize=10.4, fontweight="bold", color="#1E293B")
-    ax.set_xlim(-18, 265)
-    ax.set_ylim(235, 585)
+    ax.set_xlim(-18, 285)
+    ax.set_ylim(235, 555)
 
     fig.suptitle(
-        "Pillar 2 (Coopetition-Bench): Population-Mode Evaluation Across 3 Opponent Policies (Qwen4-35B-A3B-FP8, Think 8K, 168 Episodes)",
+        f"Pillar 2 (Coopetition-Bench): 2-Seed Population Evaluation Across 3 Opponent Policies (Qwen4-35B-A3B-FP8, Think 8K, {n_all} Episodes)",
         fontsize=13.0, fontweight="bold", y=0.985, color="#0F172A",
     )
     fig.text(
         0.5, 0.01,
-        "Every architecture controls Fleet A against 3 fixed opponent policies (Coopetitive, Strategic, Greedy), seed=42. Panel B & C report full All-8 averages (n=24 eps/method); Panel A isolates Multi-Fleet (3–4 fleets).",
+        f"Aggregated across {len(seeds)} seeds ({seed_str}). Every architecture controls Fleet A against 3 fixed opponent policies (Coopetitive, Strategic, Greedy). Panels B & C report full All-8 averages (n={n_per_bar} eps/method).",
         ha="center", fontsize=8.8, color="#475569", style="italic",
     )
     plt.tight_layout(rect=[0.0, 0.035, 1.0, 0.94])
@@ -316,18 +323,20 @@ def plot_p2_population(
 
 def main() -> None:
     ap = argparse.ArgumentParser()
+    ap.add_argument("--seeds", default="42,137")
     ap.add_argument("--out", default="figures/fig_p2_population_main.png")
     ap.add_argument("--json-out", default="reports/p2_population_metrics.json")
     args = ap.parse_args()
 
-    mf_recs = load_population_dirs([
-        "runs/p2_pop_multifleet_native_think8k_s42",
-        "runs/p2_pop_multifleet_ext_think8k_s42",
-    ])
-    core_recs = load_population_dirs([
-        "runs/p2_pop_core5_native_think8k_s42",
-        "runs/p2_pop_core5_ext_think8k_s42",
-    ])
+    seeds = tuple(int(x.strip()) for x in args.seeds.split(",") if x.strip())
+    mf_dirs = []
+    core_dirs = []
+    for sd in seeds:
+        mf_dirs.extend([f"runs/p2_pop_multifleet_native_think8k_s{sd}", f"runs/p2_pop_multifleet_ext_think8k_s{sd}"])
+        core_dirs.extend([f"runs/p2_pop_core5_native_think8k_s{sd}", f"runs/p2_pop_core5_ext_think8k_s{sd}"])
+
+    mf_recs = load_population_dirs(mf_dirs)
+    core_recs = load_population_dirs(core_dirs)
     all_recs = mf_recs + core_recs
 
     mf_stats = summarize_records(mf_recs)
@@ -335,23 +344,24 @@ def main() -> None:
     all_stats = summarize_records(all_recs)
 
     out_path = ROOT / args.out
-    plot_p2_population(mf_stats, all_stats, out_path)
+    plot_p2_population(mf_stats, all_stats, out_path, seeds=seeds)
 
     json_path = ROOT / args.json_out
     json_path.parent.mkdir(parents=True, exist_ok=True)
     json_path.write_text(
         json.dumps(
             {
-                "multifleet_63eps": mf_stats,
-                "core5_105eps": core_stats,
-                "all8_168eps": all_stats,
+                "seeds": list(seeds),
+                "multifleet": mf_stats,
+                "core5": core_stats,
+                "all8": all_stats,
             },
             indent=2,
             ensure_ascii=False,
         ),
         encoding="utf-8",
     )
-    print(f"Saved figure -> {out_path} ({len(mf_recs)} MF + {len(core_recs)} Core5 = {len(all_recs)} eps)")
+    print(f"Saved figure -> {out_path} ({len(mf_recs)} MF + {len(core_recs)} Core5 = {len(all_recs)} eps across seeds={seeds})")
     print(f"Saved metrics -> {json_path}")
 
 
