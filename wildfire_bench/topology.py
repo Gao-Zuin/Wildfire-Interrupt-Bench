@@ -15,6 +15,14 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 TOPOS_3 = ["Siloed_3Hop", "Oracle_Bridge_1Hop", "Flat_Broadcast"]
 TOPOS_4 = ["Siloed_3Hop", "Oracle_Bridge_1Hop", "Flat_Broadcast", "Dynamic_Hypergraph"]
 TOPOLOGY_ALIASES = {"Prewired_Bridge_1Hop": "Oracle_Bridge_1Hop"}
+ROUTING_POLICIES = ("strict", "fallback")
+
+
+@dataclass
+class RouteResult:
+    recipients: List[str]
+    mode: str
+    failed_targets: Dict[str, str] = field(default_factory=dict)
 
 
 @dataclass
@@ -33,10 +41,14 @@ class WildfireCommGraph:
         initial_groups: Dict[str, Dict[str, Any]],
         topology_mode: str = "Oracle_Bridge_1Hop",
         bridge_uids: Optional[List[str]] = None,
+        routing_policy: str = "strict",
     ):
         topology_mode = TOPOLOGY_ALIASES.get(topology_mode, topology_mode)
         assert topology_mode in TOPOS_4, f"Unknown topology_mode: {topology_mode}"
         self.topology_mode = topology_mode
+        if routing_policy not in ROUTING_POLICIES:
+            raise ValueError(f"Unknown routing policy: {routing_policy}")
+        self.routing_policy = routing_policy
         self.flat_mode = (topology_mode == "Flat_Broadcast")
         self.dynamic_hypergraph = (topology_mode == "Dynamic_Hypergraph")
         self.bridge_uids: List[str] = list(bridge_uids or [])
@@ -63,6 +75,8 @@ class WildfireCommGraph:
         self.routing_modes: Dict[str, int] = {
             "all": 0, "edge": 0, "direct": 0, "multi_target": 0, "fallback": 0
         }
+        if routing_policy == "strict":
+            self.routing_modes.update(rejected=0, partial=0)
 
     def add_member_to_group(self, uid: str, group_id: str, is_bridge: bool = False):
         if group_id in self.edges and uid not in self.edges[group_id].members:
@@ -148,56 +162,60 @@ class WildfireCommGraph:
         return 99
 
     def route_message(self, sender: str, target: Any, active_uids: List[str]) -> Tuple[List[str], str]:
+        result = self.route_with_receipt(sender, target, active_uids)
+        return result.recipients, result.mode
+
+    def route_with_receipt(self, sender: str, target: Any, active_uids: List[str]) -> RouteResult:
+        """Resolve targets against the sender's current one-hop links."""
         self.total_messages_sent += 1
         nbrs = self.direct_neighbors(sender, active_uids)
+        legacy = self.routing_policy == "fallback"
+        if legacy and not nbrs:
+            # Preserve the original no-neighbor accounting for archived runs.
+            return RouteResult([], "fallback")
+        raw = target if isinstance(target, list) else str(target or "").split(",")
+        tokens = [str(t).strip() for t in raw if str(t).strip()]
+        if self.flat_mode or any(t.upper() == "ALL" for t in tokens) or (legacy and not tokens):
+            if nbrs:
+                self.routing_modes["all"] += 1
+                self.total_deliveries += len(nbrs)
+                return RouteResult(nbrs, "all")
+            self.routing_modes["rejected"] += 1
+            return RouteResult([], "rejected", {"ALL": "NO_NEIGHBORS"})
+
         nbr_set = set(nbrs)
-        if not nbrs:
-            return [], "fallback"
-
-        if self.flat_mode:
-            self.routing_modes["all"] += 1
-            self.total_deliveries += len(nbrs)
-            return nbrs, "all"
-
-        if isinstance(target, list):
-            tokens = [str(x).strip() for x in target if str(x).strip()]
-        else:
-            raw = str(target or "ALL").strip()
-            tokens = [t.strip() for t in raw.split(",") if t.strip()]
-
-        if not tokens or any(t.upper() == "ALL" for t in tokens):
-            self.routing_modes["all"] += 1
-            self.total_deliveries += len(nbrs)
-            return nbrs, "all"
-
         recips: Set[str] = set()
-        used_edge = False
-        used_direct = False
+        failures: Dict[str, str] = {}
+        mode = "multi_target"
+        if not tokens:
+            failures[""] = "MISSING_TARGET"
         for tok in tokens:
             if tok in self.edges and sender in self.edges[tok].members:
-                for m in self.edges[tok].members:
-                    if m in nbr_set:
-                        recips.add(m)
-                used_edge = True
+                if len(tokens) == 1:
+                    mode = "edge"
+                members = nbr_set.intersection(self.edges[tok].members)
+                recips.update(members)
+                if not members:
+                    failures[tok] = "EMPTY_GROUP"
             elif tok in nbr_set:
+                if len(tokens) == 1:
+                    mode = "direct"
                 recips.add(tok)
-                used_direct = True
-
-        if not recips:
-            self.routing_modes["fallback"] += 1
-            self.total_deliveries += len(nbrs)
-            return nbrs, "fallback"
+            elif tok == sender:
+                failures[tok] = "SELF_TARGET"
+            elif tok in active_uids:
+                failures[tok] = "NO_CROSS_SQUAD_LINK"
+            else:
+                failures[tok] = "TARGET_UNAVAILABLE"
 
         out = sorted(recips)
-        if used_edge and not used_direct and len(tokens) == 1:
-            mode = "edge"
-        elif used_direct and not used_edge and len(tokens) == 1:
-            mode = "direct"
-        else:
-            mode = "multi_target"
+        if legacy and not out:
+            out, mode = nbrs, "fallback"
+        elif failures and not legacy:
+            mode = "partial" if out else "rejected"
         self.routing_modes[mode] += 1
         self.total_deliveries += len(out)
-        return out, mode
+        return RouteResult(out, mode, failures)
 
     def create_temp_group(
         self,
@@ -244,6 +262,7 @@ class WildfireCommGraph:
     def summary(self) -> Dict[str, Any]:
         return {
             "topology_mode": self.topology_mode,
+            "routing_policy": self.routing_policy,
             "bridge_uids": list(self.bridge_uids),
             "messages_sent": self.total_messages_sent,
             "deliveries": self.total_deliveries,

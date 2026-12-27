@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Tuple
 
 from .scenarios import ALL_11_SCENARIOS, ALL_14_SCENARIOS, ALL_16_SCENARIOS, ALL_17_SCENARIOS, ALL_19_SCENARIOS, ALL_20_SCENARIOS, ALL_7_SCENARIOS, make_scenario
-from .topology import TOPOS_3, TOPOS_4, WildfireCommGraph
+from .topology import ROUTING_POLICIES, TOPOS_3, TOPOS_4, WildfireCommGraph
 
 ROLE_SKILL_DOCS = {
     "DRONE": 'INSPECT_ZONE(x, y) [fly over rivers speed=7 to (x, y) and thermal-scan within dist 3 to surface hidden hotspots]; VERIFY_REPORT(x, y) [fly over rivers speed=7 to (x, y) and inspect unconfirmed smoke report]; KEEP; HOLD',
@@ -99,6 +99,7 @@ class WildfireBenchmarkRunner:
         max_tokens: int = 240,
         adaptive_thinking: bool = False,
         fast_max_tokens: int = 280,
+        routing_policy: str = "strict",
     ):
         self.base_url = base_url.rstrip("/")
         self.model = model
@@ -107,6 +108,7 @@ class WildfireBenchmarkRunner:
         self.max_tokens = max_tokens
         self.adaptive_thinking = adaptive_thinking
         self.fast_max_tokens = fast_max_tokens
+        self.routing_policy = routing_policy
 
     def _should_think(self, reasons: List[str], step_num: int) -> bool:
         if not self.adaptive_thinking:
@@ -168,7 +170,8 @@ class WildfireBenchmarkRunner:
     def run_episode(self, scenario_id: str, topology_mode: str, seed: int = 42, force_poll_all: bool = False, tag: str = "llm") -> Dict[str, Any]:
         t0 = time.time()
         env = make_scenario(scenario_id, seed=seed)
-        graph = WildfireCommGraph(env.initial_groups, topology_mode=topology_mode, bridge_uids=env.bridge_uids)
+        graph = WildfireCommGraph(env.initial_groups, topology_mode=topology_mode,
+                                  bridge_uids=env.bridge_uids, routing_policy=self.routing_policy)
         calls = parse_fails = pt_tot = ct_tot = thinking_calls = fast_calls = 0
         messages_log: List[Dict[str, Any]] = []
         step_trace: List[Dict[str, Any]] = []
@@ -217,17 +220,20 @@ class WildfireBenchmarkRunner:
                 parsed = _sanitize_macro_fields(parsed)
                 env.assign_macro(uid, parsed)
                 msg_type = str(parsed.get("msg_type", "NONE") or "NONE").upper().strip()
-                msg_to = parsed.get("msg_to", "ALL")
+                msg_to = parsed.get("msg_to", "ALL" if self.routing_policy == "fallback" else None)
                 msg_txt = str(parsed.get("msg", "") or "").strip()
-                recips = []
                 if msg_txt and msg_type != "NONE":
                     is_urgent = (msg_type == "URGENT_INTERRUPT")
-                    recips, rmode = env.deliver_peer_message(uid, msg_to, msg_txt, graph, urgent=is_urgent)
-                    if graph.dynamic_hypergraph and rmode == "fallback" and str(msg_to).upper() != "ALL":
+                    route = env.deliver_with_receipt(uid, msg_to, msg_txt, graph, urgent=is_urgent)
+                    if graph.dynamic_hypergraph and route.mode == "fallback" and str(msg_to).upper() != "ALL":
                         env.units[uid].local_scan_log.append(
                             f"t={env.step_num}:NO_CROSS_SQUAD_LINK({msg_to})->fell back to squad neighbors; use FORM_GROUP for direct 1-hop."
                         )
-                    messages_log.append({"step": env.step_num, "sender": uid, "msg_type": msg_type, "msg_to": msg_to, "recips": recips, "text": msg_txt})
+                    messages_log.append({
+                        "step": env.step_num, "sender": uid, "msg_type": msg_type, "msg_to": msg_to,
+                        "recips": route.recipients, "text": msg_txt, "routing_mode": route.mode,
+                        "failed_targets": route.failed_targets,
+                    })
                 step_decisions[uid] = {"reasons": reasons, "skill": parsed.get("skill"), "xy": [parsed.get("x"), parsed.get("y")], "org_action": org_applied, "msg_type": msg_type, "msg_to": msg_to, "msg": msg_txt}
 
             env.clear_wakeup_flags(list(woken.keys()))
@@ -252,6 +258,8 @@ def main():
     ap.add_argument("--tag", default="eval")
     ap.add_argument("--scenarios", nargs="+", default=ALL_20_SCENARIOS)
     ap.add_argument("--topos", nargs="+", default=TOPOS_4)
+    ap.add_argument("--routing-policy", choices=ROUTING_POLICIES, default="strict",
+                    help="Reject unreachable targets and wake the sender, or use legacy neighbor fallback")
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--force-poll-all", action="store_true")
@@ -270,12 +278,15 @@ def main():
     runner = WildfireBenchmarkRunner(
         args.base_url, args.model, args.api_key, args.enable_thinking, args.max_tokens,
         adaptive_thinking=args.adaptive_thinking, fast_max_tokens=args.fast_max_tokens,
+        routing_policy=args.routing_policy,
     )
     all_jobs = [(sid, topo) for topo in args.topos for sid in args.scenarios]
     results = []
     jobs = []
+    # Keep legacy paths for fallback. Strict runs must not resume or overwrite old episodes.
+    prefix = args.tag if args.routing_policy == "fallback" else f"{args.tag}-strict"
     for sid, topo in all_jobs:
-        fp = out_dir / f"{args.tag}__{topo}__{sid}__s{args.seed}.json"
+        fp = out_dir / f"{prefix}__{topo}__{sid}__s{args.seed}.json"
         if args.resume and fp.exists():
             results.append(json.loads(fp.read_text(encoding="utf-8")))
         else:
@@ -290,10 +301,10 @@ def main():
                 print(f"  [ERROR] {topo} | {sid}: {exc!r}", flush=True)
                 continue
             results.append(res)
-            (out_dir / f"{args.tag}__{res['topology']}__{res['scenario_id']}__s{args.seed}.json").write_text(json.dumps(res, indent=2, ensure_ascii=False))
+            (out_dir / f"{prefix}__{res['topology']}__{res['scenario_id']}__s{args.seed}.json").write_text(json.dumps(res, indent=2, ensure_ascii=False))
             ev, lu = res["evaluation"], res["llm_usage"]
             print(f"  [{res['topology']:20s}] {res['scenario_id']:32s} | SR={str(ev['strict_success']):5s} Progress={ev['progress']:.2f} Step={ev['step']:2d}/{ev['max_steps']:2d} Calls={lu['calls']:3d}({ev['interrupt_compression_x']:.2f}x)", flush=True)
-    (out_dir / f"summary__{args.tag}.json").write_text(json.dumps(results, indent=2, ensure_ascii=False))
+    (out_dir / f"summary__{prefix}.json").write_text(json.dumps(results, indent=2, ensure_ascii=False))
 
 
 if __name__ == "__main__":

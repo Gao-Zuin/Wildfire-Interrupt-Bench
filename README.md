@@ -111,6 +111,15 @@ python3 -m coopetition_bench.eval_llm --base-url http://127.0.0.1:8001/v1 --mode
 python3 -m baselines.eval_baselines --pillar 1 --base-url http://127.0.0.1:8001/v1 --model <model> --workers 4 --out-dir runs/p1_ext_eval --resume
 ```
 
+### Wildfire routing controls
+
+Use `--routing-policy strict` (default) or `--routing-policy fallback` with `wildfire_bench.eval_llm` or `real_world_grounding.run_v2_authentic_llm_eval`. Keep the model, scenario, topology and seed fixed and use separate output directories.
+
+- Strict routing queues messages only for reachable targets. A partial or rejected send wakes the sender on the next tick with `MESSAGE_DELIVERY_FAILED` and private `delivery_failures`. The agent decides whether to retry.
+- Fallback preserves the original behavior. When no target is reachable, the router sends to direct neighbors. Partial sends reach only valid targets. Neither case adds a sender wakeup. Explicit `ALL` and `Flat_Broadcast` retain their broadcast semantics.
+
+Inspect `comm_summary.routing_policy` and each message's `msg_to`, `recips`, `routing_mode` and `failed_targets`. Recipients indicate whose inbox will receive the message. Run `python3 -m unittest wildfire_bench.test_message_delivery` for an offline comparison.
+
 ---
 
 ## 5. Repository Structure

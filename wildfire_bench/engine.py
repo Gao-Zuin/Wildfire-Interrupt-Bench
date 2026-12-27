@@ -17,7 +17,7 @@ import random
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Set, Tuple
 
-from .topology import WildfireCommGraph
+from .topology import RouteResult, WildfireCommGraph
 
 OPEN = 0
 FOREST = 1
@@ -219,6 +219,8 @@ class WildfireInterruptEnv:
         self.total_wakeup_invocations = 0
         self.wakeup_reason_counts: Dict[str, int] = {}
         self.next_tick_messages: Dict[str, List[Dict[str, Any]]] = {u: [] for u in self.units}
+        self.next_tick_failures: Dict[str, List[Dict[str, Any]]] = {}
+        self.delivery_failures: Dict[str, List[Dict[str, Any]]] = {}
 
         self.fire_region_map: Dict[Tuple[int, int], str] = {}
         for fpos in self.fires:
@@ -466,6 +468,7 @@ class WildfireInterruptEnv:
             u = self.units.get(uid)
             if u:
                 u.pending_interrupts.clear()
+                self.delivery_failures.pop(uid, None)
                 u.last_read_msg_idx = len(u.message_history)
                 if u.active_macro and u.active_macro.skill == "HOLD" and u.idle_steps >= self.WATCHDOG_IDLE_STEPS:
                     u.idle_steps = 0
@@ -516,10 +519,21 @@ class WildfireInterruptEnv:
         graph: WildfireCommGraph,
         urgent: bool = True,
     ) -> Tuple[List[str], str]:
-        """Deliver raw message text verbatim into recipients' next-tick `message_history`. Zero engine parsing!"""
+        result = self.deliver_with_receipt(sender, target, text, graph, urgent)
+        return result.recipients, result.mode
+
+    def deliver_with_receipt(
+        self, sender: str, target: Any, text: str, graph: WildfireCommGraph, urgent: bool = True,
+    ) -> RouteResult:
+        """Queue verbatim peer messages and private next-tick feedback separately."""
         if not text or not text.strip():
-            return [], "silent"
-        recips, mode = graph.route_message(sender, target, self.active_uids())
+            return RouteResult([], "silent")
+        result = graph.route_with_receipt(sender, target, self.active_uids())
+        if result.mode in ("rejected", "partial"):
+            self.next_tick_failures.setdefault(sender, []).append({
+                "step": self.step_num, "msg_to": target, "recips": result.recipients,
+                "routing_mode": result.mode, "failed_targets": result.failed_targets,
+            })
         msg_obj = {
             "step": self.step_num,
             "from": sender,
@@ -527,9 +541,9 @@ class WildfireInterruptEnv:
             "urgent": bool(urgent),
             "text": text.strip(),
         }
-        for r in recips:
+        for r in result.recipients:
             self.next_tick_messages.setdefault(r, []).append(msg_obj)
-        return recips, mode
+        return result
 
     # ------------------------------------------------------------------
     # Single Physical Tick Execution of Persistent MacroTasks
@@ -883,6 +897,12 @@ class WildfireInterruptEnv:
                 self.units[uid].message_history.extend(msgs)
         self.next_tick_messages = {u: [] for u in self.units}
 
+        # Senders have already cleared the wakeups for the turn that sent these messages.
+        for uid, failures in self.next_tick_failures.items():
+            self.delivery_failures.setdefault(uid, []).extend(failures)
+            self._add_interrupt(uid, "MESSAGE_DELIVERY_FAILED")
+        self.next_tick_failures.clear()
+
         for ev in self.dynamic_events:
             if not ev.triggered and self.step_num >= ev.trigger_step:
                 ev.triggered = True
@@ -1088,6 +1108,7 @@ class WildfireInterruptEnv:
             "my_groups": graph.member_groups(uid),
             "is_leader": uid in graph.active_leaders(active_uids),
             "valid_msg_to": graph.valid_targets(uid, active_uids),
+            **({"delivery_failures": self.delivery_failures[uid]} if uid in self.delivery_failures else {}),
             "active_macro": (
                 {"skill": u.active_macro.skill, "xy": [u.active_macro.x, u.active_macro.y],
                  "status": u.active_macro.status, "note": u.active_macro.note}

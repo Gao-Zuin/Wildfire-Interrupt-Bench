@@ -22,6 +22,7 @@ if str(ROOT) not in sys.path:
 import wildfire_bench.scenarios as wf_scen
 from wildfire_bench.eval_llm import WildfireBenchmarkRunner
 from wildfire_bench.oracle_and_gates import run_oracle_episode
+from wildfire_bench.topology import ROUTING_POLICIES
 from baselines.llm_client import OpenAICompatClient
 from baselines.langgraph_supervisor import run_p1_langgraph_supervisor
 from baselines.shared_blackboard import run_p1_shared_blackboard
@@ -32,7 +33,13 @@ from real_world_grounding.real_world_evaluator_v2 import (
 )
 
 
-def _score_live_episode(sid: str, arch: str, base_url: str, model: str, seed: int, max_tokens: int, enable_thinking: bool) -> Dict[str, Any]:
+NATIVE_ARCHS = ("Dynamic_Hypergraph", "Flat_Broadcast", "Siloed_3Hop")
+
+
+def _score_live_episode(
+    sid: str, arch: str, base_url: str, model: str, seed: int, max_tokens: int,
+    enable_thinking: bool, routing_policy: str = "strict",
+) -> Dict[str, Any]:
     """Run one live LLM episode and compute exact Layer-2 Triage Score by capturing the final env state."""
     # Capture final env cleanly via a lightweight monkey-patch hook on evaluate_contract
     captured_triage: Dict[str, Any] = {}
@@ -51,8 +58,9 @@ def _score_live_episode(sid: str, arch: str, base_url: str, model: str, seed: in
 
     wf_scen.WildfireInterruptEnv.evaluate_contract = _wrapped_eval  # type: ignore[method-assign]
     try:
-        if arch in ("Dynamic_Hypergraph", "Flat_Broadcast", "Siloed_3Hop"):
-            runner = WildfireBenchmarkRunner(base_url, model, "EMPTY", enable_thinking, max_tokens)
+        if arch in NATIVE_ARCHS:
+            runner = WildfireBenchmarkRunner(base_url, model, "EMPTY", enable_thinking, max_tokens,
+                                             routing_policy=routing_policy)
             res = runner.run_episode(sid, arch, seed=seed, tag="v2_authentic")
         elif arch == "LangGraph_Supervisor":
             client = OpenAICompatClient(base_url, model, "EMPTY", enable_thinking=enable_thinking, max_tokens=max_tokens)
@@ -79,6 +87,7 @@ def main() -> None:
         default=["WF_V2_Rice_Ridge_2017_MT_64x64"],
     )
     ap.add_argument("--archs", nargs="+", default=["Dynamic_Hypergraph", "LangGraph_Supervisor"])
+    ap.add_argument("--routing-policy", choices=ROUTING_POLICIES, default="strict")
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--enable-thinking", action="store_true")
     ap.add_argument("--max-tokens", type=int, default=8192)
@@ -109,9 +118,13 @@ def main() -> None:
             fp = out_dir / f"v2_{args.noise_level}__{arch}__{sid}__s{args.seed}.json"
             if fp.exists():
                 res = json.loads(fp.read_text(encoding="utf-8"))
+                cached_policy = res.get("comm_summary", {}).get("routing_policy", "fallback")
+                if arch in NATIVE_ARCHS and cached_policy != args.routing_policy:
+                    ap.error(f"{fp} uses {cached_policy} routing. Use a separate --out-dir for {args.routing_policy}.")
             else:
                 try:
-                    res = _score_live_episode(sid, arch, args.base_url, args.model, args.seed, args.max_tokens, args.enable_thinking)
+                    res = _score_live_episode(sid, arch, args.base_url, args.model, args.seed, args.max_tokens,
+                                              args.enable_thinking, args.routing_policy)
                     fp.write_text(json.dumps(res, indent=2, ensure_ascii=False), encoding="utf-8")
                 except Exception as exc:
                     print(f"  [ERROR] {arch:22s}: {exc!r}", flush=True)

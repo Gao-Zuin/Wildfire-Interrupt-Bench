@@ -102,3 +102,12 @@ python3 -m wildfire_bench.eval_llm --base-url http://127.0.0.1:8001/v1 --model <
 python3 -m coopetition_bench.eval_llm --base-url http://127.0.0.1:8001/v1 --model <model> --match-mode self_play --workers 4 --out-dir runs/cp_eval --resume
 python3 -m baselines.eval_baselines --pillar 1 --base-url http://127.0.0.1:8001/v1 --model <model> --workers 4 --out-dir runs/p1_ext_eval --resume
 ```
+
+### 野火通信对照实验
+
+`wildfire_bench.eval_llm` 和历史山火评测入口 `real_world_grounding.run_v2_authentic_llm_eval` 支持 `--routing-policy`。对照实验请固定模型、场景、拓扑和种子，分别指定输出目录。
+
+- 默认 `strict` 只向可达的指定对象投递。部分或全部失败时，发送者在下一步收到 `MESSAGE_DELIVERY_FAILED`，可从 `delivery_failures` 查看失败目标和原因。引擎不会自动建群或重发。
+- `fallback` 保留原逻辑。指定目标全部不可达时改投给直接邻居，部分可达时仅投递给可达目标，不增加发送者唤醒。显式 `ALL` 和 `Flat_Broadcast` 仍按原拓扑广播。
+
+每局的 `comm_summary.routing_policy` 标记策略，消息日志中的 `msg_to`、`recips`、`routing_mode` 和 `failed_targets` 分别记录请求目标、实际入队对象、路由结果和失败原因。入队不代表模型已读。运行 `python3 -m unittest wildfire_bench.test_message_delivery` 可离线复查两种策略。
