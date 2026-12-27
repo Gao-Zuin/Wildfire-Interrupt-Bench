@@ -58,6 +58,13 @@ def cheb(a: Tuple[int, int], b: Tuple[int, int]) -> int:
     return max(abs(a[0] - b[0]), abs(a[1] - b[1]))
 
 
+# Canonical executable skills after alias resolution. KEEP is an assignment directive.
+MACRO_SKILLS = frozenset({
+    "HOLD", "MOVE_TO", "DROP_CIVILIAN", "VERIFY_REPORT", "INSPECT_ZONE",
+    "CUT_FIREBREAK", "EXTINGUISH_ZONE", "EVACUATE_ZONE", "AIRLIFT_EVAC",
+})
+
+
 @dataclass
 class MacroTask:
     skill: str
@@ -93,6 +100,7 @@ class UnitState:
     seen_civ_ids: Set[str] = field(default_factory=set)
     seen_cleared_zones: Set[str] = field(default_factory=set)
     diverted_to_false_alarm_steps: int = 0
+    pending_rejected_skill: Optional[str] = None
 
 
 @dataclass
@@ -493,6 +501,17 @@ class WildfireInterruptEnv:
                 return
             skill = "HOLD"
 
+        if skill not in MACRO_SKILLS:
+            current = u.active_macro
+            if current and current.status == "RUNNING" and current.skill != "HOLD":
+                # The runner clears current wakeups after assignment. Notify on the next tick.
+                u.pending_rejected_skill = skill
+            else:
+                u.active_macro = MacroTask(
+                    skill=skill, assigned_step=self.step_num, status="BLOCKED", note="unknown_skill",
+                )
+            return
+
         tx = macro_cmd.get("x")
         ty = macro_cmd.get("y")
         if tx is not None:
@@ -538,10 +557,21 @@ class WildfireInterruptEnv:
         u = self.units[uid]
         if u.disabled:
             return
+        if u.pending_rejected_skill is not None:
+            self._add_interrupt(uid, f"MACRO_REJECTED:UNKNOWN_SKILL:{u.pending_rejected_skill}")
+            u.pending_rejected_skill = None
         m = u.active_macro
         if m is None or m.skill == "HOLD":
             u.idle_steps += 1
             u.last_exec_action = "HOLD"
+            return
+
+        if m.skill not in MACRO_SKILLS:
+            # Also handle a running macro restored from a pre-validation snapshot.
+            m.status = "BLOCKED"
+            m.note = "unknown_skill"
+            u.last_exec_action = "BLOCKED_UNKNOWN_SKILL"
+            self._add_interrupt(uid, "MACRO_BLOCKED")
             return
 
         if m.skill == "DROP_CIVILIAN":
