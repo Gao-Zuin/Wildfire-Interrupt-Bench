@@ -13,18 +13,19 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import Any, Dict, List, Tuple
 
+from .engine import RIVER, STAGING, UNIT_SPECS, WildfireInterruptEnv
 from .scenarios import ALL_11_SCENARIOS, ALL_14_SCENARIOS, ALL_16_SCENARIOS, ALL_17_SCENARIOS, ALL_19_SCENARIOS, ALL_20_SCENARIOS, ALL_7_SCENARIOS, make_scenario
 from .topology import TOPOS_3, TOPOS_4, WildfireCommGraph
 
 ROLE_SKILL_DOCS = {
-    "DRONE": 'INSPECT_ZONE(x, y) [fly over rivers speed=7 to (x, y) and thermal-scan within dist 3 to surface hidden hotspots]; VERIFY_REPORT(x, y) [fly over rivers speed=7 to (x, y) and inspect unconfirmed smoke report]; KEEP; HOLD',
-    "FIREFIGHTER": 'EXTINGUISH_ZONE(x, y) [move/refill/spray surface fires]; EVACUATE_ZONE(x, y) [deliver civilians to BASE, or stage at riverbank pad (26,24) if river blocks path]; DROP_CIVILIAN [safely release carried civilian at current location to abort/re-task]; KEEP; HOLD',
+    "DRONE": f'INSPECT_ZONE(x, y) [fly over rivers speed={UNIT_SPECS["DRONE"]["speed"]} to (x, y) and thermal-scan within dist 3 to surface hidden hotspots]; VERIFY_REPORT(x, y) [fly over rivers speed={UNIT_SPECS["DRONE"]["speed"]} to (x, y) and inspect unconfirmed smoke report]; KEEP; HOLD',
+    "FIREFIGHTER": 'EXTINGUISH_ZONE(x, y) [move/refill/spray surface fires]; EVACUATE_ZONE(x, y) [deliver civilians to BASE, or stage at the designated riverbank pad when available]; DROP_CIVILIAN [safely release carried civilian at current location to abort/re-task]; KEEP; HOLD',
     "BULLDOZER": 'CUT_FIREBREAK(x, y, count=2) [cut 2 fuelbreak tiles around crown-shielded fire so water can clear core]; KEEP; HOLD',
-    "HELICOPTER": 'AIRLIFT_EVAC(x, y) [fly over rivers speed=6, carry up to 5 civilians to BASE]; EXTINGUISH_ZONE(x, y) [aerial water drop, auto-refills at water]; DROP_CIVILIAN [safely release carried civilian(s) at current location to abort/re-task]; KEEP; HOLD',
+    "HELICOPTER": f'AIRLIFT_EVAC(x, y) [fly over rivers speed={UNIT_SPECS["HELICOPTER"]["speed"]}, carry up to {UNIT_SPECS["HELICOPTER"]["pax_cap"]} civilians to BASE]; EXTINGUISH_ZONE(x, y) [aerial water drop, auto-refills at water]; DROP_CIVILIAN [safely release carried civilian(s) at current location to abort/re-task]; KEEP; HOLD',
 }
 
 # SYSTEM PRIMER: States ONLY objective world physics & communication interface.
-SYSTEM_PRIMER = """You are an autonomous agent in a 48x48 multi-agent Wildfire simulation under Strict Fog-of-War and Event-Interrupt Macro Control.
+SYSTEM_PRIMER = """You are an autonomous agent in a multi-agent Wildfire simulation under Strict Fog-of-War and Event-Interrupt Macro Control.
 
 World Mechanics:
 1. Macro Execution: Assigning a skill runs automatically across ticks until completion, blockage, or an interrupt wakes you. Output `"skill": "KEEP"` to continue your running macro unchanged, or `"skill": "HOLD"` to stand idle.
@@ -35,7 +36,7 @@ World Mechanics:
    - Zones with subsurface hotspots cannot be fully extinguished until a DRONE scans the zone (`INSPECT_ZONE`).
    - Zones with crown-fuel shielding cannot be fully extinguished by water until a BULLDOZER cuts fuelbreaks around the zone (`CUT_FIREBREAK`).
    - Unconfirmed caller smoke reports may be real hidden fires or harmless false alarms; visual inspection (`VERIFY_REPORT`) reveals the truth.
-   - Ground units cannot cross rivers (`x=24..25`); only flying units (`DRONE`, `HELICOPTER`) can cross rivers.
+   - Ground units cannot cross rivers; only flying units (`DRONE`, `HELICOPTER`) can cross rivers.
 4. Interrupt Communication (`msg_type`, `msg_to`, `msg`):
    - `"NONE"`: send no message (`"msg": ""`).
    - `"PASSIVE_FYI"`: buffer message in recipient inbox without interrupting their running macro.
@@ -51,6 +52,20 @@ DYNAMIC_HYPERGRAPH_ADDENDUM = """
    - When cross-squad coordination is needed (e.g., requesting an out-of-squad DRONE/BULLDOZER/HELICOPTER or when routing warns `NO_CROSS_SQUAD_LINK`), open a temporary 1-hop hyperedge via `"org_action": {"op": "FORM_GROUP", "group_id": "tmp_<name>", "members": ["<your_id>", "<peer_id>", ...]}` (2 to 4 active units from `active_roster`). Your `msg` in the same turn immediately targets `group_id` or its members.
    - When that temporary task completes, close it via `"org_action": {"op": "DISSOLVE_GROUP", "group_id": "tmp_<name>"}`.
    - Updated JSON schema: {"skill": "<SKILL_OR_KEEP>", "x": <int_or_null>, "y": <int_or_null>, "msg_type": "NONE|PASSIVE_FYI|URGENT_INTERRUPT", "msg_to": "<TARGET>", "msg": "<TEXT_OR_EMPTY>", "org_action": null}"""
+
+
+def map_primer(env: WildfireInterruptEnv, primer: str = SYSTEM_PRIMER) -> str:
+    """Use the same public geometry in native and external P1 prompts."""
+    mid = env.height // 2
+    columns = [x for x, tile in enumerate(env.terrain[mid])
+               if tile == RIVER and all(row[x] == RIVER for row in env.terrain)]
+    river = f"x={columns[0]}..{columns[-1]}" if columns else "none"
+    pad = next(((x, mid) for x, tile in enumerate(env.terrain[mid])
+                if tile == STAGING and x - 1 in columns), None)
+    stage = f"({pad[0]},{pad[1]})" if pad else "none"
+    bases = ", ".join(f"{k} ({x},{y})" for k, (x, y) in env.shelters.items())
+    return (f"{primer}\nPublic map: {env.width}x{env.height}. River: {river}. "
+            f"Riverbank relay pad: {stage}. Shelters: {bases}.")
 
 
 def _parse_json(raw: str) -> Dict[str, Any]:
@@ -173,7 +188,7 @@ class WildfireBenchmarkRunner:
         messages_log: List[Dict[str, Any]] = []
         step_trace: List[Dict[str, Any]] = []
 
-        sys_prompt = SYSTEM_PRIMER + (DYNAMIC_HYPERGRAPH_ADDENDUM if graph.dynamic_hypergraph else "")
+        sys_prompt = map_primer(env) + (DYNAMIC_HYPERGRAPH_ADDENDUM if graph.dynamic_hypergraph else "")
         while not env.is_done():
             woken = env.get_wakeup_units(force_all=force_poll_all)
             step_decisions: Dict[str, Any] = {}

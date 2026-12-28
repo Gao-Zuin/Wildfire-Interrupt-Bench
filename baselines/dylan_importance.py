@@ -25,7 +25,7 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 
 from wildfire_bench.scenarios import make_scenario as make_p1_scenario
 from wildfire_bench.topology import WildfireCommGraph
-from wildfire_bench.eval_llm import SYSTEM_PRIMER as P1_BASE_PRIMER, ROLE_SKILL_DOCS as P1_ROLE_DOCS
+from wildfire_bench.eval_llm import map_primer, ROLE_SKILL_DOCS as P1_ROLE_DOCS
 
 from coopetition_bench.scenarios import make_scenario as make_p2_scenario
 from coopetition_bench.topology import CoopetitionCommGraph
@@ -148,7 +148,7 @@ def run_p1_dylan_importance(
     env = make_p1_scenario(scenario_id, seed=seed)
     # Flat cohort routing among selected Top-K agents (modeled via Flat_Broadcast restricted to active cohort)
     graph = WildfireCommGraph(env.initial_groups, topology_mode="Flat_Broadcast", bridge_uids=env.bridge_uids)
-    sys_prompt = P1_BASE_PRIMER + P1_DYLAN_ADDENDUM
+    sys_prompt = map_primer(env) + P1_DYLAN_ADDENDUM
 
     contrib_ema: Dict[str, float] = {}
     calls = parse_fails = pt_tot = ct_tot = pruned_calls = 0
