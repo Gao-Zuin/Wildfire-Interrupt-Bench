@@ -67,6 +67,8 @@ class MacroTask:
     assigned_step: int = 0
     status: str = "RUNNING"         # RUNNING | COMPLETED | BLOCKED
     note: str = ""
+    stalled_steps: int = 0
+    cuts_done: int = 0
 
 
 @dataclass
@@ -254,7 +256,7 @@ class WildfireInterruptEnv:
         lo, hi = min(x1, x2), max(x1, x2)
         mid_y = self.height // 2
         for x in range(lo, hi + 1):
-            if self.terrain[mid_y][x] == RIVER:
+            if self.terrain[mid_y][x] == RIVER and all(row[x] == RIVER for row in self.terrain):
                 return False
         return True
 
@@ -321,8 +323,12 @@ class WildfireInterruptEnv:
         best_h = cheb(start, goal)
         expansions = 0
 
-        while pq and expansions < 700:
+        # Keep the short search budget when it produces a waypoint. Before
+        # reporting no progress, allow a longer detour on larger maps.
+        while pq and (expansions < 700 or best_node == start):
             _, g, cur = heapq.heappop(pq)
+            if g != g_score[cur]:
+                continue
             expansions += 1
             h = cheb(cur, goal)
             if h < best_h:
@@ -353,6 +359,31 @@ class WildfireInterruptEnv:
             u.x, u.y = path[steps_taken - 1]
             self._sync_carried(u)
         return steps_taken
+
+    def _block_motion(self, u: UnitState, reason: str):
+        m = u.active_macro
+        m.status, m.note = "BLOCKED", reason
+        u.last_exec_action = f"BLOCKED_{reason.upper()}"
+        self._add_interrupt(u.unit_id, f"MACRO_BLOCKED:{reason.upper()}")
+
+    def _advance_macro(self, u: UnitState, goal: Tuple[int, int], action: str, reach: int = 1):
+        """Only movement attempts contribute to stalls. Cutting, spraying and refills do not."""
+        m = u.active_macro
+        if not UNIT_SPECS[u.role]["flying"] and not self.same_river_side(u.x, goal[0]):
+            self._block_motion(u, "unreachable_river")
+            return
+        u.last_exec_action = f"{action}({goal[0]},{goal[1]})"
+        moved = self._astar_move(u, *goal)
+        if moved or cheb((u.x, u.y), goal) <= reach:
+            m.stalled_steps = 0
+            m.note = ""
+            return
+        # A fire can temporarily close a passable route. Retry once in place.
+        m.stalled_steps += 1
+        if m.stalled_steps >= 2:
+            self._block_motion(u, "no_passable_path")
+        else:
+            m.note = "route_obstructed_retry"
 
     def _sync_carried(self, u: UnitState):
         if u.carrying_civ and u.carrying_civ in self.civilians:
@@ -501,12 +532,28 @@ class WildfireInterruptEnv:
             ty = max(0, min(self.height - 1, int(round(float(ty)))))
         count = int(macro_cmd.get("count", 2) or 2)
 
+        current = u.active_macro
+        if current and current.status == "RUNNING" and (
+            current.skill, current.x, current.y, current.count
+        ) == (skill, tx, ty, count):
+            # Repeating the same order must not reset stalled attempts or completed cuts.
+            return
         u.active_macro = MacroTask(
             skill=skill, x=tx, y=ty, count=count,
             assigned_step=self.step_num, status="RUNNING",
         )
         if skill != "HOLD":
             u.idle_steps = 0
+        # Delivery of a passenger already on board uses the real staging/shelter
+        # destination, independent of any coordinates supplied in this order.
+        moving_on_land = (skill == "MOVE_TO" or
+                          (skill == "CUT_FIREBREAK" and u.role == "BULLDOZER") or
+                          (skill == "EXTINGUISH_ZONE" and u.role == "FIREFIGHTER") or
+                          (skill in ("EVACUATE_ZONE", "AIRLIFT_EVAC") and
+                           u.role == "FIREFIGHTER" and not u.carrying_civ))
+        if (moving_on_land and tx is not None and ty is not None and
+                not UNIT_SPECS[u.role]["flying"] and not self.same_river_side(u.x, tx)):
+            self._block_motion(u, "unreachable_river")
 
     def deliver_peer_message(
         self,
@@ -542,6 +589,12 @@ class WildfireInterruptEnv:
         if m is None or m.skill == "HOLD":
             u.idle_steps += 1
             u.last_exec_action = "HOLD"
+            return
+
+        if m.status != "RUNNING":
+            # Preflight occurs before the runner consumes this turn's wakeups.
+            if m.status == "BLOCKED" and m.note == "unreachable_river":
+                self._block_motion(u, m.note)
             return
 
         if m.skill == "DROP_CIVILIAN":
@@ -599,9 +652,8 @@ class WildfireInterruptEnv:
                     u.diverted_to_false_alarm_steps += 1
 
         if m.skill == "MOVE_TO":
-            self._astar_move(u, tx, ty)
-            u.last_exec_action = f"MOVE_TO({tx},{ty})"
-            if cheb((u.x, u.y), (tx, ty)) <= 1:
+            self._advance_macro(u, (tx, ty), "MOVE_TO")
+            if m.status == "RUNNING" and cheb((u.x, u.y), (tx, ty)) <= 1:
                 m.status = "COMPLETED"
                 self._add_interrupt(uid, "MACRO_COMPLETED")
             return
@@ -641,7 +693,11 @@ class WildfireInterruptEnv:
                 m.status = "BLOCKED"; m.note = "only_bulldozer_cuts"
                 self._add_interrupt(uid, "MACRO_BLOCKED")
                 return
-            near_regs = [r for r in self.regions.values() if cheb(r.center, (tx, ty)) <= 6]
+            if not self.same_river_side(u.x, tx):
+                self._block_motion(u, "unreachable_river")
+                return
+            near_regs = [r for r in self.regions.values()
+                         if cheb(r.center, (tx, ty)) <= 6 and self.same_river_side(tx, r.center[0])]
             reg = min(near_regs, key=lambda r: cheb(r.center, (tx, ty))) if near_regs else None
             req_cuts = reg.bulldozer_required_cuts if reg else m.count
             if reg and reg.bulldozer_cuts_count >= req_cuts:
@@ -653,7 +709,8 @@ class WildfireInterruptEnv:
             for dy in range(-5, 6):
                 for dx in range(-5, 6):
                     cx, cy = tx + dx, ty + dy
-                    if self.in_bounds(cx, cy) and self.terrain[cy][cx] in (FOREST, DENSE_FUEL) and (cx, cy) not in self.fires:
+                    if (self.in_bounds(cx, cy) and self.terrain[cy][cx] in (FOREST, DENSE_FUEL)
+                            and (cx, cy) not in self.fires and self.same_river_side(tx, cx)):
                         d = cheb((u.x, u.y), (cx, cy))
                         if d < best_d:
                             best_d, best_t = d, (cx, cy)
@@ -662,11 +719,15 @@ class WildfireInterruptEnv:
                 self._add_interrupt(uid, "MACRO_BLOCKED")
                 return
             if cheb((u.x, u.y), best_t) > 1:
-                self._astar_move(u, best_t[0], best_t[1])
-                u.last_exec_action = f"CUT_MOVE({best_t[0]},{best_t[1]})"
+                self._advance_macro(u, best_t, "CUT_MOVE")
             else:
                 self.terrain[best_t[1]][best_t[0]] = FIREBREAK
                 self.trees_cut += 1
+                m.stalled_steps = 0
+                m.cuts_done += 1
+                if reg is None and m.cuts_done >= req_cuts:
+                    m.status = "COMPLETED"
+                    self._add_interrupt(uid, "MACRO_COMPLETED")
                 u.last_exec_action = f"CUT_FIREBREAK({best_t[0]},{best_t[1]})"
                 if reg:
                     reg.bulldozer_cuts_count += 1
@@ -682,24 +743,28 @@ class WildfireInterruptEnv:
                 m.status = "BLOCKED"; m.note = "cannot_spray"
                 self._add_interrupt(uid, "MACRO_BLOCKED")
                 return
-            near_regs = [r for r in self.regions.values() if cheb(r.center, (tx, ty)) <= 7 and not r.is_hidden_report_region]
+            near_regs = [r for r in self.regions.values()
+                         if cheb(r.center, (tx, ty)) <= 7 and not r.is_hidden_report_region and
+                         (UNIT_SPECS[u.role]["flying"] or self.same_river_side(u.x, r.center[0]))]
             reg = min(near_regs, key=lambda r: cheb(r.center, (tx, ty))) if near_regs else None
 
             if u.water <= 0:
                 wpos = self._nearest_water_or_shelter(u.x, u.y, u.role)
                 if cheb((u.x, u.y), wpos) <= 1:
                     u.water = UNIT_SPECS[u.role]["water_cap"]
+                    m.stalled_steps, m.note = 0, ""
                     u.last_exec_action = "REFILL_WATER"
                 else:
-                    self._astar_move(u, wpos[0], wpos[1])
-                    u.last_exec_action = f"MOVE_REFILL({wpos[0]},{wpos[1]})"
+                    self._advance_macro(u, wpos, "MOVE_REFILL")
                 return
 
-            z_fires = self.active_surface_fires(reg.region_id) if reg else [p for p in self.fires if cheb(p, (tx, ty)) <= 7]
+            z_fires = self.active_surface_fires(reg.region_id) if reg else [
+                p for p in self.fires if cheb(p, (tx, ty)) <= 7 and
+                (UNIT_SPECS[u.role]["flying"] or self.same_river_side(u.x, p[0]))
+            ]
             if not z_fires:
                 if cheb((u.x, u.y), (tx, ty)) > UNIT_SPECS[u.role]["vision"]:
-                    self._astar_move(u, tx, ty)
-                    u.last_exec_action = f"MOVE_TO_FIRE({tx},{ty})"
+                    self._advance_macro(u, (tx, ty), "MOVE_TO_FIRE", reach=UNIT_SPECS[u.role]["vision"])
                     return
                 if reg and reg.hidden_hotspots:
                     m.status = "BLOCKED"
@@ -716,7 +781,7 @@ class WildfireInterruptEnv:
 
             if reg and reg.crown_shielded and all(self.fires[p] <= 1 for p in z_fires) and len(z_fires) <= 1:
                 if cheb((u.x, u.y), z_fires[0]) > 2:
-                    self._astar_move(u, z_fires[0][0], z_fires[0][1])
+                    self._advance_macro(u, z_fires[0], "MOVE_TO_FIRE", reach=2)
                     return
                 m.status = "BLOCKED"
                 m.note = f"crown_fire_shielded_requires_bulldozer_fuelbreak:{reg.region_id}"
@@ -727,6 +792,7 @@ class WildfireInterruptEnv:
             cand_f = ([p for p in z_fires if self.fires[p] > 1] or z_fires) if (reg and reg.crown_shielded) else z_fires
             target_f = min(cand_f, key=lambda p: cheb((u.x, u.y), p))
             if cheb((u.x, u.y), target_f) <= 2:
+                m.stalled_steps, m.note = 0, ""
                 u.water = max(0, u.water - 1)
                 min_floor = 1 if (reg and reg.crown_shielded and len(z_fires) == 1) else 0
                 self.fires[target_f] = max(min_floor, self.fires[target_f] - 1)
@@ -741,8 +807,7 @@ class WildfireInterruptEnv:
                         u.local_scan_log.append(f"t={self.step_num}:EXTINGUISHED:{rid}@({tx},{ty})")
                         self._add_interrupt(uid, "MACRO_COMPLETED")
             else:
-                self._astar_move(u, target_f[0], target_f[1])
-                u.last_exec_action = f"MOVE_TO_FIRE({target_f[0]},{target_f[1]})"
+                self._advance_macro(u, target_f, "MOVE_TO_FIRE", reach=2)
             return
 
         if m.skill in ("EVACUATE_ZONE", "AIRLIFT_EVAC"):
@@ -793,8 +858,7 @@ class WildfireInterruptEnv:
                         m.status = "COMPLETED"
                         self._add_interrupt(uid, "MACRO_COMPLETED")
                     else:
-                        self._astar_move(u, rpad[0], rpad[1])
-                        u.last_exec_action = f"CARRY_TO_STAGING({rpad[0]},{rpad[1]})"
+                        self._advance_macro(u, rpad, "CARRY_TO_STAGING")
                     return
 
                 sh = c0.target_shelter
@@ -809,14 +873,12 @@ class WildfireInterruptEnv:
                     m.status = "COMPLETED"
                     self._add_interrupt(uid, "MACRO_COMPLETED")
                 else:
-                    self._astar_move(u, sh[0], sh[1])
-                    u.last_exec_action = f"CARRY_TO_SHELTER({sh[0]},{sh[1]})"
+                    self._advance_macro(u, sh, "CARRY_TO_SHELTER")
                 return
 
             if not vis_wait:
                 if cheb((u.x, u.y), (tx, ty)) > 2 and (u.role == "HELICOPTER" or self.same_river_side(u.x, tx)):
-                    self._astar_move(u, tx, ty)
-                    u.last_exec_action = f"MOVE_TO_EVAC({tx},{ty})"
+                    self._advance_macro(u, (tx, ty), "MOVE_TO_EVAC", reach=2)
                     return
                 m.status = "COMPLETED"
                 m.note = "no_visible_waiting_civilians"
@@ -828,6 +890,7 @@ class WildfireInterruptEnv:
             claimed_civs.add(tgt_c.civ_id)
 
             if cheb((u.x, u.y), (tgt_c.x, tgt_c.y)) <= 1:
+                m.stalled_steps, m.note = 0, ""
                 tgt_c.state = "carried"
                 tgt_c.carrier_id = uid
                 if tgt_c.pickup_step is None:
@@ -838,8 +901,9 @@ class WildfireInterruptEnv:
                     u.carrying_pax.append(tgt_c.civ_id)
                 u.last_exec_action = f"PICKUP({tgt_c.civ_id})"
             else:
-                self._astar_move(u, tgt_c.x, tgt_c.y)
-                u.last_exec_action = f"MOVE_TO_CIV({tgt_c.civ_id})"
+                self._advance_macro(u, (tgt_c.x, tgt_c.y), "MOVE_TO_CIV")
+                if m.status == "RUNNING":
+                    u.last_exec_action = f"MOVE_TO_CIV({tgt_c.civ_id})"
 
     # ------------------------------------------------------------------
     # World Tick Advancement & Events
