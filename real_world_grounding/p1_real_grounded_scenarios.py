@@ -3,7 +3,7 @@
 
 Empirically grounded in 34,622 US NIMS wildfire incidents & 182,826 daily sitreps (1999-2020):
 
-Type 1 — Late-Game Containment Breach / Re-ignition (ICS-209: 13.35% setback, median -35% drop, 9.46% late surge):
+Type 1 — Late-Game Containment Breach / Re-ignition (ICS-209: 8.10% setback, median 21 percentage point drop, 9.46% late surge):
   1. WF_Real_L3_ContainmentBreach16       (16u, 4 fronts): NW crown breach + SE spotting + east evac
   2. WF_Real_L3_ContainmentBreachEast16   (16u, 4 fronts): NE east-bank crown breach + SW spotting + west/east evac
   3. WF_Real_L3_ContainmentBreachWest20   (20u, 5 fronts): 5-front perimeter + late Mid crown breach + SE re-ignition

@@ -13,7 +13,9 @@ Outputs:
 """
 from __future__ import annotations
 
+import argparse
 import csv
+import os
 import glob
 import json
 import math
@@ -21,7 +23,7 @@ import re
 import statistics
 from collections import Counter, defaultdict
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 RAW_ROOT = Path("/data/gzy/bench/real_world_datasets")
 OUT_PATH = Path(__file__).resolve().parent / "distilled_priors.json"
@@ -61,8 +63,21 @@ def _pctiles(vals: List[float]) -> Dict[str, float]:
     }
 
 
+def _containment(value: Any) -> Optional[float]:
+    """A reported zero is a measurement. Missing and invalid readings are unknown."""
+    try:
+        pct = float(value)
+    except (TypeError, ValueError):
+        return None
+    return pct if math.isfinite(pct) and 0 <= pct <= 100 else None
+
+
+def _containment_drop(previous: Optional[float], current: Optional[float]) -> bool:
+    return previous is not None and current is not None and previous >= 15 and current < previous - 5
+
+
 def distill_ics209_plus() -> Dict[str, Any]:
-    wf_dir = RAW_ROOT / "ics209_plus" / "ics209plus-wildfire"
+    wf_dir = Path(os.environ.get("ICS209_DIR", RAW_ROOT / "ics209_plus" / "ics209plus-wildfire"))
     inc_path = wf_dir / "ics209-plus-wf_incidents_1999to2020.csv"
     sit_path = wf_dir / "ics209-plus-wf_sitreps_1999to2020.csv"
     cplx_path = wf_dir / "ics209-plus-wf_complex_associations_1999to2020.csv"
@@ -139,6 +154,7 @@ def distill_ics209_plus() -> Dict[str, Any]:
     evac_sitreps = 0
 
     # Track per-incident sequence of (doy, pct_contained, new_acres, fb_extreme_or_crown, evac)
+    invalid_containment = 0
     inc_seq: Dict[str, List[tuple]] = defaultdict(list)
 
     # Narrative operational bottleneck mining (CRIT_RES_NEEDS_NARR + MAJOR_PROBLEMS + WEATHER_CONCERNS_NARR)
@@ -174,7 +190,8 @@ def distill_ics209_plus() -> Dict[str, Any]:
 
             iid = row.get("INCIDENT_ID", "")
             doy = _f(row.get("REPORT_DOY"))
-            pct = _f(row.get("PCT_CONTAINED_COMPLETED"))
+            pct = _containment(row.get("PCT_CONTAINED_COMPLETED"))
+            invalid_containment += int(pct is None)
             new_ac = _f(row.get("NEW_ACRES"))
             esc = _b(row.get("FB_CROWNING")) or _b(row.get("FB_EXTREME")) or _b(row.get("FB_WIND_DRIVEN"))
             if iid:
@@ -214,10 +231,11 @@ def distill_ics209_plus() -> Dict[str, Any]:
                 first_evac = idx / T
             if idx > 0:
                 prev_pct = seq[idx - 1][1]
-                if 15.0 <= prev_pct <= 100.0 and 0.0 <= pct <= 100.0 and pct < prev_pct - 5.0:
+                # Retain missing rows so comparisons never skip an unknown observation.
+                if _containment_drop(prev_pct, pct):
                     had_drop = True
                     containment_drop_magnitudes.append(prev_pct - pct)
-                if 30.0 <= prev_pct <= 100.0 and new_ac >= 1000.0:
+                if prev_pct is not None and prev_pct >= 30.0 and new_ac >= 1000.0:
                     had_late_surge = True
         if had_drop:
             incs_with_containment_drop += 1
@@ -253,6 +271,10 @@ def distill_ics209_plus() -> Dict[str, Any]:
         "road_closure_sitreps_pct": round(100.0 * road_closure_sitreps / max(1, n_sitreps), 2),
         "area_closure_sitreps_pct": round(100.0 * area_closure_sitreps / max(1, n_sitreps), 2),
         "containment_reversal_setback": {
+            "definition": "At least 3 reports, adjacent valid readings in REPORT_DOY order, previous >=15%, drop >5 percentage points.",
+            "eligible_incidents": multi_day_incs,
+            "incidents_with_drop": incs_with_containment_drop,
+            "missing_or_invalid_percent_reports": invalid_containment,
             "incidents_with_5pct_plus_drop_pct": round(100.0 * incs_with_containment_drop / max(1, multi_day_incs), 2),
             "drop_magnitude_pct_points": _pctiles(containment_drop_magnitudes),
             "late_surge_after_30pct_contained_pct": round(100.0 * late_surge_incs / max(1, multi_day_incs), 2),
@@ -500,13 +522,20 @@ def distill_agenticpay() -> Dict[str, Any]:
 
 
 def main() -> None:
-    priors = {
-        "ics209_plus_wildfire": distill_ics209_plus(),
-        "casino_negotiation": distill_casino(),
-        "craigslist_bargain": distill_craigslist(),
-        "agentleak_privacy": distill_agentleak(),
-        "agenticpay_commerce": distill_agenticpay(),
-    }
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--wildfire-only", action="store_true", help="Refresh ICS-209 without touching other datasets")
+    args = ap.parse_args()
+    if args.wildfire_only:
+        priors = json.loads(OUT_PATH.read_text(encoding="utf-8")) if OUT_PATH.exists() else {}
+        priors["ics209_plus_wildfire"] = distill_ics209_plus()
+    else:
+        priors = {
+            "ics209_plus_wildfire": distill_ics209_plus(),
+            "casino_negotiation": distill_casino(),
+            "craigslist_bargain": distill_craigslist(),
+            "agentleak_privacy": distill_agentleak(),
+            "agenticpay_commerce": distill_agenticpay(),
+        }
     OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     OUT_PATH.write_text(json.dumps(priors, indent=2, ensure_ascii=False), encoding="utf-8")
     print(f"Saved distilled real-world priors -> {OUT_PATH}")

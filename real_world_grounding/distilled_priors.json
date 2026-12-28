@@ -90,15 +90,19 @@
     "road_closure_sitreps_pct": 9.94,
     "area_closure_sitreps_pct": 9.98,
     "containment_reversal_setback": {
-      "incidents_with_5pct_plus_drop_pct": 13.35,
+      "definition": "At least 3 reports, adjacent valid readings in REPORT_DOY order, previous >=15%, drop >5 percentage points.",
+      "eligible_incidents": 17688,
+      "incidents_with_drop": 1433,
+      "missing_or_invalid_percent_reports": 13421,
+      "incidents_with_5pct_plus_drop_pct": 8.1,
       "drop_magnitude_pct_points": {
-        "n": 3837,
-        "mean": 47.908,
-        "p25": 17.0,
-        "p50": 35.0,
-        "p75": 90.0,
-        "p90": 100.0,
-        "p95": 100.0,
+        "n": 2546,
+        "mean": 31.371,
+        "p25": 13.0,
+        "p50": 21.0,
+        "p75": 40.0,
+        "p90": 70.0,
+        "p95": 95.0,
         "max": 100.0
       },
       "late_surge_after_30pct_contained_pct": 9.46
