@@ -35,7 +35,7 @@ from langgraph.graph import END, StateGraph  # type: ignore
 
 from wildfire_bench.scenarios import make_scenario as make_p1_scenario
 from wildfire_bench.topology import WildfireCommGraph
-from wildfire_bench.eval_llm import ROLE_SKILL_DOCS as P1_ROLE_DOCS
+from wildfire_bench.eval_llm import ROLE_SKILL_DOCS as P1_ROLE_DOCS, map_primer
 
 from coopetition_bench.scenarios import make_scenario as make_p2_scenario
 from coopetition_bench.topology import CoopetitionCommGraph
@@ -46,21 +46,17 @@ from coopetition_bench.eval_llm import OPP_MODE_MAP, ROLE_SKILL_DOCS as P2_ROLE_
 from baselines.llm_client import OpenAICompatClient, sanitize_macro
 
 
-P1_SUPERVISOR_PRIMER = """You are the Centralized Incident Supervisor (LangGraph Supervisor) coordinating a team of autonomous wildfire units on a 48x48 grid under Strict Fog-of-War and Event-Interrupt Macro Control.
+P1_SUPERVISOR_PRIMER = """You are the Centralized Incident Supervisor (LangGraph Supervisor) coordinating a team of autonomous wildfire units on the incident grid under Strict Fog-of-War and Event-Interrupt Macro Control.
 
 World Mechanics (exact objective physics):
 1. Macro Execution: Assigning a skill runs automatically across ticks until completion, blockage, or an interrupt wakes the unit. Output `"skill": "KEEP"` to continue a unit's running macro unchanged, or `"skill": "HOLD"` to stand idle.
 2. Each tick, you receive ONLY the local observations (`visible_fires`, `visible_civilians`, `local_scan_log`, `new_messages`) of currently woken units (`woken_units`), plus recent alerts previously reported by woken units. Every movement/action skill requires explicit integer coordinates `(x, y)` from observations or messages.
 3. Allowed role skills (use ONLY these exact skill names for each unit's role):
-   - DRONE: INSPECT_ZONE(x, y) [fly over rivers speed=7 to (x, y) and thermal-scan within dist 3 to surface hidden hotspots]; VERIFY_REPORT(x, y) [fly over rivers speed=7 to (x, y) and inspect unconfirmed smoke report]; KEEP; HOLD
-   - FIREFIGHTER: EXTINGUISH_ZONE(x, y) [move/refill/spray surface fires]; EVACUATE_ZONE(x, y) [deliver civilians to BASE, or stage at riverbank pad (26,24) if river blocks path]; DROP_CIVILIAN [safely release carried civilian at current location to abort/re-task]; KEEP; HOLD
-   - BULLDOZER: CUT_FIREBREAK(x, y, count=2) [cut 2 fuelbreak tiles around crown-shielded fire so water can clear core]; KEEP; HOLD
-   - HELICOPTER: AIRLIFT_EVAC(x, y) [fly over rivers speed=6, carry up to 5 civilians to BASE]; EXTINGUISH_ZONE(x, y) [aerial water drop, auto-refills at water]; DROP_CIVILIAN [safely release carried civilian(s) at current location to abort/re-task]; KEEP; HOLD
-4. Physical Dynamics:
+""" + "".join(f"   - {role}: {docs}\n" for role, docs in P1_ROLE_DOCS.items()) + """4. Physical Dynamics:
    - Zones with subsurface hotspots cannot be fully extinguished until a DRONE scans the zone (`INSPECT_ZONE`).
    - Zones with crown-fuel shielding cannot be fully extinguished by water until a BULLDOZER cuts fuelbreaks around the zone (`CUT_FIREBREAK`).
    - Unconfirmed caller smoke reports may be real hidden fires or harmless false alarms; visual inspection (`VERIFY_REPORT`) reveals the truth.
-   - Ground units cannot cross rivers (`x=24..25`); only flying units (`DRONE`, `HELICOPTER`) can cross rivers.
+   - Ground units cannot cross rivers; only flying units (`DRONE`, `HELICOPTER`) can cross rivers.
 5. Interrupt Communication (`msg_type`, `msg_to`, `msg`): `"NONE"`, `"PASSIVE_FYI"`, or `"URGENT_INTERRUPT"` (immediately wakes target unit next tick).
 
 Respond ONLY with a single compact JSON object mapping `orders` for EVERY woken unit listed in `woken_units`:
@@ -145,6 +141,7 @@ def run_p1_langgraph_supervisor(
     graph = WildfireCommGraph(env.initial_groups, topology_mode="Flat_Broadcast", bridge_uids=env.bridge_uids)
     messages_log: List[Dict[str, Any]] = []
     step_trace: List[Dict[str, Any]] = []
+    system_prompt = map_primer(env, P1_SUPERVISOR_PRIMER)
     # Supervisor memory of past known reports (only from woken agents, zero Fog-of-War cheating)
     supervisor_mem: List[str] = []
 
@@ -158,16 +155,17 @@ def run_p1_langgraph_supervisor(
             reports[uid] = {
                 "reasons": woken[uid],
                 "role": obs["role"],
-                "pos": obs.get("pos"),
+                "pos": obs["xy"],
+                "water": obs["water"],
+                "carrying": obs["carrying"],
                 "active_macro": obs.get("active_macro"),
                 "visible_fires": obs.get("visible_fires"),
                 "visible_civilians": obs.get("visible_civilians"),
-                "visible_regions": obs.get("visible_regions"),
                 "local_scan_log": obs.get("local_scan_log"),
                 "new_messages": obs.get("new_messages"),
             }
             for m in obs.get("new_messages") or []:
-                txt = f"t={env.step_num} [{uid} rx from {m.get('sender')}]: {m.get('text','')}"
+                txt = f"t={m['step']} [{uid} rx from {m['from']}]: {m.get('text','')}"
                 if txt not in supervisor_mem:
                     supervisor_mem.append(txt)
         return {"done": False, "woken": woken, "reports": reports}
@@ -193,7 +191,7 @@ def run_p1_langgraph_supervisor(
         prompt = f"Centralized Supervisor State:\n{json.dumps(payload, ensure_ascii=False)}"
         # Give centralized supervisor slightly higher output budget when dispatching many units simultaneously
         sup_cap = max(client.max_tokens, 4608 if client.enable_thinking else 900)
-        parsed, pt, ct, pf = client.query(P1_SUPERVISOR_PRIMER, prompt, max_tokens=sup_cap)
+        parsed, pt, ct, pf = client.query(system_prompt, prompt, max_tokens=sup_cap)
         orders = parsed.get("orders") if isinstance(parsed.get("orders"), dict) else {}
         if not orders and isinstance(parsed, dict) and any(k in woken for k in parsed):
             orders = parsed
