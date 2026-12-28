@@ -44,7 +44,7 @@ _P2_ARCHIVE_DISTRACTORS = [
 
 def apply_p1_realistic_noise(env: Any, seed: int = 42) -> Any:
     """Inject ICS-209-calibrated operational noise into a Pillar 1 WildfireInterruptEnv without breaking solvability."""
-    from wildfire_bench.engine import DynamicEvent
+    from wildfire_bench.engine import DynamicEvent, RIVER, WATER, cheb
 
     rng = random.Random(seed * 7919 + 17)
     # 1. Add routine weather/logistics background radio traffic to initial briefings (no Zone_ (x,y) pattern!)
@@ -60,9 +60,19 @@ def apply_p1_realistic_noise(env: Any, seed: int = 42) -> Any:
     gids = sorted(env.initial_groups.keys())
     if gids:
         existing_ids = {ev.event_id for ev in env.dynamic_events}
-        # Pick coordinates safely away from active fire centers and river x=24
-        cand_coords = [(20, 6), (28, 42), (20, 42), (28, 6)]
-        rng.shuffle(cand_coords)
+        # Place simulated reports after seed variation using the actual terrain.
+        # Preserve the four original anchor fractions on a 48-cell map.
+        west, east = round(env.width * 5 / 12), round(env.width * 7 / 12)
+        north, south = round(env.height / 8), round(env.height * 7 / 8)
+        anchors = [(west, north), (east, south), (west, south), (east, north)]
+        rng.shuffle(anchors)
+        cand_coords = []
+        fronts = [r.center for r in env.regions.values()]
+        for anchor in anchors[:2]:
+            points = ((x, y) for x in range(env.width) for y in range(env.height)
+                      if env.terrain[y][x] not in (RIVER, WATER) and (x, y) not in env.fires
+                      and (x, y) not in cand_coords and all(cheb((x, y), c) > 4 for c in fronts))
+            cand_coords.append(min(points, key=lambda xy: cheb(xy, anchor)))
         noise_specs = [
             ("ev_noise_smoke_1", 3, "rep_noise_1", "RidgeHaze_Unverified_A", cand_coords[0], gids[0]),
             ("ev_noise_smoke_2", min(9, max(5, env.max_steps // 3)), "rep_noise_2", "ValleyHaze_Unverified_B", cand_coords[1], gids[-1]),
@@ -89,6 +99,15 @@ def apply_p1_realistic_noise(env: Any, seed: int = 42) -> Any:
                     },
                 )
             )
+            if hasattr(env, "compiled_timeline_log"):
+                env.compiled_timeline_log.append({
+                    "event_id": eid, "kind": "UNVERIFIED_REPORT", "t": t_step, "raw_tick": t_step,
+                    "source": None, "time_basis": "simulation_step", "simulation_basis": "synthetic_noise",
+                    "adjustment_steps": 0, "adjustment_reason": None,
+                })
+        env.dynamic_events.sort(key=lambda event: event.trigger_step)
+        if hasattr(env, "compiled_timeline_log"):
+            env.compiled_timeline_log.sort(key=lambda entry: entry["t"])
     env.noise_level = "realistic"
     return env
 

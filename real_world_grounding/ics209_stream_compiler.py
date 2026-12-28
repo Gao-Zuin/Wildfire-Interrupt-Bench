@@ -28,6 +28,7 @@ import re
 import sys
 from collections import defaultdict
 from pathlib import Path
+from threading import Lock
 from typing import Any, Dict, List, Optional, Tuple
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -46,7 +47,6 @@ from wildfire_bench.engine import (
     TrackedCivilian,
     WildfireInterruptEnv,
 )
-from wildfire_bench.scenarios import _apply_wildfire_seed_variation, _fire_cluster, _u
 
 ICS_DIR = Path("/data/gzy/bench/real_world_datasets/ics209_plus/ics209plus-wildfire")
 
@@ -128,6 +128,7 @@ def _safe_land(terrain: List[List[int]], x: int, y: int) -> Tuple[int, int]:
 
 
 def _safe_fire_cluster(terrain: List[List[int]], cx: int, cy: int, count: int = 4, inten: int = 2) -> List[Tuple[int, int, int]]:
+    from wildfire_bench.scenarios import _fire_cluster
     h, w = len(terrain), len(terrain[0])
     cx, cy = _safe_land(terrain, cx, cy)
     cells = []
@@ -148,8 +149,14 @@ class AuthenticICS209CompilerV2:
         self._sr_cache: Dict[str, List[Dict[str, Any]]] = defaultdict(list)
         self._cpx_cache: Dict[str, List[str]] = defaultdict(list)
         self._loaded: set = set()
+        self._load_lock = Lock()
 
     def preload(self, incident_ids: List[str]) -> None:
+        # The registered builders share a compiler across parallel workers.
+        with self._load_lock:
+            self._preload(incident_ids)
+
+    def _preload(self, incident_ids: List[str]) -> None:
         want = set(incident_ids) - self._loaded
         if not want:
             return
@@ -319,6 +326,8 @@ class AuthenticICS209CompilerV2:
         }
 
     def compile_to_env(self, incident_id: str, seed: int = 42) -> WildfireInterruptEnv:
+        from wildfire_bench.scenarios import _apply_wildfire_seed_variation, _u
+
         feat = self.extract_chronological_timeline(incident_id)
         W = H = feat["map_dim"]
         horizon = feat["horizon"]
@@ -655,12 +664,14 @@ class AuthenticICS209CompilerV2:
             spread_interval=max(7, horizon // 6),
             seed=seed,
         )
+        # Take the reference after initial drone vision has surfaced any co-located hotspots.
+        env.initial_fire_cells = len(env.fires)
         env.region_priority_weights = priority_weights  # type: ignore[attr-defined]
         env.real_data_provenance = {  # type: ignore[attr-defined]
             k: v for k, v in feat.items() if k != "raw_events"
         }
         env.compiled_timeline_log = compiled_timeline_log  # type: ignore[attr-defined]
-        return env
+        return _apply_wildfire_seed_variation(env, seed)
 
 
 def get_v2_builders() -> Dict[str, Any]:
@@ -684,7 +695,11 @@ def get_v2_builders() -> Dict[str, Any]:
     ]
     for sid, iid in id_map:
         def _mk(_iid: str = iid):
-            return lambda seed=42: comp.compile_to_env(_iid, seed=seed)
+            def build(seed=42):
+                # One streaming pass over the 300 MB report file for the entire suite.
+                comp.preload(ICONIC_12_HISTORICAL_FIRES)
+                return comp.compile_to_env(_iid, seed=seed)
+            return build
         builders[sid] = _mk()
     return builders
 

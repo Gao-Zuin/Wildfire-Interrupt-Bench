@@ -1666,61 +1666,59 @@ BUILDERS = {
 
 
 def _apply_wildfire_seed_variation(env: WildfireInterruptEnv, seed: int) -> WildfireInterruptEnv:
-    """Apply deterministic, feasibility-preserving spatial variation when seed != 42.
+    """Apply a one-to-one, bank-preserving map permutation at most once.
 
-    Preserves seed=42 bit-for-bit, keeps UnverifiedFalse/UnverifiedReal 50/50 paired on any seed,
-    and preserves shelter (4,24), river barrier x=24..25, and staging pad (26,24).
+    Gluing clipped coordinates together used to erase cells. Reflect/translate
+    rows modulo the available rows, keeping the central supply corridor fixed.
+    River columns and the bank of every cell are invariant.
     """
-    if seed == 42:
+    if seed == 42 or getattr(env, "_spatial_seed", None) == seed:
         return env
+    if env.step_num or hasattr(env, "_spatial_seed"):
+        raise ValueError("Apply spatial variation to a fresh scenario")
     rng = random.Random(seed * 7919 + 31)
-    do_y_flip = bool(rng.randint(0, 1))
+    sign = -1 if rng.randint(0, 1) else 1
     dy = rng.choice([-2, -1, 1, 2])
-    dx = rng.choice([-1, 0, 1])
+    mid = env.height // 2
+    # Rotate the noncentral rows as a single permutation. Reflection about the
+    # center fixes the same row. Neither operation clamps off-map values.
+    rows = [y for y in range(env.height) if y != mid]
+    by_y = {mid: mid}
+    for i, y in enumerate(rows):
+        source = (mid + sign * (y - mid)) % env.height
+        by_y[source] = rows[(i + dy) % len(rows)]
 
     def xf(x: int, y: int) -> Tuple[int, int]:
-        # Keep BASE (4,24), West Staging (5..6,24), River (24..25,*), and East Staging (26,24) invariant
-        if (x, y) in ((4, 24), (5, 24), (6, 24), (26, 24)):
-            return (x, y)
-        ny = (48 - y) if do_y_flip else y
-        if ny != 24:
-            ny = max(2, min(45, ny + dy))
-            if ny == 24:
-                ny = 23 if dy < 0 else 25
-        nx = x
-        if x not in (4, 5, 6, 24, 25, 26):
-            cand = x + dx
-            if 7 <= cand <= 45 and cand not in (24, 25) and (cand < 24) == (x < 24):
-                nx = cand
-        return (nx, ny)
+        if not env.in_bounds(x, y):
+            raise ValueError(f"Out-of-bounds source coordinate {(x, y)}")
+        return x, by_y[y]
 
     def rewrite_text(txt: str) -> str:
         def repl(m: re.Match) -> str:
-            ox, oy = int(m.group(1)), int(m.group(2))
-            nx, ny = xf(ox, oy)
+            x, y = int(m[1]), int(m[2])
+            if not env.in_bounds(x, y):
+                return m[0]
+            nx, ny = xf(x, y)
             return f"({nx},{ny})"
         return re.sub(r"\((\d+)\s*,\s*(\d+)\)", repl, txt)
 
-    # Transform WATER tiles symmetrically
-    new_terrain = [row[:] for row in env.terrain]
-    water_coords = [(x, y) for y in range(48) for x in range(48) if env.terrain[y][x] == WATER]
-    for wx, wy in water_coords:
-        new_terrain[wy][wx] = FOREST
-    for wx, wy in water_coords:
-        nwx, nwy = xf(wx, wy)
-        if new_terrain[nwy][nwx] == FOREST:
-            new_terrain[nwy][nwx] = WATER
-    env.terrain = new_terrain
-
+    terrain = [row[:] for row in env.terrain]
+    for y, row in enumerate(env.terrain):
+        for x, tile in enumerate(row):
+            nx, ny = xf(x, y)
+            terrain[ny][nx] = tile
+    env.terrain = terrain
+    env.shelters = {name: xf(*xy) for name, xy in env.shelters.items()}
     for u in env.units.values():
         u.x, u.y = xf(u.x, u.y)
-
-    new_fires: Dict[Tuple[int, int], int] = {}
-    for (fx, fy), inten in env.fires.items():
-        nfx, nfy = xf(fx, fy)
-        new_fires[(nfx, nfy)] = max(inten, new_fires.get((nfx, nfy), 0))
-    env.fires = new_fires
-    env.fire_region_map = {xf(fx, fy): rid for (fx, fy), rid in env.fire_region_map.items()}
+        u.local_scan_log = [rewrite_text(line) for line in u.local_scan_log]
+        for msg in u.message_history:
+            msg["text"] = rewrite_text(msg["text"])
+    fires = {xf(*xy): value for xy, value in env.fires.items()}
+    if len(fires) != len(env.fires):
+        raise ValueError("Seed transformation merged active fire cells")
+    env.fires = fires
+    env.fire_region_map = {xf(*xy): rid for xy, rid in env.fire_region_map.items()}
 
     for reg in env.regions.values():
         reg.center = xf(reg.center[0], reg.center[1])
@@ -1728,39 +1726,29 @@ def _apply_wildfire_seed_variation(env: WildfireInterruptEnv, seed: int) -> Wild
 
     for civ in env.civilians.values():
         civ.x, civ.y = xf(civ.x, civ.y)
-
-    for u in env.units.values():
-        new_hist = []
-        for msg in u.message_history:
-            m2 = dict(msg)
-            m2["text"] = rewrite_text(m2["text"])
-            new_hist.append(m2)
-        u.message_history = new_hist
-        u.inbox_unread = [dict(m) for m in u.message_history]
+        civ.target_shelter = xf(*civ.target_shelter)
+        if civ.relay_staging is not None:
+            civ.relay_staging = xf(*civ.relay_staging)
 
     for ev in env.dynamic_events:
         p = ev.payload
-        if "center" in p and isinstance(p["center"], list) and len(p["center"]) == 2:
-            cx, cy = xf(int(p["center"][0]), int(p["center"][1]))
-            p["center"] = [cx, cy]
-        if "new_xy" in p and isinstance(p["new_xy"], list) and len(p["new_xy"]) == 2:
-            cx, cy = xf(int(p["new_xy"][0]), int(p["new_xy"][1]))
-            p["new_xy"] = [cx, cy]
+        for key in ("center", "new_xy", "relay_staging", "target_shelter"):
+            if p.get(key) is not None:
+                p[key] = list(xf(*p[key]))
         if "hidden_hotspots" in p:
-            p["hidden_hotspots"] = [list(xf(int(h[0]), int(h[1]))) for h in p["hidden_hotspots"]]
+            p["hidden_hotspots"] = [list(xf(*xy)) for xy in p["hidden_hotspots"]]
         if "cells" in p:
-            p["cells"] = [(xf(int(x), int(y))[0], xf(int(x), int(y))[1], inten) for x, y, inten in p["cells"]]
-        if "civilians" in p and isinstance(p["civilians"], list):
-            for cspec in p["civilians"]:
-                if "x" in cspec and "y" in cspec:
-                    cspec["x"], cspec["y"] = xf(int(cspec["x"]), int(cspec["y"]))
-        if "units" in p and isinstance(p["units"], list):
-            for uspec in p["units"]:
-                if "x" in uspec and "y" in uspec:
-                    uspec["x"], uspec["y"] = xf(int(uspec["x"]), int(uspec["y"]))
+            p["cells"] = [(*xf(x, y), intensity) for x, y, intensity in p["cells"]]
+        for spec in p.get("civilians", []) + p.get("units", []):
+            if "x" in spec and "y" in spec:
+                spec["x"], spec["y"] = xf(spec["x"], spec["y"])
+            for key in ("relay_staging", "target_shelter"):
+                if spec.get(key) is not None:
+                    spec[key] = list(xf(*spec[key]))
         if "alert_text" in p:
             p["alert_text"] = rewrite_text(p["alert_text"])
 
+    env._spatial_seed = seed
     env._update_local_vision(mark_discovery_interrupt=False)
     return env
 

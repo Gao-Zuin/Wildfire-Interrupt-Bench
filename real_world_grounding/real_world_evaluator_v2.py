@@ -24,7 +24,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from wildfire_bench.engine import RIVER, WATER, WildfireInterruptEnv, cheb
+from wildfire_bench.engine import RIVER, STAGING, WATER, WildfireInterruptEnv, cheb
 
 
 def _find_river_x(env: WildfireInterruptEnv) -> Optional[int]:
@@ -45,6 +45,21 @@ def audit_physical_sanity(env: WildfireInterruptEnv) -> Dict[str, Any]:
     """Layer 1: Pure physical legality & reachability audit (zero if/else heuristic assumptions)."""
     issues: List[str] = []
     river_x = _find_river_x(env)
+
+    if env.step_num == 0 and env.axis == "RealWorld_ICS209_V2":
+        # Bounds alone cannot detect clipping that silently merged distinct cells.
+        if len({(u.x, u.y) for u in env.units.values()}) != len(env.units):
+            issues.append("S0: Initial unit locations collide")
+        if set(env.fires) != set(env.fire_region_map):
+            issues.append("S0: Fire grid and region map differ")
+        if len(env.fires) != getattr(env, "initial_fire_cells", len(env.fires)):
+            issues.append("S0: Initial fire count changed during map transformation")
+        mid = env.height // 2
+        pad = next(([x, mid] for x, cell in enumerate(env.terrain[mid])
+                    if cell == STAGING and x > 0 and env.terrain[mid][x-1] == RIVER), None)
+        for c in env.civilians.values():
+            if c.relay_staging is not None and list(c.relay_staging) != pad:
+                issues.append(f"S0: Relay pad mismatch for {c.civ_id}")
 
     # S1: Bounds & passability for all initial and reinforcement units
     all_units_meta: List[Tuple[str, str, int, int, int]] = []  # (uid, role, x, y, join_step)
