@@ -33,6 +33,7 @@ if _MAS_PKGS not in sys.path:
 
 from langgraph.graph import END, StateGraph  # type: ignore
 
+from wildfire_bench.episode_trace import call_record, fallback_decision, trace_step, trace_usage, valid_order
 from real_world_grounding.real_world_evaluator_v2 import historical_result_fields
 from wildfire_bench.scenarios import make_scenario as make_p1_scenario
 from wildfire_bench.topology import WildfireCommGraph
@@ -113,6 +114,7 @@ class _P1GraphState(TypedDict):
     woken: Dict[str, List[str]]
     reports: Dict[str, Any]
     orders: Dict[str, Any]
+    step_calls: List[Dict[str, Any]]
     calls: int
     parse_fails: int
     pt_tot: int
@@ -176,7 +178,7 @@ def run_p1_langgraph_supervisor(
     def incident_supervisor(state: _P1GraphState) -> Dict[str, Any]:
         woken = state["woken"]
         if not woken:
-            return {"orders": {}}
+            return {"orders": {}, "step_calls": []}
         payload = {
             "step": env.step_num,
             "max_steps": env.max_steps,
@@ -198,10 +200,13 @@ def run_p1_langgraph_supervisor(
         orders = parsed.get("orders") if isinstance(parsed.get("orders"), dict) else {}
         if not orders and isinstance(parsed, dict) and any(k in woken for k in parsed):
             orders = parsed
+        valid = any(valid_order(orders.get(uid)) for uid in woken)
+        call = call_record(None, parsed, pt, ct, pf or not valid)
         return {
-            "orders": orders,
+            "orders": orders if call["outcome"] == "ok" else {},
+            "step_calls": [call],
             "calls": state["calls"] + 1,
-            "parse_fails": state["parse_fails"] + (1 if (pf or not orders) else 0),
+            "parse_fails": state["parse_fails"] + int(call["outcome"] == "parse_error"),
             "pt_tot": state["pt_tot"] + pt,
             "ct_tot": state["ct_tot"] + ct,
         }
@@ -217,10 +222,10 @@ def run_p1_langgraph_supervisor(
         cleared_uids: List[str] = []
         for uid in sorted(woken.keys()):
             cmd = orders.get(uid)
-            if not isinstance(cmd, dict) or not cmd.get("skill"):
-                if env.units[uid].active_macro is None:
-                    env.assign_macro(uid, {"skill": "HOLD"})
-                step_decisions[uid] = {"reasons": woken[uid], "skill": "HOLD", "fallback": True}
+            if not valid_order(cmd):
+                outcome = state["step_calls"][0]["outcome"]
+                step_decisions[uid] = fallback_decision(
+                    env, uid, woken[uid], "missing_order" if outcome == "ok" else outcome)
                 cleared_uids.append(uid)
                 continue
             sk_upper = str(cmd.get("skill", "")).upper().strip()
@@ -253,8 +258,7 @@ def run_p1_langgraph_supervisor(
             }
             cleared_uids.append(uid)
         env.clear_wakeup_flags(cleared_uids)
-        env.step_world(graph, woken_count=len(woken), wakeup_reasons=woken)
-        step_trace.append({"step": env.step_num, "woken_count": len(woken), "decisions": step_decisions})
+        step_trace.append(trace_step(env, graph, woken, step_decisions, state["step_calls"] if woken else []))
         return {"done": env.is_done()}
 
     def _route(state: _P1GraphState) -> str:
@@ -271,7 +275,7 @@ def run_p1_langgraph_supervisor(
     app = wf.compile()
 
     final_state = app.invoke(
-        {"done": False, "woken": {}, "reports": {}, "orders": {}, "calls": 0, "parse_fails": 0, "pt_tot": 0, "ct_tot": 0},
+        {"done": False, "woken": {}, "reports": {}, "orders": {}, "step_calls": [], "calls": 0, "parse_fails": 0, "pt_tot": 0, "ct_tot": 0},
         config={"recursion_limit": env.max_steps * 4 + 20},
     )
     ev = env.evaluate_contract()
@@ -286,9 +290,10 @@ def run_p1_langgraph_supervisor(
         "elapsed_sec": round(time.time() - t0, 2),
         "evaluation": ev,
         "comm_summary": graph.summary(),
+        "noise_level": getattr(env, "noise_level", "clean"),
         "llm_usage": {
+            **trace_usage(step_trace),
             "calls": final_state["calls"],
-            "parse_fails": final_state["parse_fails"],
             "prompt_tokens": final_state["pt_tot"],
             "completion_tokens": final_state["ct_tot"],
             "total_tokens": final_state["pt_tot"] + final_state["ct_tot"],

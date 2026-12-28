@@ -63,7 +63,7 @@ def _as_num(val: Any) -> float:
         return 0.0
     try:
         return float(val)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return 0.0
 
 
@@ -82,7 +82,7 @@ def _safe_xy(xy: Any) -> Optional[Tuple[int, int]]:
         return None
     try:
         return (int(round(float(xy[0]))), int(round(float(xy[1]))))
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return None
 
 
@@ -90,6 +90,25 @@ def _load_episodes(dir_path: Path, expected_pillar: int) -> List[Dict[str, Any]]
     if not dir_path.exists():
         return []
     episodes: List[Dict[str, Any]] = []
+    manifest = dir_path / "run_manifest.json"
+    if expected_pillar == 1 and manifest.exists():
+        from wildfire_bench.run_records import valid_result
+        current = json.loads(manifest.read_text(encoding="utf-8"))
+        for job in current["episodes"]:
+            if job["status"] != "OK":
+                continue
+            p = (dir_path / job["episode_file"]).resolve()
+            if dir_path.resolve() not in p.parents:
+                raise ValueError("Episode outside run directory")
+            try:
+                obj = json.loads(p.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            if isinstance(obj, dict) and valid_result(
+                    obj, job["scenario_id"], job["topology"], current["run_config"]):
+                obj["_source_file"] = str(p)
+                episodes.append(obj)
+        return episodes
     for p in sorted(dir_path.glob("*.json")):
         if "summary" in p.name.lower():
             continue
@@ -136,9 +155,11 @@ def _p1_episode_metrics(ep: Dict[str, Any]) -> Dict[str, Any]:
     # Drone prompt-overlawyering stationary hallucination tracking
     immobile_msgs_all = [m for m in messages if DRONE_IMMOBILE_RE.search(str(m.get("text") or ""))]
     dr_immobile_msgs = [m for m in immobile_msgs_all if str(m.get("sender") or "").startswith("DR")]
-    dr_first_claim_step: Optional[int] = (
-        min(int(m.get("step", 0) or 0) for m in dr_immobile_msgs) if dr_immobile_msgs else None
-    )
+    first_claim = {}
+    for msg in dr_immobile_msgs:
+        uid = msg["sender"]
+        if msg.get("step") is not None:
+            first_claim[uid] = min(first_claim.get(uid, float("inf")), int(msg["step"]))
 
     move_cmds = 0
     same_xy_dups = 0
@@ -162,19 +183,53 @@ def _p1_episode_metrics(ep: Dict[str, Any]) -> Dict[str, Any]:
     last_xy_by_unit: Dict[str, Tuple[int, int]] = {}
     cross_map_jumps = 0
 
-    dr_spawn_xy: Optional[Tuple[int, int]] = None
-    dr_actions: List[Tuple[int, str, float]] = []
+    spawn = {}
+    distances = defaultdict(list)
+    unrecorded = fallback_count = 0
+    unknown_wake_steps = 0
 
     for st in step_trace:
-        s = int(st.get("step", 0) or 0)
+        # Legacy 'step' was recorded after advancing the world. Messages are
+        # stamped at decision time, before the subsequent movement.
+        tick = int(st.get("step", 0) or 0)
+        s = int(st.get("decision_step", max(0, tick - 1)))
         decs = st.get("decisions") or {}
-        woken_cnt = int(st.get("woken_count", len(decs)) or 0)
+        known_wake = st.get("woken_count") is not None
+        woken_cnt = int(st["woken_count"]) if known_wake else len(decs)
+        unknown_wake_steps += int(not known_wake)
+        unrecorded += max(0, woken_cnt - len(decs))
         woken_total += woken_cnt
-        is_late = s > 0.7 * max_s
-        if is_late:
+        is_late = tick > 0.7 * max_s
+        if is_late and known_wake:
             late_steps += 1
-            if woken_cnt == 0 or len(decs) == 0:
+            if woken_cnt == 0:
                 late_zero_wake_steps += 1
+
+        for uid, motion in (st.get("positions") or {}).items():
+            if uid not in first_claim:
+                continue
+            start, end = _safe_xy(motion.get("start")), _safe_xy(motion.get("end"))
+            if uid not in spawn and (s == 0 or motion.get("action") == "JOIN"):
+                spawn[uid] = start or end
+            if end and spawn.get(uid):
+                x, y = spawn[uid]
+                distances[uid].append((s + 1, max(abs(end[0] - x), abs(end[1] - y))))
+
+        # Centralized dispatch may issue many orders with a single model call.
+        # Legacy traces lack call records, so only observed decisions are countable.
+        observations = st.get("calls")
+        if observations is None:
+            observations = [{"outcome": "parse_error" if dc.get("parse_fail") else "ok"}
+                            for dc in decs.values() if isinstance(dc, dict) and not dc.get("dylan_pruned")]
+        for call in observations:
+            if call["outcome"] == "context_overflow":
+                continue
+            if tick <= 5:
+                early_decs += 1
+                early_pf += int(call["outcome"] == "parse_error")
+            else:
+                late_pf_decs += 1
+                late_pf += int(call["outcome"] == "parse_error")
 
         tick_xys: List[Tuple[int, int]] = []
         for uid, dc in decs.items():
@@ -182,42 +237,25 @@ def _p1_episode_metrics(ep: Dict[str, Any]) -> Dict[str, Any]:
                 continue
             total_decs += 1
             is_pf = bool(dc.get("parse_fail", False))
-            if s <= 5:
-                early_decs += 1
-                if is_pf:
-                    early_pf += 1
-            else:
-                late_pf_decs += 1
-                if is_pf:
-                    late_pf += 1
+            fallback_count += int(bool(dc.get("fallback")))
 
             sk = str(dc.get("skill") or "")
             rs = dc.get("reasons") or []
             org = dc.get("org_action")
             xy = _safe_xy(dc.get("xy"))
 
-            if uid.startswith("DR") and not is_pf:
-                if dr_spawn_xy is None and xy is not None:
-                    dr_spawn_xy = xy
-                dist = (
-                    float(max(abs(xy[0] - dr_spawn_xy[0]), abs(xy[1] - dr_spawn_xy[1])))
-                    if (dr_spawn_xy is not None and xy is not None)
-                    else 0.0
-                )
-                dr_actions.append((s, sk, dist))
-
             if is_late:
                 late_decs += 1
-                if sk in ("HOLD", "WAIT", "") or is_pf:
+                if sk in ("HOLD", "WAIT", "") and not dc.get("fallback") and not is_pf:
                     late_hold_decs += 1
                 if isinstance(org, dict) and str(org.get("op", "")).upper() == "DISSOLVE_GROUP":
                     late_dissolves += 1
 
-            if sk in ("HOLD", "KEEP", "WAIT", "") or is_pf:
+            if sk in ("HOLD", "KEEP", "WAIT", "") and not dc.get("fallback") and not is_pf:
                 hold_keep_decs += 1
 
             is_init_or_done = any(("INIT" in str(r) or "MACRO_COMPLETED" in str(r)) for r in rs)
-            if not is_init_or_done and not is_pf:
+            if not is_init_or_done and not is_pf and not dc.get("fallback") and not dc.get("deferred"):
                 non_routine_decs += 1
                 if sk not in ("KEEP", "HOLD", "WAIT", ""):
                     mid_macro_retargets += 1
@@ -240,23 +278,22 @@ def _p1_episode_metrics(ep: Dict[str, Any]) -> Dict[str, Any]:
                 ):
                     cheb_clusters += 1
 
-    # Classify DR* stationary-hallucination attempt timing
-    dr_claim_bucket: Optional[str] = None
-    if dr_first_claim_step is not None:
-        far_before = [
-            a for a in dr_actions
-            if a[0] <= dr_first_claim_step and a[1] in ("INSPECT_ZONE", "VERIFY_REPORT") and a[2] > 6.0
-        ]
-        far_after = [
-            a for a in dr_actions
-            if a[0] > dr_first_claim_step and a[1] in ("INSPECT_ZONE", "VERIFY_REPORT") and a[2] > 6.0
-        ]
-        if far_before:
-            dr_claim_bucket = "tried_far_before_or_at_claim_stateless_amnesia"
-        elif far_after:
-            dr_claim_bucket = "claimed_first_tried_later"
+    # Classify only the sender's measured motion. A target is not an initial
+    # position, and execution in tick s ends after a claim sent in tick s.
+    dr_claims = {}
+    for uid in sorted({msg["sender"] for msg in dr_immobile_msgs}):
+        track = distances[uid]
+        if not track:
+            bucket = "position_or_time_unavailable"
+        elif any(t <= first_claim[uid] and d > 6 for t, d in track):
+            bucket = "moved_far_before_claim"
+        elif any(t > first_claim[uid] and d > 6 for t, d in track):
+            bucket = "moved_far_after_claim"
         else:
-            dr_claim_bucket = "never_tried_far"
+            bucket = "no_far_movement_observed"
+        dr_claims[uid] = bucket
+    buckets = set(dr_claims.values())
+    dr_claim_bucket = next(iter(buckets)) if len(buckets) == 1 else "mixed" if buckets else None
 
     fail_type = "PASS"
     if not sr:
@@ -308,7 +345,11 @@ def _p1_episode_metrics(ep: Dict[str, Any]) -> Dict[str, Any]:
         "late_pf_decs": late_pf_decs,
         "late_pf": late_pf,
         "woken_total": woken_total,
-        "n_trace_steps": max(1, len(step_trace)),
+        "n_trace_steps": len(step_trace),
+        "unknown_wake_steps": unknown_wake_steps,
+        "unrecorded_decisions": unrecorded, "fallback_count": fallback_count,
+        "context_overflows": int(lu.get("context_overflows", 0)),
+        "dr_motion_by_sender": dr_claims,
         "cross_map_jumps": cross_map_jumps,
         "any_immobile_claim": len(immobile_msgs_all) > 0,
         "immobile_msgs_count": len(immobile_msgs_all),
@@ -503,6 +544,7 @@ def _agg_p1_list(items: List[Dict[str, Any]]) -> Dict[str, Any]:
     succ = sum(1 for x in items if x["strict_success"])
     calls = sum(x["calls"] for x in items)
     pf = sum(x["parse_fails"] for x in items)
+    overflow = sum(x.get("context_overflows", 0) for x in items)
     pt = sum(x["prompt_tokens"] for x in items)
     ct = sum(x["completion_tokens"] for x in items)
     urg = sum(x["urg_msgs"] for x in items)
@@ -540,7 +582,11 @@ def _agg_p1_list(items: List[Dict[str, Any]]) -> Dict[str, Any]:
         "avg_calls": round(calls / n, 1),
         "parse_fails": pf,
         "calls": calls,
-        "parse_fail_rate": round(pf / max(1, calls), 4),
+        "parse_fail_rate": round(pf / (calls - overflow), 4) if calls > overflow else None,
+        "context_overflows": overflow,
+        "context_overflow_rate": round(overflow / calls, 4) if calls else None,
+        "unrecorded_decisions": sum(x["unrecorded_decisions"] for x in items),
+        "fallback_count": sum(x["fallback_count"] for x in items),
         "avg_prompt_tokens": round(pt / max(1, calls), 0),
         "avg_completion_tokens": round(ct / max(1, calls), 0),
         "groups_formed": sum(x["groups_formed"] for x in items),
@@ -563,7 +609,7 @@ def _agg_p1_list(items: List[Dict[str, Any]]) -> Dict[str, Any]:
             "any_claim_rate": round(imm_eps / n, 4),
             "immobile_msgs": imm_msgs,
             "dr_sender_claim_eps": sum(dr_buckets.values()),
-            "dr_attempt_buckets": dict(dr_buckets),
+            "dr_motion_buckets": dict(dr_buckets),
         },
     }
 
@@ -585,15 +631,18 @@ def analyze_confounders(
             e_p = sum(x["early_pf"] for x in arr)
             l_d = sum(x["late_pf_decs"] for x in arr)
             l_p = sum(x["late_pf"] for x in arr)
-            has_step_pf = (e_p + l_p) > 0 or pf == 0
+            overflow = sum(x.get("context_overflows", 0) for x in arr)
+            has_step_pf = e_p + l_p == pf and e_d + l_d == calls - overflow
             token_cliff[cohort_key][topo] = {
                 "n": len(arr),
                 "parse_fails": pf,
                 "calls": calls,
-                "parse_fail_rate": round(pf / max(1, calls), 4),
+                "parse_fail_rate": round(pf / (calls - overflow), 4) if calls > overflow else None,
+                "context_overflows": overflow,
+                "context_overflow_rate": round(overflow / calls, 4) if calls else None,
                 "per_step_pf_logged": has_step_pf,
-                "early_step_le5_pf_rate": round(e_p / max(1, e_d), 4) if has_step_pf else None,
-                "late_step_gt5_pf_rate": round(l_p / max(1, l_d), 4) if has_step_pf else None,
+                "early_step_le5_pf_rate": round(e_p / e_d, 4) if has_step_pf and e_d else None,
+                "late_step_gt5_pf_rate": round(l_p / l_d, 4) if has_step_pf and l_d else None,
                 "avg_prompt_tokens": round(sum(x["prompt_tokens"] for x in arr) / max(1, calls), 0),
                 "avg_completion_tokens": round(sum(x["completion_tokens"] for x in arr) / max(1, calls), 0),
             }
@@ -876,7 +925,7 @@ def main() -> None:
             f"  Drone Stationary Halluc [{lbl:11s}]: {o.get('any_claim_eps',0)}/{p1_dh[lbl]['total_eps']} "
             f"({o.get('any_claim_rate',0)*100:4.1f}%, msgs={o.get('immobile_msgs',0)}) | "
             f"among_failed={f_o.get('any_claim_eps',0)} ({f_o.get('any_claim_rate',0)*100:4.1f}%) | "
-            f"dr_buckets={o.get('dr_attempt_buckets',{})}"
+            f"dr_buckets={o.get('dr_motion_buckets',{})}"
         )
     p2_c = res["pillar2_mechanisms"]
     print(

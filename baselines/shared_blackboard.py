@@ -17,6 +17,7 @@ import re
 import time
 from typing import Any, Dict, List, Optional, Set, Tuple
 
+from wildfire_bench.episode_trace import call_record, fallback_decision, trace_step, trace_usage, valid_order
 from real_world_grounding.real_world_evaluator_v2 import historical_result_fields
 from wildfire_bench.scenarios import make_scenario as make_p1_scenario
 from wildfire_bench.topology import WildfireCommGraph
@@ -61,13 +62,14 @@ def run_p1_shared_blackboard(
     # Keyed + rolling structured blackboard (capped at 24 latest entries for prompt hygiene)
     bb_topics: Dict[str, Dict[str, Any]] = {}
     bb_log: List[Dict[str, Any]] = []
-    calls = parse_fails = pt_tot = ct_tot = bb_writes = 0
+    calls = pt_tot = ct_tot = bb_writes = 0
     messages_log: List[Dict[str, Any]] = []
     step_trace: List[Dict[str, Any]] = []
 
     while not env.is_done():
         woken = env.get_wakeup_units(force_all=False)
         step_decisions: Dict[str, Any] = {}
+        step_calls = []
         # Mirror ONLY new incoming system/dispatch alerts of woken units onto the global blackboard (no peer duplication!)
         for uid in sorted(woken.keys()):
             obs = env.get_agent_observation(uid, graph)
@@ -98,11 +100,10 @@ def run_p1_shared_blackboard(
             calls += 1
             pt_tot += pt
             ct_tot += ct
-            if pf:
-                parse_fails += 1
-                if env.units[uid].active_macro is None:
-                    env.assign_macro(uid, {"skill": "HOLD"})
-                step_decisions[uid] = {"reasons": reasons, "parse_fail": True}
+            call = call_record(uid, parsed, pt, ct, pf or not valid_order(parsed))
+            step_calls.append(call)
+            if call["outcome"] != "ok":
+                step_decisions[uid] = fallback_decision(env, uid, reasons, call["outcome"])
                 continue
 
             bbw = parsed.get("bb_write")
@@ -129,8 +130,7 @@ def run_p1_shared_blackboard(
             }
 
         env.clear_wakeup_flags(list(woken.keys()))
-        env.step_world(graph, woken_count=len(woken), wakeup_reasons=woken)
-        step_trace.append({"step": env.step_num, "woken_count": len(woken), "decisions": step_decisions})
+        step_trace.append(trace_step(env, graph, woken, step_decisions, step_calls))
 
     ev = env.evaluate_contract()
     cs = graph.summary()
@@ -146,8 +146,10 @@ def run_p1_shared_blackboard(
         "elapsed_sec": round(time.time() - t0, 2),
         "evaluation": ev,
         "comm_summary": cs,
+        "noise_level": getattr(env, "noise_level", "clean"),
         "llm_usage": {
-            "calls": calls, "parse_fails": parse_fails,
+            **trace_usage(step_trace),
+            "calls": calls,
             "prompt_tokens": pt_tot, "completion_tokens": ct_tot, "total_tokens": pt_tot + ct_tot,
         },
         "messages": messages_log,
