@@ -23,6 +23,7 @@ import math
 import time
 from typing import Any, Dict, List, Optional, Set, Tuple
 
+from wildfire_bench.episode_trace import call_record, fallback_decision, trace_step, trace_usage, valid_order
 from real_world_grounding.real_world_evaluator_v2 import historical_result_fields
 from wildfire_bench.scenarios import make_scenario as make_p1_scenario
 from wildfire_bench.topology import WildfireCommGraph
@@ -152,7 +153,7 @@ def run_p1_dylan_importance(
     sys_prompt = P1_BASE_PRIMER + P1_DYLAN_ADDENDUM
 
     contrib_ema: Dict[str, float] = {}
-    calls = parse_fails = pt_tot = ct_tot = pruned_calls = 0
+    calls = pt_tot = ct_tot = pruned_calls = 0
     cohort_sizes: List[int] = []
     messages_log: List[Dict[str, Any]] = []
     step_trace: List[Dict[str, Any]] = []
@@ -165,12 +166,12 @@ def run_p1_dylan_importance(
             cohort_sizes.append(len(selected))
 
         step_decisions: Dict[str, Any] = {}
+        step_calls = []
         # Pruned low-importance agents keep current macro (or HOLD if idle) — DyLAN early stopping
         for uid in pruned:
             pruned_calls += 1
-            if env.units[uid].active_macro is None:
-                env.assign_macro(uid, {"skill": "HOLD"})
-            step_decisions[uid] = {"reasons": woken[uid], "dylan_pruned": True, "importance": scores[uid]}
+            step_decisions[uid] = fallback_decision(env, uid, woken[uid], "pruned")
+            step_decisions[uid].update(dylan_pruned=True, importance=scores[uid])
 
         for uid in selected:
             obs = env.get_agent_observation(uid, graph)
@@ -187,12 +188,12 @@ def run_p1_dylan_importance(
             calls += 1
             pt_tot += pt
             ct_tot += ct
-            if pf:
-                parse_fails += 1
+            call = call_record(uid, parsed, pt, ct, pf or not valid_order(parsed))
+            step_calls.append(call)
+            if call["outcome"] != "ok":
+                step_decisions[uid] = fallback_decision(env, uid, reasons, call["outcome"])
                 contrib_ema[uid] = 0.7 * contrib_ema.get(uid, 0.5)
-                if env.units[uid].active_macro is None:
-                    env.assign_macro(uid, {"skill": "HOLD"})
-                step_decisions[uid] = {"reasons": reasons, "parse_fail": True, "importance": scores[uid]}
+                step_decisions[uid]["importance"] = scores[uid]
                 continue
 
             clean = sanitize_macro(parsed)
@@ -212,8 +213,7 @@ def run_p1_dylan_importance(
             }
 
         env.clear_wakeup_flags(list(woken.keys()))
-        env.step_world(graph, woken_count=len(selected), wakeup_reasons=woken)
-        step_trace.append({"step": env.step_num, "woken_count": len(woken), "selected_count": len(selected), "decisions": step_decisions})
+        step_trace.append(trace_step(env, graph, woken, step_decisions, step_calls, selected_count=len(selected)))
 
     ev = env.evaluate_contract()
     cs = graph.summary()
@@ -229,8 +229,10 @@ def run_p1_dylan_importance(
         "elapsed_sec": round(time.time() - t0, 2),
         "evaluation": ev,
         "comm_summary": cs,
+        "noise_level": getattr(env, "noise_level", "clean"),
         "llm_usage": {
-            "calls": calls, "parse_fails": parse_fails, "dylan_pruned_calls": pruned_calls,
+            **trace_usage(step_trace),
+            "calls": calls, "dylan_pruned_calls": pruned_calls,
             "prompt_tokens": pt_tot, "completion_tokens": ct_tot, "total_tokens": pt_tot + ct_tot,
         },
         "messages": messages_log,

@@ -16,6 +16,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
+from wildfire_bench.run_records import RunBook, run_config, write_json
 from wildfire_bench.scenarios import ALL_16_SCENARIOS, ALL_17_SCENARIOS, ALL_20_SCENARIOS
 from coopetition_bench.scenarios import ALL_11_SCENARIOS, ALL_12_SCENARIOS, ALL_14_SCENARIOS, BARGAIN_SCENARIOS
 from coopetition_bench.oracle_and_gates import get_oracle_return_table
@@ -106,14 +107,24 @@ def main() -> None:
             return out_dir / f"{args.tag}__{mm}__{method}__{sid}__s{args.seed}.json"
         return out_dir / f"{args.tag}__{method}__{sid}__s{args.seed}.json"
 
-    for mm in active_modes:
-        for method in args.methods:
-            for sid in scenarios:
-                fp = _ep_path(method, sid, mm)
-                if args.resume and fp.exists():
-                    results.append(json.loads(fp.read_text(encoding="utf-8")))
-                else:
-                    jobs.append((method, sid, mm))
+    book = None
+    failed = 0
+    if args.pillar == 1:
+        tasks = list(dict.fromkeys((sid, method) for method in args.methods for sid in scenarios))
+        config = run_config(args, "baseline", historical=any(s.startswith("WF_V2_") for s in scenarios),
+                            tag=args.tag, supervisor_cap=args.supervisor_cap)
+        book = RunBook(out_dir, config, tasks, prefix=args.tag, resume=args.resume)
+        results.extend(book.cached.values())
+        jobs = [(method, sid, args.match_mode) for sid, method in tasks if (sid, method) not in book.cached]
+    else:
+        for mm in active_modes:
+            for method in args.methods:
+                for sid in scenarios:
+                    fp = _ep_path(method, sid, mm)
+                    if args.resume and fp.exists():
+                        results.append(json.loads(fp.read_text(encoding="utf-8")))
+                    else:
+                        jobs.append((method, sid, mm))
 
     with ThreadPoolExecutor(max_workers=args.workers) as ex:
         futs = {
@@ -127,12 +138,17 @@ def main() -> None:
             method, sid, mm = futs[fut]
             try:
                 res = fut.result()
+                if book is not None:
+                    book.complete(sid, method, res)
             except Exception as exc:
+                if book is not None:
+                    book.fail(sid, method, exc)
+                    failed += 1
                 print(f"  [ERROR] {method} | {mm} | {sid}: {exc!r}", flush=True)
                 continue
             results.append(res)
-            fp = _ep_path(method, sid, mm)
-            fp.write_text(json.dumps(res, indent=2, ensure_ascii=False), encoding="utf-8")
+            if book is None:
+                write_json(_ep_path(method, sid, mm), res)
             ev, lu = res["evaluation"], res["llm_usage"]
             if args.pillar == 1:
                 print(
@@ -156,7 +172,9 @@ def main() -> None:
             encoding="utf-8",
         )
     else:
-        (out_dir / f"summary__{args.tag}.json").write_text(json.dumps(results, indent=2, ensure_ascii=False), encoding="utf-8")
+        write_json(out_dir / f"summary__{args.tag}.json", results)
+    if failed:
+        raise SystemExit(f"{failed} episode(s) failed. See run_manifest.json.")
 
 
 if __name__ == "__main__":

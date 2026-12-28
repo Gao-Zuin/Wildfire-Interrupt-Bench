@@ -7,14 +7,16 @@ import json
 import os
 import re
 import time
-import urllib.error
-import urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import Any, Dict, List, Tuple
 
 from .scenarios import ALL_11_SCENARIOS, ALL_14_SCENARIOS, ALL_16_SCENARIOS, ALL_17_SCENARIOS, ALL_19_SCENARIOS, ALL_20_SCENARIOS, ALL_7_SCENARIOS, make_scenario
 from .topology import TOPOS_3, TOPOS_4, WildfireCommGraph
+from .episode_trace import (
+    call_record, fallback_decision, query_json, sanitize_fields, trace_step, trace_usage, valid_order,
+)
+from .run_records import RunBook, run_config, write_json
 
 ROLE_SKILL_DOCS = {
     "DRONE": 'INSPECT_ZONE(x, y) [fly over rivers speed=7 to (x, y) and thermal-scan within dist 3 to surface hidden hotspots]; VERIFY_REPORT(x, y) [fly over rivers speed=7 to (x, y) and inspect unconfirmed smoke report]; KEEP; HOLD',
@@ -71,20 +73,7 @@ def _parse_json(raw: str) -> Dict[str, Any]:
 
 def _sanitize_macro_fields(cmd: Dict[str, Any]) -> Dict[str, Any]:
     """Coerce malformed LLM coordinate/count strings (e.g. 'null_placeholder') safely."""
-    out = dict(cmd)
-    for k in ("x", "y"):
-        v = out.get(k)
-        if v is not None:
-            try:
-                out[k] = float(v)
-            except (TypeError, ValueError):
-                out[k] = None
-    if "count" in out and out["count"] is not None:
-        try:
-            out["count"] = int(round(float(out["count"])))
-        except (TypeError, ValueError):
-            out["count"] = 2
-    return out
+    return sanitize_fields(cmd)
 
 
 class WildfireBenchmarkRunner:
@@ -131,45 +120,13 @@ class WildfireBenchmarkRunner:
         }
         if "qwen" in self.model.lower():
             payload["chat_template_kwargs"] = {"enable_thinking": use_thinking}
-        req = urllib.request.Request(
-            f"{self.base_url}/chat/completions",
-            data=json.dumps(payload).encode("utf-8"),
-            headers={"Content-Type": "application/json", "Authorization": f"Bearer {self.api_key}"},
-            method="POST",
-        )
-        opener = urllib.request.build_opener(urllib.request.ProxyHandler({})) if ("127.0.0.1" in self.base_url or "localhost" in self.base_url) else urllib.request.build_opener()
-        try:
-            with opener.open(req, timeout=120) as resp:
-                body = json.loads(resp.read().decode("utf-8"))
-        except urllib.error.HTTPError as e:
-            if e.code != 400:
-                raise
-            err_txt = e.read().decode("utf-8", errors="replace")
-            m = re.search(r"maximum context length is (\d+) tokens.*?\((\d+) in the messages", err_txt, flags=re.S)
-            if not m:
-                raise
-            avail = int(m.group(1)) - int(m.group(2)) - 64
-            if avail < 64:
-                return {}, int(m.group(2)), 0, True
-            payload["max_tokens"] = avail
-            req2 = urllib.request.Request(
-                f"{self.base_url}/chat/completions",
-                data=json.dumps(payload).encode("utf-8"),
-                headers={"Content-Type": "application/json", "Authorization": f"Bearer {self.api_key}"},
-                method="POST",
-            )
-            with opener.open(req2, timeout=120) as resp:
-                body = json.loads(resp.read().decode("utf-8"))
-        raw = body["choices"][0]["message"].get("content") or ""
-        parsed = _parse_json(raw)
-        usage = body.get("usage") or {}
-        return parsed, int(usage.get("prompt_tokens", 0)), int(usage.get("completion_tokens", 0)), (not bool(parsed))
+        return query_json(self.base_url, self.api_key, payload, _parse_json, timeout=120)
 
     def run_episode(self, scenario_id: str, topology_mode: str, seed: int = 42, force_poll_all: bool = False, tag: str = "llm") -> Dict[str, Any]:
         t0 = time.time()
         env = make_scenario(scenario_id, seed=seed)
         graph = WildfireCommGraph(env.initial_groups, topology_mode=topology_mode, bridge_uids=env.bridge_uids)
-        calls = parse_fails = pt_tot = ct_tot = thinking_calls = fast_calls = 0
+        calls = pt_tot = ct_tot = thinking_calls = fast_calls = 0
         messages_log: List[Dict[str, Any]] = []
         step_trace: List[Dict[str, Any]] = []
 
@@ -177,6 +134,7 @@ class WildfireBenchmarkRunner:
         while not env.is_done():
             woken = env.get_wakeup_units(force_all=force_poll_all)
             step_decisions: Dict[str, Any] = {}
+            step_calls = []
             for uid in sorted(woken.keys()):
                 obs = env.get_agent_observation(uid, graph)
                 if isinstance(obs.get("message_history"), list) and len(obs["message_history"]) > 24:
@@ -196,11 +154,13 @@ class WildfireBenchmarkRunner:
                 else:
                     fast_calls += 1
                 parsed, pt, ct, pf = self._query(prompt, system_prompt=sys_prompt, think_override=use_think)
-                calls += 1; pt_tot += pt; ct_tot += ct
-                if pf:
-                    parse_fails += 1
-                    if env.units[uid].active_macro is None:
-                        env.assign_macro(uid, {"skill": "HOLD"})
+                calls += 1
+                pt_tot += pt
+                ct_tot += ct
+                call = call_record(uid, parsed, pt, ct, pf or not valid_order(parsed))
+                step_calls.append(call)
+                if call["outcome"] != "ok":
+                    step_decisions[uid] = fallback_decision(env, uid, reasons, call["outcome"])
                     continue
                 org_act = parsed.get("org_action")
                 org_applied = None
@@ -231,8 +191,7 @@ class WildfireBenchmarkRunner:
                 step_decisions[uid] = {"reasons": reasons, "skill": parsed.get("skill"), "xy": [parsed.get("x"), parsed.get("y")], "org_action": org_applied, "msg_type": msg_type, "msg_to": msg_to, "msg": msg_txt}
 
             env.clear_wakeup_flags(list(woken.keys()))
-            env.step_world(graph, woken_count=len(woken), wakeup_reasons=woken)
-            step_trace.append({"step": env.step_num, "woken_count": len(woken), "decisions": step_decisions})
+            step_trace.append(trace_step(env, graph, woken, step_decisions, step_calls))
 
         from real_world_grounding.real_world_evaluator_v2 import historical_result_fields
         ev = env.evaluate_contract()
@@ -241,7 +200,7 @@ class WildfireBenchmarkRunner:
             "tag": tag, "scenario_id": scenario_id, "tier": env.tier, "topology": topology_mode, "seed": seed,
             "noise_level": getattr(env, "noise_level", "clean"),
             "elapsed_sec": round(time.time() - t0, 2), "evaluation": ev, "comm_summary": graph.summary(),
-            "llm_usage": {"calls": calls, "parse_fails": parse_fails, "thinking_calls": thinking_calls, "fast_calls": fast_calls, "prompt_tokens": pt_tot, "completion_tokens": ct_tot, "total_tokens": pt_tot + ct_tot},
+            "llm_usage": {"calls": calls, **trace_usage(step_trace), "thinking_calls": thinking_calls, "fast_calls": fast_calls, "prompt_tokens": pt_tot, "completion_tokens": ct_tot, "total_tokens": pt_tot + ct_tot},
             "messages": messages_log, "step_trace": step_trace,
         }
 
@@ -263,7 +222,7 @@ def main():
     ap.add_argument("--max-tokens", type=int, default=240)
     ap.add_argument("--out-dir", default="runs/default")
     ap.add_argument("--noise-level", choices=["clean", "realistic"], default="clean", help="Operational noise level (clean vs realistic ICS-209 chatter/false-smoke)")
-    ap.add_argument("--resume", action="store_true", help="Skip episodes whose output JSON already exists in --out-dir")
+    ap.add_argument("--resume", action="store_true", help="Reuse validated episodes with the same configuration")
     args = ap.parse_args()
     os.environ["BENCH_NOISE_LEVEL"] = args.noise_level
 
@@ -273,29 +232,33 @@ def main():
         args.base_url, args.model, args.api_key, args.enable_thinking, args.max_tokens,
         adaptive_thinking=args.adaptive_thinking, fast_max_tokens=args.fast_max_tokens,
     )
-    all_jobs = [(sid, topo) for topo in args.topos for sid in args.scenarios]
-    results = []
-    jobs = []
-    for sid, topo in all_jobs:
-        fp = out_dir / f"{args.tag}__{topo}__{sid}__s{args.seed}.json"
-        if args.resume and fp.exists():
-            results.append(json.loads(fp.read_text(encoding="utf-8")))
-        else:
-            jobs.append((sid, topo))
+    all_jobs = list(dict.fromkeys((s, t) for t in args.topos for s in args.scenarios))
+    prefix = args.tag
+    config = run_config(args, "native", historical=any(s.startswith("WF_V2_") for s in args.scenarios),
+                        tag=args.tag, force_poll_all=args.force_poll_all,
+                        adaptive_thinking=args.adaptive_thinking, fast_max_tokens=args.fast_max_tokens)
+    book = RunBook(out_dir, config, all_jobs, prefix=prefix, resume=args.resume)
+    results = list(book.cached.values())
+    jobs = [job for job in all_jobs if job not in book.cached]
+    failed = 0
     with ThreadPoolExecutor(max_workers=args.workers) as ex:
         futs = {ex.submit(runner.run_episode, sid, topo, args.seed, args.force_poll_all, args.tag): (sid, topo) for sid, topo in jobs}
         for fut in as_completed(futs):
             sid, topo = futs[fut]
             try:
                 res = fut.result()
+                book.complete(sid, topo, res)
             except Exception as exc:
+                book.fail(sid, topo, exc)
+                failed += 1
                 print(f"  [ERROR] {topo} | {sid}: {exc!r}", flush=True)
                 continue
             results.append(res)
-            (out_dir / f"{args.tag}__{res['topology']}__{res['scenario_id']}__s{args.seed}.json").write_text(json.dumps(res, indent=2, ensure_ascii=False))
             ev, lu = res["evaluation"], res["llm_usage"]
             print(f"  [{res['topology']:20s}] {res['scenario_id']:32s} | SR={str(ev['strict_success']):5s} Progress={ev['progress']:.2f} Step={ev['step']:2d}/{ev['max_steps']:2d} Calls={lu['calls']:3d}({ev['interrupt_compression_x']:.2f}x)", flush=True)
-    (out_dir / f"summary__{args.tag}.json").write_text(json.dumps(results, indent=2, ensure_ascii=False))
+    write_json(out_dir / f"summary__{prefix}.json", results)
+    if failed:
+        raise SystemExit(f"{failed} episode(s) failed. See run_manifest.json.")
 
 
 if __name__ == "__main__":

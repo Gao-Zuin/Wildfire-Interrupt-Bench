@@ -8,9 +8,9 @@ from __future__ import annotations
 
 import json
 import re
-import urllib.error
-import urllib.request
 from typing import Any, Callable, Dict, Optional, Tuple
+
+from wildfire_bench.episode_trace import query_json, sanitize_fields
 
 
 def parse_json_obj(raw: str) -> Dict[str, Any]:
@@ -32,20 +32,7 @@ def parse_json_obj(raw: str) -> Dict[str, Any]:
 
 
 def sanitize_macro(cmd: Dict[str, Any]) -> Dict[str, Any]:
-    out = dict(cmd) if isinstance(cmd, dict) else {"skill": "HOLD"}
-    for k in ("x", "y"):
-        v = out.get(k)
-        if v is not None:
-            try:
-                out[k] = float(v)
-            except (TypeError, ValueError):
-                out[k] = None
-    if "count" in out and out["count"] is not None:
-        try:
-            out["count"] = int(round(float(out["count"])))
-        except (TypeError, ValueError):
-            out["count"] = 2
-    return out
+    return sanitize_fields(cmd)
 
 
 class OpenAICompatClient:
@@ -86,40 +73,4 @@ class OpenAICompatClient:
         if "qwen" in self.model.lower():
             payload["chat_template_kwargs"] = {"enable_thinking": self.enable_thinking}
 
-        req = urllib.request.Request(
-            f"{self.base_url}/chat/completions",
-            data=json.dumps(payload).encode("utf-8"),
-            headers={"Content-Type": "application/json", "Authorization": f"Bearer {self.api_key}"},
-            method="POST",
-        )
-        opener = (
-            urllib.request.build_opener(urllib.request.ProxyHandler({}))
-            if ("127.0.0.1" in self.base_url or "localhost" in self.base_url)
-            else urllib.request.build_opener()
-        )
-        try:
-            with opener.open(req, timeout=180) as resp:
-                body = json.loads(resp.read().decode("utf-8"))
-        except urllib.error.HTTPError as e:
-            if e.code != 400:
-                raise
-            err_txt = e.read().decode("utf-8", errors="replace")
-            m = re.search(r"maximum context length is (\d+) tokens.*?\((\d+) in the messages", err_txt, flags=re.S)
-            if not m:
-                raise
-            avail = int(m.group(1)) - int(m.group(2)) - 64
-            if avail < 64:
-                return {}, int(m.group(2)), 0, True
-            payload["max_tokens"] = avail
-            req2 = urllib.request.Request(
-                f"{self.base_url}/chat/completions",
-                data=json.dumps(payload).encode("utf-8"),
-                headers={"Content-Type": "application/json", "Authorization": f"Bearer {self.api_key}"},
-                method="POST",
-            )
-            with opener.open(req2, timeout=180) as resp:
-                body = json.loads(resp.read().decode("utf-8"))
-        raw = body["choices"][0]["message"].get("content") or ""
-        parsed = parse_json_obj(raw)
-        usage = body.get("usage") or {}
-        return parsed, int(usage.get("prompt_tokens", 0)), int(usage.get("completion_tokens", 0)), (not bool(parsed))
+        return query_json(self.base_url, self.api_key, payload, parse_json_obj, timeout=180)
