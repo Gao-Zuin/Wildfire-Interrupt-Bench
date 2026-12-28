@@ -23,6 +23,7 @@ import math
 import time
 from typing import Any, Dict, List, Optional, Set, Tuple
 
+from real_world_grounding.real_world_evaluator_v2 import historical_result_fields
 from wildfire_bench.scenarios import make_scenario as make_p1_scenario
 from wildfire_bench.topology import WildfireCommGraph
 from wildfire_bench.eval_llm import SYSTEM_PRIMER as P1_BASE_PRIMER, ROLE_SKILL_DOCS as P1_ROLE_DOCS
@@ -219,6 +220,7 @@ def run_p1_dylan_importance(
     cs["dylan_pruned_calls"] = pruned_calls
     cs["avg_cohort_size"] = round(sum(cohort_sizes) / max(1, len(cohort_sizes)), 2)
     return {
+        **historical_result_fields(env, ev),
         "tag": tag,
         "scenario_id": scenario_id,
         "tier": env.tier,

@@ -234,8 +234,10 @@ class WildfireBenchmarkRunner:
             env.step_world(graph, woken_count=len(woken), wakeup_reasons=woken)
             step_trace.append({"step": env.step_num, "woken_count": len(woken), "decisions": step_decisions})
 
+        from real_world_grounding.real_world_evaluator_v2 import historical_result_fields
         ev = env.evaluate_contract()
         return {
+            **historical_result_fields(env, ev),
             "tag": tag, "scenario_id": scenario_id, "tier": env.tier, "topology": topology_mode, "seed": seed,
             "noise_level": getattr(env, "noise_level", "clean"),
             "elapsed_sec": round(time.time() - t0, 2), "evaluation": ev, "comm_summary": graph.summary(),

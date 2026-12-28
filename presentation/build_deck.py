@@ -218,11 +218,7 @@ def _add_task_catalog_slide(prs, blank, slide_num, kicker, title, subtitle, task
 
 
 def _load_12_fires_table():
-    clean_rows = json.loads((REPO / "runs" / "v2_authentic_llm_nt_s42" / "summary_v2_clean_rescored.json").read_text(encoding="utf-8"))
-    by_sid_c = {}
-    for r in clean_rows:
-        if r.get("status") == "OK":
-            by_sid_c.setdefault(r["scenario_id"], {})[r["arch"]] = r
+    from real_world_grounding.rescore_v2_episodes import verified_table
 
     order = [
         ("WF_V2_AUGUST_COMPLEX_2020_CA_96x96",     "August Complex (2020, CA)",   "96×96 / 30u"),
@@ -238,6 +234,12 @@ def _load_12_fires_table():
         ("WF_V2_Red_Salmon_Complex_2020_CA_48x48", "Red Salmon (2020, CA)",       "48×48 / 17u"),
         ("WF_V2_DIAMOND_CREEK_2017_WA_48x48",      "Diamond Creek (2017, WA)",    "48×48 / 17u"),
     ]
+    by_sid_c = verified_table(
+        REPO / "runs" / "v2_authentic_llm_nt_s42" / "summary_v2_clean.json",
+        [row[0] for row in order],
+        ("Dynamic_Hypergraph", "Flat_Broadcast", "LangGraph_Supervisor"),
+        seed=42, noise_level="clean",
+    )
     out = []
     w_sum = r_sum = hg_sum = fl_sum = lg_sum = 0.0
     for sid, label, scale in order:
@@ -257,7 +259,7 @@ def _load_12_fires_table():
         "48→96 / 17→30u",
         f"{w_sum/n:.1f}",
         f"{r_sum/n:.1f}",
-        f"{hg_sum/n:.1f} (#1)",
+        f"{hg_sum/n:.1f}",
         f"{fl_sum/n:.1f}",
         f"{lg_sum/n:.1f}",
     ])
