@@ -9,6 +9,7 @@ benchmarked directly against Layer-3 Offline Omniscient Witness and Naive Online
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import sys
@@ -27,45 +28,26 @@ from baselines.langgraph_supervisor import run_p1_langgraph_supervisor
 from baselines.shared_blackboard import run_p1_shared_blackboard
 from real_world_grounding.offline_witness_solver import run_offline_omniscient_witness
 from real_world_grounding.real_world_evaluator_v2 import (
-    audit_physical_sanity,
+    audit_physical_sanity, triage_inputs, SCORE_VERSION,
     compute_real_world_triage_score,
 )
 
 
 def _score_live_episode(sid: str, arch: str, base_url: str, model: str, seed: int, max_tokens: int, enable_thinking: bool) -> Dict[str, Any]:
     """Run one live LLM episode and compute exact Layer-2 Triage Score by capturing the final env state."""
-    # Capture final env cleanly via a lightweight monkey-patch hook on evaluate_contract
-    captured_triage: Dict[str, Any] = {}
-    orig_eval = wf_scen.WildfireInterruptEnv.evaluate_contract
-    in_hook = {"active": False}
-
-    def _wrapped_eval(self_env):
-        res = orig_eval(self_env)
-        if not in_hook["active"]:
-            in_hook["active"] = True
-            try:
-                captured_triage.update(compute_real_world_triage_score(self_env))
-            finally:
-                in_hook["active"] = False
-        return res
-
-    wf_scen.WildfireInterruptEnv.evaluate_contract = _wrapped_eval  # type: ignore[method-assign]
-    try:
-        if arch in ("Dynamic_Hypergraph", "Flat_Broadcast", "Siloed_3Hop"):
-            runner = WildfireBenchmarkRunner(base_url, model, "EMPTY", enable_thinking, max_tokens)
-            res = runner.run_episode(sid, arch, seed=seed, tag="v2_authentic")
-        elif arch == "LangGraph_Supervisor":
-            client = OpenAICompatClient(base_url, model, "EMPTY", enable_thinking=enable_thinking, max_tokens=max_tokens)
-            res = run_p1_langgraph_supervisor(sid, client, seed=seed, tag="v2_authentic")
-        elif arch == "Shared_Blackboard":
-            client = OpenAICompatClient(base_url, model, "EMPTY", enable_thinking=enable_thinking, max_tokens=max_tokens)
-            res = run_p1_shared_blackboard(sid, client, seed=seed, tag="v2_authentic")
-        else:
-            raise ValueError(f"Unsupported arch: {arch}")
-    finally:
-        wf_scen.WildfireInterruptEnv.evaluate_contract = orig_eval  # type: ignore[method-assign]
-
-    res["real_world_triage"] = captured_triage
+    if arch in ("Dynamic_Hypergraph", "Flat_Broadcast", "Siloed_3Hop"):
+        runner = WildfireBenchmarkRunner(base_url, model, "EMPTY", enable_thinking, max_tokens)
+        res = runner.run_episode(sid, arch, seed=seed, tag="v2_authentic")
+    elif arch == "LangGraph_Supervisor":
+        client = OpenAICompatClient(base_url, model, "EMPTY", enable_thinking=enable_thinking, max_tokens=max_tokens)
+        res = run_p1_langgraph_supervisor(sid, client, seed=seed, tag="v2_authentic")
+    elif arch == "Shared_Blackboard":
+        client = OpenAICompatClient(base_url, model, "EMPTY", enable_thinking=enable_thinking, max_tokens=max_tokens)
+        res = run_p1_shared_blackboard(sid, client, seed=seed, tag="v2_authentic")
+    else:
+        raise ValueError(f"Unsupported arch: {arch}")
+    if "triage_inputs" not in res:
+        raise ValueError(f"No historical scoring inputs for {sid}")
     return res
 
 
@@ -91,10 +73,16 @@ def main() -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
     summary_rows: List[Dict[str, Any]] = []
 
+    config = {"runner": "v2", "model": args.model, "max_tokens": args.max_tokens,
+              "seed": args.seed, "noise_level": args.noise_level, "score_version": SCORE_VERSION,
+              "enable_thinking": args.enable_thinking,
+              "endpoint_sha256": hashlib.sha256(args.base_url.rstrip("/").encode()).hexdigest()}
+    key = hashlib.sha256(json.dumps(config, sort_keys=True).encode()).hexdigest()[:20]
     for sid in args.scenarios:
         e_chk = wf_scen.make_scenario(sid, seed=args.seed)
         aud = audit_physical_sanity(e_chk)
-        r_wit = run_offline_omniscient_witness(wf_scen.make_scenario(sid, seed=args.seed))
+        e_wit = e_chk.clone_state()
+        r_wit = run_offline_omniscient_witness(e_wit)
         e_rul = wf_scen.make_scenario(sid, seed=args.seed)
         run_oracle_episode(e_rul, "Oracle_Bridge_1Hop")
         r_rul = compute_real_world_triage_score(e_rul)
@@ -106,12 +94,21 @@ def main() -> None:
         )
 
         for arch in args.archs:
-            fp = out_dir / f"v2_{args.noise_level}__{arch}__{sid}__s{args.seed}.json"
+            fp = out_dir / f"v2_{args.noise_level}__{key}__{arch}__{sid}__s{args.seed}.json"
+            res = {}
             if fp.exists():
-                res = json.loads(fp.read_text(encoding="utf-8"))
-            else:
+                try:
+                    res = json.loads(fp.read_text(encoding="utf-8"))
+                except (OSError, ValueError):
+                    pass
+            if not (isinstance(res, dict) and res.get("run_config") == config and
+                    res.get("scenario_id") == sid and res.get("topology") == arch and
+                    res.get("triage_inputs") and res.get("reference_inputs")):
                 try:
                     res = _score_live_episode(sid, arch, args.base_url, args.model, args.seed, args.max_tokens, args.enable_thinking)
+                    res["run_config"] = config
+                    res["reference_inputs"] = {"witness_triage": triage_inputs(e_wit),
+                                               "ifelse_triage": triage_inputs(e_rul)}
                     fp.write_text(json.dumps(res, indent=2, ensure_ascii=False), encoding="utf-8")
                 except Exception as exc:
                     print(f"  [ERROR] {arch:22s}: {exc!r}", flush=True)
@@ -127,6 +124,8 @@ def main() -> None:
             )
             summary_rows.append({
                 "scenario_id": sid,
+                "seed": args.seed, "noise_level": args.noise_level, "episode_file": fp.name,
+                "run_config": config,
                 "map_size": aud["map_size"],
                 "arch": arch,
                 "status": "OK",

@@ -33,6 +33,7 @@ if _MAS_PKGS not in sys.path:
 
 from langgraph.graph import END, StateGraph  # type: ignore
 
+from real_world_grounding.real_world_evaluator_v2 import historical_result_fields
 from wildfire_bench.scenarios import make_scenario as make_p1_scenario
 from wildfire_bench.topology import WildfireCommGraph
 from wildfire_bench.eval_llm import ROLE_SKILL_DOCS as P1_ROLE_DOCS
@@ -275,6 +276,7 @@ def run_p1_langgraph_supervisor(
     )
     ev = env.evaluate_contract()
     return {
+        **historical_result_fields(env, ev),
         "tag": tag,
         "scenario_id": scenario_id,
         "tier": env.tier,

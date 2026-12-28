@@ -1,97 +1,118 @@
 #!/usr/bin/env python3
-"""Rescore all completed historical wildfire episodes with the refactored concise 2-axis + penalty rule.
-
-Formula (0..100, ZERO unearned base floor):
-  Score = max(0, 100 * (0.55 * S_life + 0.45 * S_fire) - P_false)
-    - S_life (55%): on_time_delivered = 1.00, late_delivered = 0.20, undelivered = 0.00
-    - S_fire (45%): priority-weighted (WUI 3.0x, Wild 1.0x) full-clear containment (uncleared = 0.00)
-    - P_false (0..15 pts): zero-based false-alarm diversion penalty
-"""
+"""Recompute historical scores only from versioned, unrounded terminal inputs."""
 from __future__ import annotations
 
+import argparse
 import json
-from collections import defaultdict
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from real_world_grounding.real_world_evaluator_v2 import score_triage_inputs
 
 
-def _parse_frac(s: str) -> tuple[int, int]:
-    a, b = s.split("/")
-    return int(a), int(b)
+def rescore_row(run_dir: Path, row: dict) -> dict:
+    if row.get("status") != "OK":
+        return dict(row)
+    result = dict(row)
+    result["triage_legacy"] = result.pop("triage", None)
+    try:
+        episode = row
+        if "triage_inputs" in row:
+            inputs = row["triage_inputs"]
+        else:
+            path = (run_dir / row["episode_file"]).resolve()
+            if run_dir.resolve() not in path.parents:
+                raise ValueError("Episode outside run directory")
+            episode = json.loads(path.read_text(encoding="utf-8"))
+            if episode["topology"] != row["arch"] or episode.get("run_config") != row.get("run_config"):
+                raise ValueError("Episode belongs to another method or configuration")
+            for key in ("scenario_id", "seed", "noise_level"):
+                if key in episode and row[key] != episode[key]:
+                    raise ValueError(f"Episode {key} mismatch")
+            inputs = episode["triage_inputs"]
+        for key in ("scenario_id", "seed", "noise_level"):
+            if row[key] != inputs[key]:
+                raise ValueError(f"Episode {key} mismatch")
+        if row.get("run_config", {}).get("runner") == "v2" or "reference_inputs" in episode:
+            for field in ("witness_triage", "ifelse_triage"):
+                source = episode["reference_inputs"][field]
+                if any(source[k] != inputs[k] for k in ("scenario_id", "seed", "noise_level")):
+                    raise ValueError(f"Inconsistent {field} inputs")
+                result[field] = score_triage_inputs(source)["triage_score"]
+        result["triage"] = score_triage_inputs(inputs)
+        result["rescore_status"] = "exact"
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, OverflowError) as error:
+        # Rounded category counts cannot reconstruct per-region weights or deadlines.
+        for field in ("witness_triage", "ifelse_triage"):
+            result.pop(field, None)
+        result.update(status="UNSCORABLE", rescore_status="insufficient_or_invalid_inputs",
+                      rescore_error=str(error))
+    return result
 
 
-def rescore_dir(run_dir: Path, in_summary_name: str, out_summary_name: str, ver_by_sid: dict) -> None:
-    rows = json.loads((run_dir / in_summary_name).read_text(encoding="utf-8"))
-    out_rows = []
-    by_arch = defaultdict(list)
+def rescore_dir(run_dir: Path, in_summary_name: str, out_summary_name: str, ver_by_sid=None) -> list:
+    """Keep the run's own control scores. Older callers may still pass ver_by_sid."""
+    source = run_dir / in_summary_name
+    target = run_dir / out_summary_name
+    if source.resolve() == target.resolve():
+        raise ValueError("Write a separate rescored summary")
+    rows = json.loads(source.read_text(encoding="utf-8"))
+    rescored = [rescore_row(run_dir, r) for r in rows]
+    target.write_text(json.dumps(rescored, indent=2, ensure_ascii=False), encoding="utf-8")
+    return rescored
 
-    for r in rows:
-        if r.get("status") != "OK":
-            out_rows.append(r)
+
+def verified_table(summary: Path, expected_scenarios, methods, *, seed, noise_level):
+    """Rescore table cells from their own episodes and reject incomplete or mixed batches."""
+    rows = json.loads(summary.read_text(encoding="utf-8"))
+    table, expected_config = {}, None
+    for row in rows:
+        sid, arch = row["scenario_id"], row["arch"]
+        if sid not in expected_scenarios or arch not in methods:
             continue
-        sid = r["scenario_id"]
-        arch = r["arch"]
-        tr = dict(r["triage"])
-        # Load episode json for exact civ_delivered / civ_total
-        noise_tag = "realistic" if "realistic" in in_summary_name else "clean"
-        ep_path = run_dir / f"v2_{noise_tag}__{arch}__{sid}__s42.json"
-        ev = json.loads(ep_path.read_text(encoding="utf-8")).get("evaluation", {}) if ep_path.exists() else {}
-
-        on_time_f = float(tr.get("lives_on_time_pct", 0.0)) / 100.0
-        civ_tot = int(ev.get("civ_total", 0))
-        civ_del = int(ev.get("civ_delivered", 0))
-        deliv_f = (civ_del / civ_tot) if civ_tot > 0 else on_time_f
-        late_f = max(0.0, deliv_f - on_time_f)
-        s_life = min(1.0, on_time_f + 0.20 * late_f)
-
-        wc, wt = _parse_frac(tr.get("wui_cleared", "0/1"))
-        lc, lt = _parse_frac(tr.get("wilderness_cleared", "0/1"))
-        tot_w = 3.0 * wt + 1.0 * lt
-        clr_w = 3.0 * wc + 1.0 * lc
-        # Strictly cleared full-clear containment (zero partial-suppression bloat!)
-        s_fire = (clr_w / tot_w) if tot_w > 0 else 1.0
-        # If any fire breached deadline (checks.zero_fire_breaches == False) while cleared, reflect mild lateness
-        if ev.get("checks", {}).get("zero_fire_breaches") is False and s_fire > 0:
-            # Conservative lateness adjustment consistent with old/new breach ratio
-            old_wc = float(tr.get("wui_containment_pct", 100.0 * s_fire)) / 100.0
-            s_fire = min(s_fire, max(0.40 * s_fire, old_wc))
-
-        disc_f = float(tr.get("discipline_pct", 100.0)) / 100.0
-        p_false = min(15.0, 15.0 * (1.0 - disc_f))
-        new_score = max(0.0, 100.0 * (0.55 * s_life + 0.45 * s_fire) - p_false)
-
-        nr = dict(r)
-        nr["triage_legacy"] = dict(tr)
-        nr["triage"] = {
-            **tr,
-            "triage_score": round(new_score, 2),
-            "evac_life_safety_pct": round(100.0 * s_life, 1),
-            "wui_containment_pct": round(100.0 * s_fire, 1),
-            "false_alarm_penalty": round(p_false, 2),
-        }
-        if sid in ver_by_sid:
-            nr["witness_triage"] = ver_by_sid[sid]["witness"]["triage_score"]
-            nr["ifelse_triage"] = ver_by_sid[sid]["naive_ifelse_bot"]["triage_score"]
-        out_rows.append(nr)
-        by_arch[arch].append(nr)
-
-    (run_dir / out_summary_name).write_text(json.dumps(out_rows, indent=2, ensure_ascii=False), encoding="utf-8")
-    print(f"=== Rescored {run_dir.name}/{out_summary_name} ===")
-    for a in ["Dynamic_Hypergraph", "Flat_Broadcast", "LangGraph_Supervisor"]:
-        rs = by_arch[a]
-        m_new = sum(x["triage"]["triage_score"] for x in rs) / len(rs)
-        m_old = sum(x["triage_legacy"]["triage_score"] for x in rs) / len(rs)
-        m_lv  = sum(x["triage"]["lives_on_time_pct"] for x in rs) / len(rs)
-        m_fr  = sum(x["triage"]["wui_containment_pct"] for x in rs) / len(rs)
-        print(f"  {a:22s}: OLD={m_old:5.1f} -> NEW={m_new:5.1f}  (OnTimeLife={m_lv:5.1f}%, PriorityFire={m_fr:5.1f}%)")
+        checked = rescore_row(summary.parent, row)
+        config = checked.get("run_config") or {}
+        if (checked.get("status") != "OK" or checked.get("rescore_status") != "exact" or
+                config.get("runner") != "v2" or checked.get("seed") != seed or
+                checked.get("noise_level") != noise_level):
+            raise ValueError(f"Missing or incompatible terminal inputs for {sid}, {arch}")
+        if expected_config is None:
+            expected_config = config
+        if config != expected_config:
+            raise ValueError("Cannot combine different configurations in a table")
+        peers = table.setdefault(sid, {})
+        if arch in peers:
+            raise ValueError(f"Duplicate row for {sid}, {arch}")
+        if any(checked[k] != other[k] for other in peers.values()
+               for k in ("witness_triage", "ifelse_triage")):
+            raise ValueError(f"Different control scores for {sid}")
+        peers[arch] = checked
+    for sid in expected_scenarios:
+        for arch in methods:
+            if arch not in table.get(sid, {}):
+                raise ValueError(f"Missing episode for {sid}, {arch}")
+    return table
 
 
 def main() -> None:
-    ver = json.loads((ROOT / "real_world_grounding" / "ics209_v2_3layer_verification.json").read_text(encoding="utf-8"))
-    ver_by_sid = {r["scenario_id"]: r for r in ver}
-    rescore_dir(ROOT / "runs" / "v2_authentic_llm_nt_s42", "summary_v2_clean.json", "summary_v2_clean_rescored.json", ver_by_sid)
-    rescore_dir(ROOT / "runs" / "v2_authentic_llm_nt_realistic_s42", "summary_v2_realistic.json", "summary_v2_realistic_rescored.json", ver_by_sid)
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("summaries", nargs="*", type=Path, default=[
+        ROOT / "runs/v2_authentic_llm_nt_s42/summary_v2_clean.json",
+        ROOT / "runs/v2_authentic_llm_nt_realistic_s42/summary_v2_realistic.json",
+    ])
+    args = ap.parse_args()
+    failed = False
+    for path in args.summaries:
+        rows = rescore_dir(path.parent, path.name, path.stem + "_rescored.json")
+        ok = sum(r.get("rescore_status") == "exact" for r in rows)
+        print(f"{path}: {ok}/{len(rows)} exactly rescored")
+        failed |= ok != len(rows)
+    if failed:
+        sys.exit("Some episodes cannot be reconstructed. See the per-row status.")
 
 
 if __name__ == "__main__":

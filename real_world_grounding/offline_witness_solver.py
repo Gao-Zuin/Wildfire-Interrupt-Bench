@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Layer-3 Offline Omniscient Trajectory Witness Solver & Anti-Heuristic Proof Engine.
+"""Reproducible offline comparison of historical scenarios and an omniscient witness.
 
 Executes 100% physically legal actions inside `WildfireInterruptEnv.step_world()` using
 omniscient lookahead over the full future event calendar (`env.dynamic_events`) and
@@ -11,12 +11,13 @@ WUI priority weights (`env.region_priority_weights`):
   - Safe mid-carry avoidance prior to scheduled `UNIT_OFFLINE` smoke-inversion grounding
 
 Compares side-by-side against:
-  1. `Naive_Online_IfElse_Bot` (`Oracle_Bridge_1Hop` rule heuristic — proves rules CANNOT solve it!)
+  1. `Naive_Online_IfElse_Bot` (`Oracle_Bridge_1Hop` existing rule)
   2. `NoComm_Isolated_Bot` (`allow_comm=False`)
   3. `IgnoreInterrupts_Bot` (`react_to_shocks=False`)
 """
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 from pathlib import Path
@@ -32,6 +33,8 @@ from wildfire_bench.oracle_and_gates import run_oracle_episode
 from real_world_grounding.real_world_evaluator_v2 import (
     audit_physical_sanity,
     compute_real_world_triage_score,
+    triage_inputs,
+    score_triage_inputs,
 )
 
 
@@ -342,7 +345,7 @@ def evaluate_all_12_authentic_fires(seed: int = 42) -> List[Dict[str, Any]]:
         e_wit = comp.compile_to_env(iid, seed=seed)
         r_wit = run_offline_omniscient_witness(e_wit)
 
-        # 2. Naive Online if/else Bot (existing Oracle_Bridge_1Hop rule script)
+        # 2. Run the original reference rule.
         e_rule = comp.compile_to_env(iid, seed=seed)
         run_oracle_episode(e_rule, "Oracle_Bridge_1Hop")
         r_rule = compute_real_world_triage_score(e_rule)
@@ -359,7 +362,10 @@ def evaluate_all_12_authentic_fires(seed: int = 42) -> List[Dict[str, Any]]:
 
         gap = round(r_wit["triage_score"] - r_rule["triage_score"], 2)
         entry = {
-            "incident_id": iid,
+            "incident_id": iid, "seed": seed, "noise_level": "clean",
+            "triage_inputs": {name: triage_inputs(world) for name, world in (
+                ("witness", e_wit), ("naive_ifelse_bot", e_rule), ("nocomm_bot", e_nc), ("ignint_bot", e_ig)
+            )},
             "scenario_id": e_san.scenario_id,
             "scale_tier": e_san.tier,
             "map_size": f"{e_san.width}x{e_san.height}",
@@ -367,6 +373,8 @@ def evaluate_all_12_authentic_fires(seed: int = 42) -> List[Dict[str, Any]]:
             "n_fronts": len(e_san.regions),
             "horizon": e_san.max_steps,
             "n_events": len(e_san.dynamic_events),
+            "initial_fire_cells": len(e_san.fires),
+            "provenance": e_san.real_data_provenance,
             "timeline": e_san.compiled_timeline_log,
             "sanity_pass": aud["sanity_pass"],
             "sanity_issues": aud["issues"],
@@ -374,8 +382,12 @@ def evaluate_all_12_authentic_fires(seed: int = 42) -> List[Dict[str, Any]]:
             "naive_ifelse_bot": r_rule,
             "nocomm_bot": r_nc,
             "ignint_bot": r_ig,
-            "anti_heuristic_gap": gap,
+            "witness_minus_rule": gap, "anti_heuristic_gap": gap,
         }
+        for name, inputs in entry["triage_inputs"].items():
+            exact = score_triage_inputs(json.loads(json.dumps(inputs, allow_nan=False)))
+            if any(entry[name][key] != value for key, value in exact.items()):
+                raise ValueError(f"Score round-trip mismatch for {iid}, {name}")
         rows.append(entry)
         print(
             f"[{'SANE' if aud['sanity_pass'] else 'BUG '}] {e_san.scenario_id:42s} | {e_san.width:2d}x{e_san.height:2d} {len(e_san.units):2d}u | "
@@ -388,8 +400,13 @@ def evaluate_all_12_authentic_fires(seed: int = 42) -> List[Dict[str, Any]]:
 
 
 if __name__ == "__main__":
-    rows = evaluate_all_12_authentic_fires(seed=42)
-    out_p = Path(__file__).resolve().parent / "ics209_v2_3layer_verification.json"
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--out", type=Path, help="Destination for a new, offline verification file")
+    args = ap.parse_args()
+    out_p = args.out or ROOT / "runs" / "v2_offline" / f"verification_s{args.seed}.json"
+    out_p.parent.mkdir(parents=True, exist_ok=True)
+    rows = evaluate_all_12_authentic_fires(seed=args.seed)
     out_p.write_text(json.dumps(rows, indent=2, ensure_ascii=False), encoding="utf-8")
 
     n_sane = sum(1 for r in rows if r["sanity_pass"])
@@ -403,9 +420,9 @@ if __name__ == "__main__":
     print(f"\n=== 3-LAYER VERIFICATION SUMMARY (12 REAL HISTORICAL FIRES, 48x48 -> 96x96) ===")
     print(f"  Layer 1 Pure Physical Sanity : {n_sane}/{len(rows)} PASS")
     print(f"  Layer 3 Offline Witness Mean : {mean_wit:.1f}/100 (Strict All-Clear={wit_sr}/{len(rows)})")
-    print(f"  Naive Online if/else Bot Mean: {mean_rule:.1f}/100 (Strict All-Clear={rule_sr}/{len(rows)})")
+    print(f"  Reference rule mean   : {mean_rule:.1f}/100 (Strict All-Clear={rule_sr}/{len(rows)})")
     print(f"  NoComm Isolated Bot Mean     : {mean_nc:.1f}/100")
     print(f"  Ignore Interrupts Bot Mean   : {mean_ig:.1f}/100")
-    print(f"  Anti-Heuristic Gap (Wit-Rule): +{mean_wit - mean_rule:.1f} pts")
+    print(f"  Witness minus rule           : {mean_wit - mean_rule:+.1f} pts")
     print(f"Saved full report -> {out_p}")
     sys.exit(0 if n_sane == len(rows) else 1)

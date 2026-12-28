@@ -5,17 +5,16 @@ Decouples physical feasibility from online if/else difficulty capping:
   - Layer 1 (`audit_physical_sanity`):
       Pure deterministic physical invariant checker (terrain passability, bank-matched
       bulldozers for crown fires, drone reachability, cross-river airlift feasibility,
-      event timing bounds, zero mid-carry heli grounding). Zero heuristic bias.
+      event timing bounds and initial aircraft placement). This is a necessary check,
+      not a proof that all time windows can be met simultaneously.
   - Layer 2 (`compute_real_world_triage_score`):
-      Continuous real-world operational score (0..100) tailored to mega-fires where
-      chronic resource scarcity forces WUI triage rather than toy 100%-extinguish binary cliffs:
-        * 40% WUI Life Safety (timely/staged civilian evacuations)
-        * 35% Priority-Weighted Containment (3.0x WUI populated zones vs 1.0x wilderness)
-        * 15% Spread & Burned-Acreage Control (penalizes runaway fire growth)
-        * 10% Resource Discipline (penalizes false-alarm diversions & idle neglect)
+      Weight timely civilian evacuation at 55% and priority-weighted fire containment
+      at 45%, then subtract up to 15 points for diversion to false alarms. Spread
+      is diagnostic only. Recompute using the exact same archived terminal inputs.
 """
 from __future__ import annotations
 
+import math
 import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
@@ -159,107 +158,130 @@ def audit_physical_sanity(env: WildfireInterruptEnv) -> Dict[str, Any]:
     }
 
 
-def compute_real_world_triage_score(
-    env: WildfireInterruptEnv,
-    priority_map: Optional[Dict[str, float]] = None,
-) -> Dict[str, Any]:
-    """Layer 2: Concise, Zero-Bloat Operational Triage Scorer (0..100).
+SCORE_VERSION = "ics209-triage-55-45-v1"
 
-    High-discrimination, 2-axis + zero-based penalty formula (ZERO unearned base floor):
-      Score = max(0, 100 * (0.55 * S_life + 0.45 * S_fire) - P_false)
-        1. S_life (55%): Strict WUI Life Safety
-             - Delivered on time: 1.00 | Delivered late: 0.20 | Undelivered/carried: 0.00
-        2. S_fire (45%): Priority-Weighted Strict Full-Clear Containment (WUI 3.0x / Breach 2.0x / Wild 1.0x)
-             - Cleared on time: 1.00 | Cleared late: 0.40 | Uncleared: 0.00 (no unearned partial/spread floor)
-        3. P_false (0..15 pts): Zero-Based False-Alarm Diversion Penalty
-             - 0 penalty when disciplined; deducts up to 15 pts when main units waste steps on unverified false alarms.
-    """
-    pmap: Dict[str, float] = dict(getattr(env, "region_priority_weights", {}) or {})
-    if priority_map:
-        pmap.update(priority_map)
 
-    # 1. Strict WUI Life Safety (55%)
-    n_civs = len(env.civilians)
-    if n_civs == 0:
-        evac_frac = 1.0
-        lives_on_time = 1.0
-    else:
-        evac_pts = 0.0
-        on_time_cnt = 0
-        for c in env.civilians.values():
-            if c.state == "delivered":
-                if c.delivery_step is not None and c.delivery_step <= c.deadline_step:
-                    evac_pts += 1.0
-                    on_time_cnt += 1
-                else:
-                    evac_pts += 0.20
-        evac_frac = evac_pts / n_civs
-        lives_on_time = on_time_cnt / n_civs
+def triage_inputs(env: WildfireInterruptEnv, priority_map: Optional[Dict[str, float]] = None,
+                  evaluation: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """Serialize the unrounded sufficient statistics, before any display rounding."""
+    weights = dict(getattr(env, "region_priority_weights", {}))
+    weights.update(priority_map or {})
+    ev = evaluation if evaluation is not None else env.evaluate_contract()
+    regions = {}
+    for rid, region in env.regions.items():
+        default = 2.5 if "Breach" in rid else (3.0 if "WUI" in rid or "Town" in rid else 1.0)
+        regions[rid] = dict(weight=float(weights.get(rid, default)),
+                            deadline_step=region.deadline_step, cleared_step=region.cleared_step,
+                            breached_deadline=region.breached_deadline)
+    return {
+        "version": SCORE_VERSION, "scenario_id": env.scenario_id, "seed": env.seed,
+        "noise_level": getattr(env, "noise_level", "clean"),
+        "civilians": {cid: dict(state=c.state, delivery_step=c.delivery_step, deadline_step=c.deadline_step)
+                      for cid, c in env.civilians.items()},
+        "regions": regions, "unit_count": len(env.units),
+        "region_count": len(regions), "civilian_count": len(env.civilians),
+        "diverted_steps": sum(u.diverted_to_false_alarm_steps for u in env.units.values()),
+        "remaining_fire_cells": sum(intensity > 0 for intensity in env.fires.values()),
+        "strict_success": ev["strict_success"], "progress": ev["progress"],
+        "step": env.step_num, "max_steps": env.max_steps,
+    }
 
-    # 2. Priority-Weighted Strict Full-Clear Containment (45%)
-    tot_w = 0.0
-    got_w = 0.0
-    wui_tot = 0
-    wui_clr = 0
-    wild_tot = 0
-    wild_clr = 0
-    for rid, reg in env.regions.items():
-        if rid in pmap:
-            w = float(pmap[rid])
-        elif "WUI" in rid or "Town" in rid:
-            w = 3.0
-        elif "Breach" in rid:
-            w = 2.0
-        else:
-            w = 1.0
-        tot_w += w
-        is_wui = w >= 2.0
-        if is_wui:
+
+def _nonnegative_step(value):
+    if type(value) is not int or value < 0:
+        raise ValueError("Expected a nonnegative integer count or step")
+    return value
+
+
+def _validate_inputs(state):
+    if not isinstance(state, dict) or state.get("version") != SCORE_VERSION:
+        raise ValueError("Missing or incompatible triage input version")
+    for field in ("step", "max_steps", "unit_count", "remaining_fire_cells", "diverted_steps"):
+        _nonnegative_step(state[field])
+    if (state["step"] > state["max_steps"] or not isinstance(state["strict_success"], bool)
+            or not 0 <= state["progress"] <= 1):
+        raise ValueError("Invalid episode totals")
+    if (len(state["regions"]) != _nonnegative_step(state["region_count"]) or
+            len(state["civilians"]) != _nonnegative_step(state["civilian_count"])):
+        raise ValueError("Missing or extra terminal records")
+    for person in state["civilians"].values():
+        if person["state"] not in ("waiting", "carried", "delivered", "lost"):
+            raise ValueError("Invalid civilian state")
+        _nonnegative_step(person["deadline_step"])
+        if person["state"] == "delivered":
+            if _nonnegative_step(person["delivery_step"]) > state["step"]:
+                raise ValueError("Delivery after the recorded episode")
+        elif person["delivery_step"] is not None:
+            raise ValueError("Unexpected civilian delivery timestamp")
+    for region in state["regions"].values():
+        _nonnegative_step(region["deadline_step"])
+        if region["cleared_step"] is not None and _nonnegative_step(region["cleared_step"]) > state["step"]:
+            raise ValueError("Clearance after the recorded episode")
+
+
+def score_triage_inputs(state: Dict[str, Any]) -> Dict[str, Any]:
+    """The sole scorer for live, offline, and post-hoc historical evaluation."""
+    _validate_inputs(state)
+    civilians = state["civilians"]
+    regions = state["regions"]
+    on_time, life_credit = 0, 0.0
+    for c in civilians.values():
+        if c["state"] == "delivered":
+            timely = c["delivery_step"] is not None and c["delivery_step"] <= c["deadline_step"]
+            on_time += int(timely)
+            life_credit += 1.0 if timely else 0.2
+    evac_frac = life_credit / len(civilians) if civilians else 1.0
+    lives_on_time = on_time / len(civilians) if civilians else 1.0
+
+    wui_tot = wui_clr = wild_tot = wild_clr = 0
+    total_weight = fire_credit = 0.0
+    for region in regions.values():
+        w = region["weight"]
+        if type(w) not in (int, float) or not math.isfinite(w) or w <= 0 or not isinstance(region["breached_deadline"], bool):
+            raise ValueError("Invalid region weight or breach flag")
+        cleared = region["cleared_step"] is not None
+        total_weight += w
+        if w >= 2:
             wui_tot += 1
+            wui_clr += int(cleared)
         else:
             wild_tot += 1
-
-        if reg.cleared_step is not None and not reg.breached_deadline:
-            got_w += w * 1.0
-            if is_wui:
-                wui_clr += 1
-            else:
-                wild_clr += 1
-        elif reg.cleared_step is not None:
-            got_w += w * 0.40
-            if is_wui:
-                wui_clr += 1
-            else:
-                wild_clr += 1
-    containment_frac = (got_w / tot_w) if tot_w > 0 else 1.0
-
-    # Diagnostic spread metric (logged for analysis only; NOT added as unearned floor)
-    rem_fire_cells = sum(1 for inten in env.fires.values() if inten > 0)
-    baseline_fire_budget = max(16, len(env.regions) * 6)
-    spread_frac = max(0.0, 1.0 - rem_fire_cells / float(baseline_fire_budget))
-
-    # 3. Zero-Based False-Alarm Diversion Penalty (0..15 pts)
-    div_steps = sum(u.diverted_to_false_alarm_steps for u in env.units.values())
-    discipline_frac = max(0.0, 1.0 - div_steps / max(8.0, len(env.units) * 1.5))
-    false_alarm_penalty = min(15.0, 15.0 * (1.0 - discipline_frac))
-
-    triage_score = max(
-        0.0,
-        100.0 * (0.55 * evac_frac + 0.45 * containment_frac) - false_alarm_penalty,
-    )
-    ev = env.evaluate_contract()
+            wild_clr += int(cleared)
+        if cleared:
+            fire_credit += w * (0.40 if region["breached_deadline"] else 1.0)
+    containment = fire_credit / total_weight if total_weight else 1.0
+    remaining = state["remaining_fire_cells"]
+    spread = max(0.0, 1.0 - remaining / max(16, len(regions) * 6))
+    discipline = max(0.0, 1.0 - state["diverted_steps"] / max(8.0, state["unit_count"] * 1.5))
+    penalty = min(15.0, 15.0 * (1.0 - discipline))
+    score = max(0.0, 100.0 * (0.55 * evac_frac + 0.45 * containment) - penalty)
     return {
-        "triage_score": round(triage_score, 2),
+        "triage_score": round(score, 2),
         "evac_life_safety_pct": round(100.0 * evac_frac, 1),
         "lives_on_time_pct": round(100.0 * lives_on_time, 1),
-        "wui_containment_pct": round(100.0 * containment_frac, 1),
+        "wui_containment_pct": round(100.0 * containment, 1),
         "wui_cleared": f"{wui_clr}/{wui_tot}",
         "wilderness_cleared": f"{wild_clr}/{wild_tot}",
-        "spread_control_pct": round(100.0 * spread_frac, 1),
-        "discipline_pct": round(100.0 * discipline_frac, 1),
-        "false_alarm_penalty": round(false_alarm_penalty, 2),
-        "remaining_fire_cells": rem_fire_cells,
-        "strict_all_clear": bool(ev.get("strict_success")),
-        "progress_pct": round(100.0 * float(ev.get("progress", 0.0)), 1),
-        "steps_used": f"{env.step_num}/{env.max_steps}",
+        "spread_control_pct": round(100.0 * spread, 1),
+        "discipline_pct": round(100.0 * discipline, 1),
+        "false_alarm_penalty": round(penalty, 2),
+        "remaining_fire_cells": remaining,
+        "strict_all_clear": state["strict_success"],
+        "progress_pct": round(100.0 * state["progress"], 1),
+        "steps_used": f"{state['step']}/{state['max_steps']}",
     }
+
+
+def compute_real_world_triage_score(
+    env: WildfireInterruptEnv, priority_map: Optional[Dict[str, float]] = None,
+) -> Dict[str, Any]:
+    return score_triage_inputs(triage_inputs(env, priority_map))
+
+
+def historical_result_fields(env: WildfireInterruptEnv, evaluation: Dict[str, Any]) -> Dict[str, Any]:
+    """Capture once, inside the owning episode. No process-global evaluation hook."""
+    if env.axis != "RealWorld_ICS209_V2":
+        return {}
+    state = triage_inputs(env, evaluation=evaluation)
+    return {"triage_inputs": state, "real_world_triage": score_triage_inputs(state),
+            "noise_level": state["noise_level"], "timeline": env.compiled_timeline_log}
